@@ -1,0 +1,52 @@
+/*
+  KF 基础层：所有组件根节点的共同约束与画幅留白变量。
+  选择器只使用 data-kf-* 属性，不给任何组件改外观；组件造型写在自己的 kf-<name>-*.css 里。
+
+  尺寸前提（重要）：
+  根节点使用 container-type: size 建立尺寸容器，组件内部以 cqw / cqh 排版。
+  页面插槽必须同时提供明确的 width 与 height（例如固定像素、确定比例的占位或网格单元），
+  并且作为定位上下文（position: relative / absolute / fixed），否则根节点会塌陷为 0 高，组件不可见。
+  根节点本身是 position: relative; width: 100%; height: 100%，只负责填满插槽，不被组件动画触碰。
+
+  字重前提：只使用 skin/tokens.css 已声明的字重（KF Noto Sans SC 400/700/900、KF Noto Serif SC 700、
+  KF Ma Shan Zheng 400、KF Barlow Condensed 700/900、KF JetBrains Mono 700）；不存在的字重与斜体不要使用。
+*/
+
+[data-kf-comp] {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-style: normal;
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  text-align: left;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-kf-comp],
+[data-kf-comp] *,
+[data-kf-comp] *::before,
+[data-kf-comp] *::after {
+  box-sizing: border-box;
+}
+
+/* 共享留白：组件内部在子节点上使用 var(--kf-inset-x) / var(--kf-inset-y)。 */
+[data-kf-comp][data-kf-ratio="16:9"] {
+  --kf-inset-x: 6cqw;
+  --kf-inset-y: 7cqh;
+}
+
+[data-kf-comp][data-kf-ratio="9:16"] {
+  --kf-inset-x: 8cqw;
+  --kf-inset-y: 7cqh;
+}

@@ -1,0 +1,460 @@
+/*
+  kf-beat-stack：侧边负空间多拍速弹条（支持可选 cues 口播节拍对齐）。
+  结构：可选顶部眉标胶囊 + 左侧纵向进度轨 + 2–5 条逐拍聚焦/锁定拍条。
+  自适应：宽幅 16:9 舞台保持精致比例；挂入 54% 分屏或 42% 侧边负空间（@container max-aspect-ratio: 1.38）时自动撑满窄槽并放大字号；9:16 独立纵向重排。
+*/
+
+.kf-beat-stack-frame {
+  --kf-beat-stack-w: 58cqw;
+  --kf-beat-stack-pad-x: var(--kf-inset-x);
+  --kf-beat-stack-pad-y: var(--kf-inset-y);
+  --kf-beat-stack-panel-pad-y: 2.4cqw;
+  --kf-beat-stack-panel-pad-x: 2.6cqw;
+  --kf-beat-stack-panel-radius: 1.9cqw;
+  --kf-beat-stack-head-mb: 1.5cqw;
+  --kf-beat-stack-head-py: 0.62cqw;
+  --kf-beat-stack-head-px: 1.4cqw;
+  --kf-beat-stack-head-gap: 0.78cqw;
+  --kf-beat-stack-dot-size: 0.74cqw;
+  --kf-beat-stack-kicker-size: 1.18cqw;
+  --kf-beat-stack-list-pl: 1.9cqw;
+  --kf-beat-stack-gap: 1.25cqw;
+  --kf-beat-stack-rail-left: 0.38cqw;
+  --kf-beat-stack-rail-w: 0.32cqw;
+  --kf-beat-stack-item-py: 1.5cqw;
+  --kf-beat-stack-item-px: 1.85cqw;
+  --kf-beat-stack-item-gap: 1.35cqw;
+  --kf-beat-stack-item-radius: 1.4cqw;
+  --kf-beat-stack-no-size: 3.7cqw;
+  --kf-beat-stack-no-radius: 0.95cqw;
+  --kf-beat-stack-no-font: 1.95cqw;
+  --kf-beat-stack-title-size: 2.55cqw;
+  --kf-beat-stack-sub-size: 1.32cqw;
+  --kf-beat-stack-sub-mt: 0.32cqw;
+  --kf-beat-stack-tag-py: 0.42cqw;
+  --kf-beat-stack-tag-px: 1cqw;
+  --kf-beat-stack-tag-font: 1.08cqw;
+  --kf-beat-stack-check-size: 2.4cqw;
+  --kf-beat-stack-ring: 0.16cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-beat-stack-pad-y) var(--kf-beat-stack-pad-x);
+}
+
+/* 挂入 54% 分屏（~1.30）或 42% 侧边负空间（~1.10）等窄横幅槽位时自动铺满并放大排版 */
+@container (max-aspect-ratio: 1.38) {
+  .kf-beat-stack[data-kf-ratio="16:9"] .kf-beat-stack-frame {
+    --kf-beat-stack-w: 96cqw;
+    --kf-beat-stack-pad-x: 2.5cqw;
+    --kf-beat-stack-pad-y: 3cqh;
+    --kf-beat-stack-panel-pad-y: min(3.8cqw, 3.6cqh);
+    --kf-beat-stack-panel-pad-x: min(4cqw, 3.8cqh);
+    --kf-beat-stack-panel-radius: min(3cqw, 2.8cqh);
+    --kf-beat-stack-head-mb: min(2.6cqw, 2.4cqh);
+    --kf-beat-stack-head-py: min(1.1cqw, 1.05cqh);
+    --kf-beat-stack-head-px: min(2.4cqw, 2.2cqh);
+    --kf-beat-stack-head-gap: min(1.4cqw, 1.3cqh);
+    --kf-beat-stack-dot-size: min(1.35cqw, 1.25cqh);
+    --kf-beat-stack-kicker-size: min(2.35cqw, 2.2cqh);
+    --kf-beat-stack-list-pl: min(3.3cqw, 3.1cqh);
+    --kf-beat-stack-gap: min(2.3cqw, 2.15cqh);
+    --kf-beat-stack-rail-left: min(0.68cqw, 0.65cqh);
+    --kf-beat-stack-rail-w: min(0.58cqw, 0.55cqh);
+    --kf-beat-stack-item-py: min(2.8cqw, 2.6cqh);
+    --kf-beat-stack-item-px: min(3.2cqw, 3cqh);
+    --kf-beat-stack-item-gap: min(2.4cqw, 2.2cqh);
+    --kf-beat-stack-item-radius: min(2.5cqw, 2.35cqh);
+    --kf-beat-stack-no-size: min(7.2cqw, 6.8cqh);
+    --kf-beat-stack-no-radius: min(1.85cqw, 1.75cqh);
+    --kf-beat-stack-no-font: min(3.75cqw, 3.5cqh);
+    --kf-beat-stack-title-size: min(4.85cqw, 4.6cqh);
+    --kf-beat-stack-sub-size: min(2.55cqw, 2.4cqh);
+    --kf-beat-stack-sub-mt: min(0.55cqw, 0.5cqh);
+    --kf-beat-stack-tag-py: min(0.78cqw, 0.72cqh);
+    --kf-beat-stack-tag-px: min(1.8cqw, 1.65cqh);
+    --kf-beat-stack-tag-font: min(2.05cqw, 1.9cqh);
+    --kf-beat-stack-check-size: min(4.3cqw, 4cqh);
+    --kf-beat-stack-ring: min(0.3cqw, 0.28cqh);
+  }
+}
+
+/* 9:16 竖屏重排（兼顾全屏竖版与顶部/中部扁平叠层） */
+.kf-beat-stack[data-kf-ratio="9:16"] .kf-beat-stack-frame {
+  --kf-beat-stack-w: 100%;
+  --kf-beat-stack-pad-x: 5.5cqw;
+  --kf-beat-stack-pad-y: 4cqh;
+  --kf-beat-stack-panel-pad-y: min(5.4cqw, 3.4cqh);
+  --kf-beat-stack-panel-pad-x: min(5cqw, 3.4cqh);
+  --kf-beat-stack-panel-radius: min(4cqw, 2.6cqh);
+  --kf-beat-stack-head-mb: min(3.8cqw, 2.3cqh);
+  --kf-beat-stack-head-py: min(1.5cqw, 0.95cqh);
+  --kf-beat-stack-head-px: min(3.2cqw, 2.1cqh);
+  --kf-beat-stack-head-gap: min(1.8cqw, 1.2cqh);
+  --kf-beat-stack-dot-size: min(1.8cqw, 1.15cqh);
+  --kf-beat-stack-kicker-size: min(2.85cqw, 1.9cqh);
+  --kf-beat-stack-list-pl: min(4.6cqw, 2.9cqh);
+  --kf-beat-stack-gap: min(3.2cqw, 2.05cqh);
+  --kf-beat-stack-rail-left: min(0.95cqw, 0.62cqh);
+  --kf-beat-stack-rail-w: min(0.78cqw, 0.52cqh);
+  --kf-beat-stack-item-py: min(3.6cqw, 2.25cqh);
+  --kf-beat-stack-item-px: min(4cqw, 2.7cqh);
+  --kf-beat-stack-item-gap: min(3.1cqw, 2.1cqh);
+  --kf-beat-stack-item-radius: min(3.2cqw, 2.15cqh);
+  --kf-beat-stack-no-size: min(9.2cqw, 5.7cqh);
+  --kf-beat-stack-no-radius: min(2.35cqw, 1.55cqh);
+  --kf-beat-stack-no-font: min(4.7cqw, 3cqh);
+  --kf-beat-stack-title-size: min(5.6cqw, 3.75cqh);
+  --kf-beat-stack-sub-size: min(3.1cqw, 2.1cqh);
+  --kf-beat-stack-sub-mt: min(0.75cqw, 0.48cqh);
+  --kf-beat-stack-tag-py: min(0.95cqw, 0.65cqh);
+  --kf-beat-stack-tag-px: min(2.2cqw, 1.5cqh);
+  --kf-beat-stack-tag-font: min(2.5cqw, 1.7cqh);
+  --kf-beat-stack-check-size: min(5.4cqw, 3.5cqh);
+  --kf-beat-stack-ring: min(0.36cqw, 0.26cqh);
+}
+
+/* 4–5 条时温和收紧间距，杜绝任何画幅纵向溢出 */
+.kf-beat-stack-frame.kf-beat-stack-dense {
+  --kf-beat-stack-gap: 0.95cqw;
+  --kf-beat-stack-item-py: 1.12cqw;
+  --kf-beat-stack-head-mb: 1.15cqw;
+  --kf-beat-stack-title-size: 2.2cqw;
+  --kf-beat-stack-sub-size: 1.12cqw;
+  --kf-beat-stack-no-size: 3.25cqw;
+  --kf-beat-stack-no-font: 1.7cqw;
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-beat-stack[data-kf-ratio="16:9"] .kf-beat-stack-frame.kf-beat-stack-dense {
+    --kf-beat-stack-gap: min(1.75cqw, 1.6cqh);
+    --kf-beat-stack-item-py: min(2cqw, 1.85cqh);
+    --kf-beat-stack-head-mb: min(1.9cqw, 1.75cqh);
+    --kf-beat-stack-title-size: min(3.95cqw, 3.65cqh);
+    --kf-beat-stack-sub-size: min(2.1cqw, 1.9cqh);
+    --kf-beat-stack-no-size: min(5.8cqw, 5.2cqh);
+    --kf-beat-stack-no-font: min(3.05cqw, 2.75cqh);
+  }
+}
+
+.kf-beat-stack[data-kf-ratio="9:16"] .kf-beat-stack-frame.kf-beat-stack-dense {
+  --kf-beat-stack-gap: min(2.5cqw, 1.55cqh);
+  --kf-beat-stack-item-py: min(2.85cqw, 1.7cqh);
+  --kf-beat-stack-head-mb: min(2.8cqw, 1.65cqh);
+  --kf-beat-stack-title-size: min(4.85cqw, 3.15cqh);
+  --kf-beat-stack-sub-size: min(2.65cqw, 1.75cqh);
+  --kf-beat-stack-no-size: min(7.9cqw, 4.8cqh);
+  --kf-beat-stack-no-font: min(4.05cqw, 2.5cqh);
+}
+
+.kf-beat-stack-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--kf-beat-stack-w);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* card 变体：独立大舞台收纳面板 */
+.kf-beat-stack[data-kf-variant="card"] .kf-beat-stack-shell {
+  padding: var(--kf-beat-stack-panel-pad-y) var(--kf-beat-stack-panel-pad-x);
+  border-radius: var(--kf-beat-stack-panel-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+/* 顶部眉标胶囊 */
+.kf-beat-stack-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kf-beat-stack-head-gap);
+  align-self: flex-start;
+  margin-bottom: var(--kf-beat-stack-head-mb);
+  padding: var(--kf-beat-stack-head-py) var(--kf-beat-stack-head-px);
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 0.7cqw 1.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-beat-stack[data-kf-variant="card"] .kf-beat-stack-head {
+  background: color-mix(in srgb, var(--kf-color-text) 5%, transparent);
+  box-shadow: inset 0 0 0 0.1cqw var(--kf-color-line);
+}
+
+.kf-beat-stack[data-kf-variant="transparent"] .kf-beat-stack-head {
+  padding-left: 0;
+  padding-right: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-beat-stack-dot {
+  flex: none;
+  width: var(--kf-beat-stack-dot-size);
+  height: var(--kf-beat-stack-dot-size);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-beat-stack-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-beat-stack-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  color: var(--kf-color-text-soft);
+}
+
+/* 拍条列表与左侧纵向进度轨 */
+.kf-beat-stack-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-beat-stack-gap);
+  padding-left: var(--kf-beat-stack-list-pl);
+}
+
+.kf-beat-stack-rail {
+  position: absolute;
+  left: var(--kf-beat-stack-rail-left);
+  top: 0.7cqw;
+  bottom: 0.7cqw;
+  width: var(--kf-beat-stack-rail-w);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 16%, transparent);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-beat-stack-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: center top;
+  transform: scaleY(0);
+}
+
+/* 单条拍卡 */
+.kf-beat-stack-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kf-beat-stack-item-gap);
+  padding: var(--kf-beat-stack-item-py) var(--kf-beat-stack-item-px);
+  border-radius: var(--kf-beat-stack-item-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 0.9cqw 2.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-beat-stack[data-kf-variant="card"] .kf-beat-stack-item {
+  background: color-mix(in srgb, var(--kf-color-text) 4%, var(--kf-color-backdrop));
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+}
+
+.kf-beat-stack[data-kf-variant="transparent"] .kf-beat-stack-item {
+  background: transparent;
+  box-shadow: inset 0 -0.1cqw 0 color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  border-radius: 0.5cqw;
+}
+
+/* 双层状态边框（零颜色补间：纯 opacity 切换焦点态与已锁定态） */
+.kf-beat-stack-item-done,
+.kf-beat-stack-item-hot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-beat-stack-item-done {
+  box-shadow: inset 0 0 0 var(--kf-beat-stack-ring) color-mix(in srgb, var(--kf-color-accent) 42%, var(--kf-color-line));
+}
+
+.kf-beat-stack-item-hot {
+  box-shadow:
+    0 0 0 var(--kf-beat-stack-ring) var(--kf-color-accent),
+    0 1cqw 2.6cqw color-mix(in srgb, var(--kf-color-accent) 24%, transparent);
+}
+
+.kf-beat-stack[data-kf-variant="transparent"] .kf-beat-stack-item-done {
+  box-shadow: inset 0 -0.16cqw 0 color-mix(in srgb, var(--kf-color-accent) 45%, transparent);
+}
+
+.kf-beat-stack[data-kf-variant="transparent"] .kf-beat-stack-item-hot {
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+  box-shadow: inset 0 -0.22cqw 0 var(--kf-color-accent);
+}
+
+/* 卡片内部扫光层（独立裁剪盒，绝不裁切外阴影） */
+.kf-beat-stack-sheen-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kf-beat-stack-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -38%;
+  width: 38%;
+  background: linear-gradient(
+    112deg,
+    transparent 15%,
+    color-mix(in srgb, var(--kf-color-accent) 24%, transparent) 50%,
+    transparent 85%
+  );
+  opacity: 0;
+}
+
+/* 左侧编号块（双层换色） */
+.kf-beat-stack-no {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--kf-beat-stack-no-size);
+  height: var(--kf-beat-stack-no-size);
+  border-radius: var(--kf-beat-stack-no-radius);
+  overflow: hidden;
+}
+
+.kf-beat-stack-no-base,
+.kf-beat-stack-no-hot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-beat-stack-no-font);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-beat-stack-no-base {
+  background: color-mix(in srgb, var(--kf-color-accent) 15%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-beat-stack-no-hot {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  opacity: 0;
+}
+
+/* 中部文案区 */
+.kf-beat-stack-copy {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-beat-stack-title {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-beat-stack-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  overflow-wrap: anywhere;
+}
+
+.kf-beat-stack-sub {
+  margin-top: var(--kf-beat-stack-sub-mt);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-beat-stack-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.32;
+  color: var(--kf-color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+/* 右侧状态胶囊（有 tag 时）或极简矢量勾选（无 tag 时） */
+.kf-beat-stack-tag {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-grid;
+  padding: var(--kf-beat-stack-tag-py) var(--kf-beat-stack-tag-px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-beat-stack-tag-font);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  overflow: hidden;
+}
+
+.kf-beat-stack-tag-hot-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--kf-color-accent) 18%, transparent);
+  opacity: 0;
+}
+
+.kf-beat-stack-tag-base,
+.kf-beat-stack-tag-hot {
+  position: relative;
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.kf-beat-stack-tag-base {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-beat-stack-tag-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-beat-stack-check {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: var(--kf-beat-stack-check-size);
+  height: var(--kf-beat-stack-check-size);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.14cqw color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+}
+
+.kf-beat-stack-check-hot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  opacity: 0;
+}
+
+.kf-beat-stack-check-svg {
+  width: 58%;
+  height: 58%;
+  display: block;
+}

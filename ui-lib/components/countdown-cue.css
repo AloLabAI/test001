@@ -1,0 +1,175 @@
+/*
+  kf-countdown-cue：倒计时 / 计时器节拍卡（3→2→1→揭晓 或 00:00→00:08 耗时演示）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏适配。
+*/
+
+.kf-countdown-cue-frame {
+  --kf-cc-pad-x: var(--kf-inset-x);
+  --kf-cc-pad-y: var(--kf-inset-y);
+  --kf-cc-ring-size: 15cqw;
+  --kf-cc-num-size: 5.4cqw;
+  --kf-cc-label-size: 1.35cqw;
+  --kf-cc-end-size: 2.2cqw;
+  --kf-cc-card-py: 2.2cqw;
+  --kf-cc-card-px: 2.8cqw;
+  --kf-cc-radius: 1.75cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-cc-pad-y) var(--kf-cc-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-countdown-cue[data-kf-ratio="16:9"] .kf-countdown-cue-frame {
+    --kf-cc-pad-x: 4cqw;
+    --kf-cc-pad-y: 4cqh;
+    --kf-cc-ring-size: min(28cqw, 26cqh);
+    --kf-cc-num-size: min(10cqw, 9.2cqh);
+    --kf-cc-label-size: min(2.4cqw, 2.2cqh);
+    --kf-cc-end-size: min(3.8cqw, 3.5cqh);
+    --kf-cc-card-py: min(3.5cqw, 3.2cqh);
+    --kf-cc-card-px: min(4.2cqw, 3.8cqh);
+    --kf-cc-radius: min(2.6cqw, 2.4cqh);
+  }
+}
+
+.kf-countdown-cue[data-kf-ratio="9:16"] .kf-countdown-cue-frame {
+  --kf-cc-pad-x: 6cqw;
+  --kf-cc-pad-y: 5cqh;
+  --kf-cc-ring-size: min(38cqw, 25cqh);
+  --kf-cc-num-size: min(13cqw, 8.8cqh);
+  --kf-cc-label-size: min(3.2cqw, 2.15cqh);
+  --kf-cc-end-size: min(5cqw, 3.4cqh);
+  --kf-cc-card-py: min(5cqw, 3.3cqh);
+  --kf-cc-card-px: min(5.6cqw, 3.8cqh);
+  --kf-cc-radius: min(3.6cqw, 2.4cqh);
+}
+
+.kf-countdown-cue-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqw;
+  padding: var(--kf-cc-card-py) var(--kf-cc-card-px);
+  border-radius: var(--kf-cc-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.12cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-countdown-cue[data-kf-variant="bar"] .kf-countdown-cue-box {
+  min-width: 34cqw;
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-countdown-cue[data-kf-ratio="16:9"][data-kf-variant="bar"] .kf-countdown-cue-box {
+    min-width: 82cqw;
+  }
+}
+
+.kf-countdown-cue[data-kf-ratio="9:16"][data-kf-variant="bar"] .kf-countdown-cue-box {
+  min-width: 82%;
+}
+
+.kf-countdown-cue-label {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-cc-label-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  color: var(--kf-color-text-soft);
+}
+
+/* ring 变体 */
+.kf-countdown-cue-ring-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-cc-ring-size);
+  height: var(--kf-cc-ring-size);
+}
+
+.kf-countdown-cue-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.kf-countdown-cue-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-line) 75%, transparent);
+  stroke-width: 8;
+}
+
+.kf-countdown-cue-ring-prog {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+/* flip 变体 */
+.kf-countdown-cue-flip-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--kf-cc-num-size) * 2.1);
+  padding: 0.32em 0.55em;
+  border-radius: calc(var(--kf-cc-radius) * 0.72);
+  background: color-mix(in srgb, var(--kf-color-accent) 11%, var(--kf-color-backdrop));
+  box-shadow: 0 0 0 0.12cqw color-mix(in srgb, var(--kf-color-accent) 45%, var(--kf-color-line));
+}
+
+.kf-countdown-cue-flip-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0.1cqw;
+  background: color-mix(in srgb, var(--kf-color-line) 85%, transparent);
+  pointer-events: none;
+}
+
+/* bar 变体 */
+.kf-countdown-cue-bar-track {
+  width: 100%;
+  height: 0.65cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-line) 75%, transparent);
+  overflow: hidden;
+}
+
+.kf-countdown-cue-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+}
+
+.kf-countdown-cue-value {
+  position: relative;
+  z-index: 1;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-cc-num-size);
+  font-weight: var(--kf-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kf-countdown-cue-value.is-end {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-cc-end-size);
+  color: var(--kf-color-accent);
+}

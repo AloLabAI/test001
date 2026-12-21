@@ -1,0 +1,169 @@
+/*
+  kf-kpi-row：多指标 KPI 横排（移植并重构自 ai-video-edit-skill/KpiRow，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-kpi-row {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-kpi-row-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5cqw, 68px);
+}
+
+.kf-kpi-row-panel {
+  width: min(100%, 88cqw);
+  padding: clamp(20px, 4cqh, 46px) clamp(18px, 3.2cqw, 40px);
+  border-radius: clamp(12px, 1.5cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.8cqh, 30px);
+}
+
+.kf-kpi-row[data-kf-variant="transparent"] .kf-kpi-row-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-kpi-row-title {
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(16px, 2.2cqw, 28px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-kpi-row-title-text {
+  display: inline-block;
+}
+
+.kf-kpi-row-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--kf-kpi-cols, 3), minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.kf-kpi-row-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 1.6cqh, 18px) clamp(10px, 1.8cqw, 22px);
+  text-align: center;
+}
+
+.kf-kpi-row-divider {
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 1px;
+  background: var(--kf-color-line);
+  transform-origin: center top;
+}
+
+.kf-kpi-row-num-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(2px, 0.35cqw, 6px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.kf-kpi-row-pre,
+.kf-kpi-row-suf {
+  font-family: var(--kf-font-num);
+  font-size: clamp(18px, 2.8cqw, 36px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-kpi-row-val {
+  font-family: var(--kf-font-num);
+  font-size: clamp(34px, 6.2cqw, 82px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-kpi-row-item-hot .kf-kpi-row-val {
+  color: var(--kf-color-accent);
+}
+
+.kf-kpi-row-underline {
+  width: clamp(64px, 10cqw, 132px);
+  height: clamp(10px, 1.4cqh, 16px);
+  margin: clamp(6px, 1cqh, 12px) 0 clamp(8px, 1.4cqh, 14px);
+  overflow: visible;
+}
+
+.kf-kpi-row-underline-path {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.kf-kpi-row-label {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.75cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.35;
+  color: var(--kf-color-text-soft);
+}
+
+/* 9:16 竖屏重排 */
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-panel {
+  width: 100%;
+  padding: clamp(18px, 3cqh, 32px) clamp(14px, 4cqw, 26px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-title {
+  font-size: clamp(16px, 4.6cqw, 26px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-grid {
+  grid-template-columns: 1fr;
+  gap: clamp(12px, 2.2cqh, 22px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-grid-quad {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-divider {
+  display: none;
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-val {
+  font-size: clamp(32px, 12cqw, 68px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-pre,
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-suf {
+  font-size: clamp(16px, 5.5cqw, 30px);
+}
+
+.kf-kpi-row[data-kf-ratio="9:16"] .kf-kpi-row-label {
+  font-size: clamp(13px, 3.8cqw, 20px);
+}

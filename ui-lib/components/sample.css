@@ -1,0 +1,195 @@
+/*
+  kf-sample：唯一验证桩，不是业务组件。
+  纯占位文字框 + 一条 SVG 装饰线，只用于验通契约、多实例 ID 隔离、两种画幅、换肤和拖动确定性。
+  所有子节点类名都以 kf-sample- 开头；所有颜色/字体来自 skin/tokens.css 的变量。
+*/
+
+.kf-sample {
+  --kf-sample-width: 72cqw;
+  --kf-sample-pad-y: 4.8cqw;
+  --kf-sample-pad-x: 5.2cqw;
+  --kf-sample-radius: 1.4cqw;
+  --kf-sample-head-gap: 1.2cqw;
+  --kf-sample-head-bottom: 2.2cqw;
+  --kf-sample-head-dot: 1.15cqw;
+  --kf-sample-label-size: 3.4cqw;
+  --kf-sample-text-size: 6.5cqw;
+  --kf-sample-text-top: 2cqw;
+  --kf-sample-note-top: 2.2cqw;
+  --kf-sample-note-size: clamp(10px, 2.2cqw, 22px);
+  --kf-sample-rule-gap: 2.2cqw;
+  --kf-sample-rule-stroke: 2.2;
+  --kf-sample-rule-dot: 3.2;
+}
+
+.kf-sample[data-kf-ratio="9:16"] {
+  --kf-sample-width: 100%;
+  --kf-sample-pad-y: 9.2cqw;
+  --kf-sample-pad-x: 8cqw;
+  --kf-sample-radius: 3cqw;
+  --kf-sample-head-gap: 2.4cqw;
+  --kf-sample-head-bottom: 4cqw;
+  --kf-sample-head-dot: 2.4cqw;
+  --kf-sample-label-size: 6.4cqw;
+  --kf-sample-text-size: 13.2cqw;
+  --kf-sample-text-top: 4cqw;
+  --kf-sample-note-top: 4.2cqw;
+  --kf-sample-note-size: clamp(10px, 4.4cqw, 20px);
+  --kf-sample-rule-gap: 4.4cqw;
+  --kf-sample-rule-stroke: 2.6;
+  --kf-sample-rule-dot: 3.6;
+}
+
+.kf-sample-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kf-sample-rule-gap);
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-sample-panel {
+  position: relative;
+  width: var(--kf-sample-width);
+  max-width: 100%;
+  padding: var(--kf-sample-pad-y) var(--kf-sample-pad-x);
+  background: var(--kf-color-surface);
+  border: 0.22cqw solid var(--kf-color-line);
+  border-radius: var(--kf-sample-radius);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-sample-head {
+  display: flex;
+  align-items: center;
+  gap: var(--kf-sample-head-gap);
+  margin-bottom: var(--kf-sample-head-bottom);
+}
+
+.kf-sample-head::before {
+  content: "";
+  flex: none;
+  width: var(--kf-sample-head-dot);
+  height: var(--kf-sample-head-dot);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-sample-label {
+  display: block;
+  font-family: var(--kf-font-brush);
+  font-weight: var(--kf-weight-brush);
+  font-size: var(--kf-sample-label-size);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-sample-text {
+  margin: 0;
+  padding: 0;
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-sample-text-size);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  color: var(--kf-color-text);
+}
+
+.kf-sample-head + .kf-sample-text {
+  margin-top: 0;
+}
+
+.kf-sample-panel > .kf-sample-text:first-child {
+  margin-top: 0;
+}
+
+.kf-sample-panel > .kf-sample-text:not(:first-child) {
+  margin-top: var(--kf-sample-text-top);
+}
+
+.kf-sample-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.kf-sample-line-in {
+  display: block;
+  opacity: 0;
+}
+
+.kf-sample-note {
+  margin: var(--kf-sample-note-top) 0 0;
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-sample-note-size);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--kf-color-text-soft);
+  text-wrap: balance;
+  opacity: 0;
+}
+
+.kf-sample-rule {
+  flex: none;
+  width: var(--kf-sample-width);
+  max-width: 100%;
+}
+
+.kf-sample-rule-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 200 / 12;
+}
+
+.kf-sample-rule-stroke {
+  fill: none;
+  stroke-width: var(--kf-sample-rule-stroke);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.kf-sample-rule-stop-a {
+  stop-color: var(--kf-color-accent);
+}
+
+.kf-sample-rule-stop-b {
+  stop-color: var(--kf-color-text);
+}
+
+.kf-sample-rule-dot {
+  fill: var(--kf-color-accent);
+  opacity: 0;
+}
+
+/* outline：透明底 + 强调色描边，用于同屏双实例时与 solid 形成区分。 */
+.kf-sample[data-kf-variant="outline"] .kf-sample-panel {
+  background: transparent;
+  border-color: var(--kf-color-accent);
+}
+
+.kf-sample[data-kf-variant="outline"] .kf-sample-head::before {
+  background: var(--kf-color-text);
+}
+
+.kf-sample[data-kf-variant="outline"] .kf-sample-label {
+  color: var(--kf-color-text);
+}
+
+.kf-sample[data-kf-variant="outline"] .kf-sample-rule-stop-a {
+  stop-color: var(--kf-color-text-soft);
+}
+
+.kf-sample[data-kf-variant="outline"] .kf-sample-rule-stop-b {
+  stop-color: var(--kf-color-accent);
+}
+
+.kf-sample[data-kf-variant="outline"] .kf-sample-rule-dot {
+  fill: var(--kf-color-text);
+}

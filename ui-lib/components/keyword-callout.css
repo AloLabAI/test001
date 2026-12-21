@@ -1,0 +1,136 @@
+/*
+  kf-keyword-callout：口播核心关键词 / 短金句浮层高亮（单轮）。
+  透明背景设计，可直接叠在真人出镜画面上方/侧方而不遮挡人物主体。
+*/
+
+.kf-keyword-callout {
+  --kf-keyword-callout-pad-y: 1.4cqw;
+  --kf-keyword-callout-pad-x: 2.6cqw;
+  --kf-keyword-callout-radius: 1.4cqw;
+  --kf-keyword-callout-tag-size: 1cqw;
+  --kf-keyword-callout-word-size: 3.4cqw;
+  --kf-keyword-callout-note-size: 1.3cqw;
+  --kf-keyword-callout-line-h: 0.34cqw;
+}
+
+.kf-keyword-callout[data-kf-ratio="9:16"] {
+  --kf-keyword-callout-pad-y: 2.8cqw;
+  --kf-keyword-callout-pad-x: 4.6cqw;
+  --kf-keyword-callout-radius: 2.8cqw;
+  --kf-keyword-callout-tag-size: 2.2cqw;
+  --kf-keyword-callout-word-size: 6.2cqw;
+  --kf-keyword-callout-note-size: 2.7cqw;
+  --kf-keyword-callout-line-h: 0.7cqw;
+}
+
+.kf-keyword-callout-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-keyword-callout-box {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9cqw;
+  max-width: 88cqw;
+  padding: var(--kf-keyword-callout-pad-y) var(--kf-keyword-callout-pad-x);
+  border-radius: var(--kf-keyword-callout-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-keyword-callout[data-kf-ratio="9:16"] .kf-keyword-callout-box {
+  gap: 2cqw;
+  max-width: 100%;
+}
+
+.kf-keyword-callout[data-kf-variant="stamp"] .kf-keyword-callout-box {
+  align-items: center;
+  text-align: center;
+  background: var(--kf-color-accent);
+  box-shadow:
+    0 1.8cqw 4.2cqw color-mix(in srgb, var(--kf-color-accent) 32%, var(--kf-color-shadow));
+}
+
+.kf-keyword-callout-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32cqw 0.9cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-keyword-callout-tag-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-keyword-callout[data-kf-ratio="9:16"] .kf-keyword-callout-tag {
+  padding: 0.8cqw 2cqw;
+}
+
+.kf-keyword-callout[data-kf-variant="stamp"] .kf-keyword-callout-tag {
+  background: color-mix(in srgb, var(--kf-color-on-accent) 18%, transparent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-keyword-callout-tag[hidden] {
+  display: none;
+}
+
+.kf-keyword-callout-word {
+  position: relative;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-keyword-callout-word-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  text-wrap: balance;
+}
+
+.kf-keyword-callout[data-kf-variant="stamp"] .kf-keyword-callout-word {
+  color: var(--kf-color-on-accent);
+}
+
+.kf-keyword-callout-underline {
+  display: block;
+  width: 100%;
+  height: var(--kf-keyword-callout-line-h);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-keyword-callout[data-kf-variant="stamp"] .kf-keyword-callout-underline {
+  background: color-mix(in srgb, var(--kf-color-on-accent) 72%, transparent);
+}
+
+.kf-keyword-callout-note {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-keyword-callout-note-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.45;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-keyword-callout[data-kf-variant="stamp"] .kf-keyword-callout-note {
+  color: color-mix(in srgb, var(--kf-color-on-accent) 88%, transparent);
+}
+
+.kf-keyword-callout-note[hidden] {
+  display: none;
+}

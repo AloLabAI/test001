@@ -1,0 +1,212 @@
+/*
+  kf-timeline-scan：时间线推进（移植并重构自 hyperframes-motion-library，MIT License）。
+  主轴扫描线依次点亮时间节点与刻度，支持 16:9 横向与 9:16 纵向重排。
+*/
+
+.kf-timeline-scan {
+  --kf-timeline-scan-pad-y: 3.6cqw;
+  --kf-timeline-scan-pad-x: 4.4cqw;
+  --kf-timeline-scan-radius: 1.4cqw;
+  --kf-timeline-scan-title-mb: 4.2cqw;
+  --kf-timeline-scan-title-size: 3.4cqw;
+  --kf-timeline-scan-line-top: 3.2cqw;
+  --kf-timeline-scan-line-h: 0.18cqw;
+  --kf-timeline-scan-dot-size: 1.55cqw;
+  --kf-timeline-scan-tick-w: 0.2cqw;
+  --kf-timeline-scan-tick-h: 1.35cqw;
+  --kf-timeline-scan-tick-mt: 0.55cqw;
+  --kf-timeline-scan-label-mt: 1.4cqw;
+  --kf-timeline-scan-label-size: 2.15cqw;
+  --kf-timeline-scan-desc-mt: 0.55cqw;
+  --kf-timeline-scan-desc-size: 1.35cqw;
+}
+
+.kf-timeline-scan[data-kf-ratio="9:16"] {
+  --kf-timeline-scan-pad-y: 6.4cqw;
+  --kf-timeline-scan-pad-x: 5.6cqw;
+  --kf-timeline-scan-radius: 3cqw;
+  --kf-timeline-scan-title-mb: 6cqw;
+  --kf-timeline-scan-title-size: 6.6cqw;
+  --kf-timeline-scan-line-h: 0.36cqw;
+  --kf-timeline-scan-dot-size: 3.2cqw;
+  --kf-timeline-scan-tick-w: 2.6cqw;
+  --kf-timeline-scan-tick-h: 0.36cqw;
+  --kf-timeline-scan-label-mt: 0.9cqw;
+  --kf-timeline-scan-label-size: 4.6cqw;
+  --kf-timeline-scan-desc-mt: 0.9cqw;
+  --kf-timeline-scan-desc-size: 3cqw;
+}
+
+.kf-timeline-scan-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-timeline-scan-panel {
+  position: relative;
+  width: 100%;
+  padding: var(--kf-timeline-scan-pad-y) var(--kf-timeline-scan-pad-x);
+  border-radius: var(--kf-timeline-scan-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-timeline-scan[data-kf-variant="transparent"] .kf-timeline-scan-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-timeline-scan-title {
+  margin: 0 0 var(--kf-timeline-scan-title-mb);
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-timeline-scan-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-timeline-scan-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-timeline-scan-track-wrap {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+.kf-timeline-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--kf-timeline-scan-line-top);
+  height: var(--kf-timeline-scan-line-h);
+  background: color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-timeline-scan-line-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--kf-timeline-scan-line-top);
+  height: var(--kf-timeline-scan-line-h);
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-timeline-scan-node {
+  position: relative;
+  z-index: 2;
+  padding-right: 2.2cqw;
+  min-width: 0;
+}
+
+.kf-timeline-scan-dot {
+  position: relative;
+  display: inline-grid;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-timeline-scan-dot-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-timeline-scan-dot-base,
+.kf-timeline-scan-dot-hot {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.kf-timeline-scan-dot-base {
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-timeline-scan-dot-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-timeline-scan-tick {
+  position: relative;
+  width: var(--kf-timeline-scan-tick-w);
+  height: var(--kf-timeline-scan-tick-h);
+  margin-top: var(--kf-timeline-scan-tick-mt);
+  background: var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-timeline-scan-tick-hot {
+  position: absolute;
+  inset: 0;
+  background: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-timeline-scan-label {
+  margin: var(--kf-timeline-scan-label-mt) 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-timeline-scan-label-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-timeline-scan-desc {
+  margin: var(--kf-timeline-scan-desc-mt) 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-timeline-scan-desc-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.45;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-timeline-scan-desc[hidden] {
+  display: none;
+}
+
+/* 9:16 竖屏：左侧时间脊线 + 纵向节点列表。 */
+.kf-timeline-scan[data-kf-ratio="9:16"] .kf-timeline-scan-track-wrap {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 5.2cqw;
+  padding-left: 5.2cqw;
+}
+
+.kf-timeline-scan[data-kf-ratio="9:16"] .kf-timeline-scan-line,
+.kf-timeline-scan[data-kf-ratio="9:16"] .kf-timeline-scan-line-fill {
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: var(--kf-timeline-scan-line-h);
+  height: auto;
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+.kf-timeline-scan[data-kf-ratio="9:16"] .kf-timeline-scan-node {
+  padding-right: 0;
+}
+
+.kf-timeline-scan[data-kf-ratio="9:16"] .kf-timeline-scan-tick {
+  position: absolute;
+  left: -5.2cqw;
+  top: 1.6cqw;
+  margin-top: 0;
+}

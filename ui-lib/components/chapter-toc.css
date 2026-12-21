@@ -1,0 +1,274 @@
+/*
+  kf-chapter-toc：章节目录与进度定位导航（高亮当前章节、已完成打勾、未到章节退暗）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-chapter-toc-frame {
+  --kf-ctoc-w: 62cqw;
+  --kf-ctoc-pad-x: var(--kf-inset-x);
+  --kf-ctoc-pad-y: var(--kf-inset-y);
+  --kf-ctoc-card-py: 2.3cqw;
+  --kf-ctoc-card-px: 2.6cqw;
+  --kf-ctoc-radius: 1.75cqw;
+  --kf-ctoc-title-size: 1.35cqw;
+  --kf-ctoc-meta-size: 1.05cqw;
+  --kf-ctoc-item-py: 1.15cqw;
+  --kf-ctoc-item-px: 1.35cqw;
+  --kf-ctoc-item-gap: 0.7cqw;
+  --kf-ctoc-no-size: 2.2cqw;
+  --kf-ctoc-no-font: 1.05cqw;
+  --kf-ctoc-label-size: 1.75cqw;
+  --kf-ctoc-sub-size: 1.1cqw;
+  --kf-ctoc-rail-h: 0.42cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-ctoc-pad-y) var(--kf-ctoc-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-chapter-toc[data-kf-ratio="16:9"] .kf-chapter-toc-frame {
+    --kf-ctoc-w: 94cqw;
+    --kf-ctoc-pad-x: 3.5cqw;
+    --kf-ctoc-pad-y: 3.5cqh;
+    --kf-ctoc-card-py: min(3.2cqw, 3cqh);
+    --kf-ctoc-card-px: min(3.4cqw, 3.2cqh);
+    --kf-ctoc-radius: min(2.4cqw, 2.2cqh);
+    --kf-ctoc-title-size: min(2.3cqw, 2.1cqh);
+    --kf-ctoc-meta-size: min(1.85cqw, 1.7cqh);
+    --kf-ctoc-item-py: min(1.8cqw, 1.65cqh);
+    --kf-ctoc-item-px: min(2.1cqw, 1.9cqh);
+    --kf-ctoc-item-gap: min(1.2cqw, 1.1cqh);
+    --kf-ctoc-no-size: min(3.7cqw, 3.4cqh);
+    --kf-ctoc-no-font: min(1.8cqw, 1.65cqh);
+    --kf-ctoc-label-size: min(3cqw, 2.75cqh);
+    --kf-ctoc-sub-size: min(1.9cqw, 1.75cqh);
+    --kf-ctoc-rail-h: min(0.7cqw, 0.65cqh);
+  }
+}
+
+.kf-chapter-toc[data-kf-ratio="9:16"] .kf-chapter-toc-frame {
+  --kf-ctoc-w: 100%;
+  --kf-ctoc-pad-x: 6cqw;
+  --kf-ctoc-pad-y: 5cqh;
+  --kf-ctoc-card-py: min(4.8cqw, 3.2cqh);
+  --kf-ctoc-card-px: min(4.8cqw, 3.2cqh);
+  --kf-ctoc-radius: min(3.4cqw, 2.4cqh);
+  --kf-ctoc-title-size: min(3.1cqw, 2.1cqh);
+  --kf-ctoc-meta-size: min(2.5cqw, 1.7cqh);
+  --kf-ctoc-item-py: min(2.8cqw, 1.9cqh);
+  --kf-ctoc-item-px: min(3.2cqw, 2.1cqh);
+  --kf-ctoc-item-gap: min(1.8cqw, 1.2cqh);
+  --kf-ctoc-no-size: min(5.4cqw, 3.6cqh);
+  --kf-ctoc-no-font: min(2.5cqw, 1.7cqh);
+  --kf-ctoc-label-size: min(4.1cqw, 2.7cqh);
+  --kf-ctoc-sub-size: min(2.7cqw, 1.8cqh);
+  --kf-ctoc-rail-h: min(0.95cqw, 0.65cqh);
+}
+
+.kf-chapter-toc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-ctoc-item-gap) * 1.45);
+  width: var(--kf-ctoc-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-ctoc-card-py) var(--kf-ctoc-card-px);
+  border-radius: var(--kf-ctoc-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-chapter-toc[data-kf-variant="transparent"] .kf-chapter-toc-panel {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.kf-chapter-toc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  opacity: 0;
+}
+
+.kf-chapter-toc-title {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ctoc-title-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chapter-toc-counter {
+  padding: 0.3cqw 0.85cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ctoc-meta-size);
+  font-weight: var(--kf-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--kf-color-accent);
+}
+
+.kf-chapter-toc-rail {
+  position: relative;
+  width: 100%;
+  height: var(--kf-ctoc-rail-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-line) 75%, transparent);
+  overflow: hidden;
+}
+
+.kf-chapter-toc-rail-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+}
+
+.kf-chapter-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-ctoc-item-gap);
+}
+
+.kf-chapter-toc-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--kf-ctoc-item-px) * 0.9);
+  padding: var(--kf-ctoc-item-py) var(--kf-ctoc-item-px);
+  border-radius: calc(var(--kf-ctoc-radius) * 0.65);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 55%, transparent);
+  box-shadow: 0 0 0 0.08cqw color-mix(in srgb, var(--kf-color-line) 70%, transparent);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-chapter-toc[data-kf-variant="transparent"] .kf-chapter-toc-item:not(.is-active) {
+  background: color-mix(in srgb, var(--kf-color-surface) 84%, transparent);
+}
+
+.kf-chapter-toc-item.is-active {
+  background: color-mix(in srgb, var(--kf-color-accent) 11%, var(--kf-color-surface));
+  box-shadow:
+    0 0 0 0.14cqw color-mix(in srgb, var(--kf-color-accent) 55%, transparent),
+    0 0.7cqw 1.8cqw var(--kf-color-shadow);
+}
+
+.kf-chapter-toc-item.is-done {
+  background: color-mix(in srgb, var(--kf-color-surface) 78%, transparent);
+}
+
+.kf-chapter-toc-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.34cqw;
+  background: var(--kf-color-accent);
+  transform-origin: center top;
+}
+
+.kf-chapter-toc-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    color-mix(in srgb, var(--kf-color-on-accent) 26%, transparent) 50%,
+    transparent 66%
+  );
+  opacity: 0;
+}
+
+.kf-chapter-toc-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-ctoc-no-size);
+  height: var(--kf-ctoc-no-size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-line) 65%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ctoc-no-font);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chapter-toc-item.is-done .kf-chapter-toc-badge {
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-chapter-toc-item.is-active .kf-chapter-toc-badge {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-chapter-toc-check {
+  width: 58%;
+  height: 58%;
+}
+
+.kf-chapter-toc-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25cqw;
+}
+
+.kf-chapter-toc-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ctoc-label-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.24;
+  color: var(--kf-color-text);
+}
+
+.kf-chapter-toc-item.is-upcoming .kf-chapter-toc-label {
+  color: var(--kf-color-text-soft);
+  font-weight: var(--kf-weight-regular);
+}
+
+.kf-chapter-toc-item.is-done .kf-chapter-toc-label {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chapter-toc-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ctoc-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.3;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chapter-toc-now {
+  flex: 0 0 auto;
+  padding: 0.28cqw 0.72cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: calc(var(--kf-ctoc-meta-size) * 0.9);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-on-accent);
+  opacity: 0;
+}

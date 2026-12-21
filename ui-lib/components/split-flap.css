@@ -1,0 +1,313 @@
+/*
+  kf-split-flap：机场翻牌式逐位数字。
+  动作：每位先一起哗哗翻动（每 0.1s 换一个数，上半片向下扣），再从前往后一位位停住，
+        停住的那位描强调色、往上跳一下；全部停住后下方弹出提示胶囊。
+  单轮只到提示胶囊弹出为止；停留、淡出、循环由页面负责。
+  所有颜色 / 字体来自 skin/tokens.css；所有子节点类名以 kf-split-flap- 开头。
+*/
+
+.kf-split-flap {
+  --kf-split-flap-tile-w: 8.75cqw;
+  --kf-split-flap-tile-h: calc(var(--kf-split-flap-tile-w) * 1.405);
+  --kf-split-flap-tile-gap: 0.94cqw;
+  --kf-split-flap-tile-radius: 1.04cqw;
+  --kf-split-flap-digit-size: calc(var(--kf-split-flap-tile-w) * 1.13);
+  --kf-split-flap-sep-size: calc(var(--kf-split-flap-tile-w) * 0.89);
+  --kf-split-flap-sep-lift: 0.52cqw;
+  --kf-split-flap-jump: 1.15cqw;
+  --kf-split-flap-seam: 0.1cqw;
+  --kf-split-flap-ring: 0.11cqw;
+  --kf-split-flap-edge: 0.08cqw;
+  --kf-split-flap-label-size: 1.15cqw;
+  --kf-split-flap-label-gap: 1.77cqw;
+  --kf-split-flap-tag-mt: 6.46cqw;
+  --kf-split-flap-tag-size: 1.35cqw;
+  --kf-split-flap-tag-py: 0.63cqw;
+  --kf-split-flap-tag-px: 1.25cqw;
+  --kf-split-flap-source-h: 4.79cqw;
+  --kf-split-flap-source-icon: 3.33cqw;
+  --kf-split-flap-source-radius: 1.04cqw;
+  --kf-split-flap-source-icon-radius: 0.73cqw;
+  --kf-split-flap-source-pad-r: 1.35cqw;
+  --kf-split-flap-source-pad-l: 0.73cqw;
+  --kf-split-flap-source-gap: 0.83cqw;
+  --kf-split-flap-source-title-size: 1.25cqw;
+  --kf-split-flap-source-desc-size: 0.83cqw;
+  --kf-split-flap-source-desc-mt: 0.18cqw;
+}
+
+.kf-split-flap[data-kf-ratio="9:16"] {
+  --kf-split-flap-tile-w: 17cqw;
+  --kf-split-flap-tile-gap: calc(var(--kf-split-flap-tile-w) * 0.12);
+  --kf-split-flap-tile-radius: 2.2cqw;
+  --kf-split-flap-sep-lift: 1cqw;
+  --kf-split-flap-jump: 2.6cqw;
+  --kf-split-flap-seam: 0.22cqw;
+  --kf-split-flap-ring: 0.24cqw;
+  --kf-split-flap-edge: 0.18cqw;
+  --kf-split-flap-label-size: 2.8cqw;
+  --kf-split-flap-label-gap: 4cqw;
+  --kf-split-flap-tag-mt: 8cqw;
+  --kf-split-flap-tag-size: 3.6cqw;
+  --kf-split-flap-tag-py: 1.6cqw;
+  --kf-split-flap-tag-px: 3cqw;
+  --kf-split-flap-source-h: 9cqw;
+  --kf-split-flap-source-icon: 6.6cqw;
+  --kf-split-flap-source-radius: 2.4cqw;
+  --kf-split-flap-source-icon-radius: 1.8cqw;
+  --kf-split-flap-source-pad-r: 3cqw;
+  --kf-split-flap-source-pad-l: 1.5cqw;
+  --kf-split-flap-source-gap: 2cqw;
+  --kf-split-flap-source-title-size: 3.2cqw;
+  --kf-split-flap-source-desc-size: 2.2cqw;
+  --kf-split-flap-source-desc-mt: 0.5cqw;
+}
+
+/* 9:16 竖屏：按数字位多少收窄牌面，最多 7 位加 2 个分隔符也不溢出。 */
+.kf-split-flap[data-kf-ratio="9:16"] .kf-split-flap-row[data-count="5"] {
+  --kf-split-flap-tile-w: 13.4cqw;
+}
+
+.kf-split-flap[data-kf-ratio="9:16"] .kf-split-flap-row[data-count="6"] {
+  --kf-split-flap-tile-w: 11.2cqw;
+}
+
+.kf-split-flap[data-kf-ratio="9:16"] .kf-split-flap-row[data-count="7"] {
+  --kf-split-flap-tile-w: 9.4cqw;
+}
+
+.kf-split-flap-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+/* 来源小卡：图位 + 名称 + 一行小字 */
+.kf-split-flap-source {
+  position: absolute;
+  left: var(--kf-inset-x);
+  top: var(--kf-inset-y);
+  display: flex;
+  align-items: center;
+  gap: var(--kf-split-flap-source-gap);
+  max-width: calc(100% - 2 * var(--kf-inset-x));
+  height: var(--kf-split-flap-source-h);
+  padding: 0 var(--kf-split-flap-source-pad-r) 0 var(--kf-split-flap-source-pad-l);
+  border-radius: var(--kf-split-flap-source-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 var(--kf-split-flap-edge) var(--kf-color-line),
+    0 0.8cqw 1.8cqw var(--kf-color-shadow);
+}
+
+.kf-split-flap-source[hidden] {
+  display: none;
+}
+
+.kf-split-flap-source-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--kf-split-flap-source-icon);
+  height: var(--kf-split-flap-source-icon);
+  border-radius: var(--kf-split-flap-source-icon-radius);
+  background: color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-split-flap-source-icon-svg {
+  display: block;
+  width: 58%;
+  height: 58%;
+}
+
+.kf-split-flap-source-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kf-split-flap-source-title {
+  overflow: hidden;
+  font-size: var(--kf-split-flap-source-title-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kf-split-flap-source-desc {
+  margin-top: var(--kf-split-flap-source-desc-mt);
+  overflow: hidden;
+  font-size: var(--kf-split-flap-source-desc-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.3;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kf-split-flap-source-title[hidden],
+.kf-split-flap-source-desc[hidden] {
+  display: none;
+}
+
+/* 指标名称 */
+.kf-split-flap-label {
+  max-width: 100%;
+  margin-bottom: var(--kf-split-flap-label-gap);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-split-flap-label-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+}
+
+.kf-split-flap-label[hidden] {
+  display: none;
+}
+
+/* 翻牌行 */
+.kf-split-flap-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--kf-split-flap-tile-gap);
+  max-width: 100%;
+}
+
+.kf-split-flap-tile {
+  position: relative;
+  flex: none;
+  width: var(--kf-split-flap-tile-w);
+  height: var(--kf-split-flap-tile-h);
+  overflow: hidden;
+  border-radius: var(--kf-split-flap-tile-radius);
+  background: linear-gradient(var(--kf-color-surface), var(--kf-color-surface)), var(--kf-color-backdrop);
+  box-shadow:
+    0 0 0 var(--kf-split-flap-edge) var(--kf-color-line),
+    0 0.5cqw 1.1cqw var(--kf-color-shadow),
+    0 1.4cqw 2.6cqw var(--kf-color-shadow);
+  transform-origin: 50% 50%;
+}
+
+.kf-split-flap-stopped {
+  box-shadow:
+    0 0 0 var(--kf-split-flap-edge) var(--kf-color-line),
+    0 0.8cqw 2.2cqw color-mix(in srgb, var(--kf-color-accent) 22%, transparent),
+    0 1.8cqw 3.4cqw var(--kf-color-shadow);
+}
+
+.kf-split-flap-digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-split-flap-digit-size);
+  font-weight: var(--kf-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kf-split-flap-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  transform-origin: 50% 100%;
+  background: linear-gradient(var(--kf-color-surface), var(--kf-color-surface)), var(--kf-color-backdrop);
+}
+
+.kf-split-flap-top-digit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--kf-split-flap-tile-h);
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-split-flap-digit-size);
+  font-weight: var(--kf-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kf-split-flap-seam {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: var(--kf-split-flap-seam);
+  margin-top: calc(var(--kf-split-flap-seam) / -2);
+  background: var(--kf-color-backdrop);
+  pointer-events: none;
+}
+
+.kf-split-flap-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--kf-split-flap-ring) var(--kf-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-split-flap-stopped .kf-split-flap-ring {
+  opacity: 1;
+}
+
+.kf-split-flap-stopped .kf-split-flap-digit,
+.kf-split-flap-stopped .kf-split-flap-top-digit {
+  color: var(--kf-color-accent);
+}
+
+.kf-split-flap-sep {
+  flex: none;
+  margin-bottom: var(--kf-split-flap-sep-lift);
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-split-flap-sep-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+  white-space: pre;
+}
+
+/* 全停后弹出的提示胶囊 */
+.kf-split-flap-tag-wrap {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  margin-top: var(--kf-split-flap-tag-mt);
+}
+
+.kf-split-flap-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--kf-split-flap-tag-py) var(--kf-split-flap-tag-px);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-split-flap-tag-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 0.7cqw 1.6cqw var(--kf-color-shadow);
+  opacity: 0;
+  transform: scale(0.6);
+  transform-origin: 50% 50%;
+}

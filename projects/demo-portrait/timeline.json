@@ -1,0 +1,160 @@
+{
+  "version": "1.0",
+  "projectId": "demo-portrait",
+  "title": "竖屏口播安全区样片（9:16）",
+  "aspectRatio": "9:16",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "durationSec": 12,
+  "themeId": "tech-dark",
+  "motionEngine": "mit",
+  "aRoll": {
+    "src": "assets/a-roll.mp4",
+    "speakerFocus": {
+      "x": 0.5,
+      "y": 0.35
+    },
+    "segments": [
+      {
+        "segmentId": "seg-01",
+        "startSec": 0,
+        "endSec": 3.1,
+        "layout": "full-punch-in",
+        "cameraMove": "punch-in",
+        "transitionIn": "hard-cut"
+      },
+      {
+        "segmentId": "seg-02",
+        "startSec": 3.1,
+        "endSec": 7.4,
+        "layout": "split-primary",
+        "cameraMove": "reframe-slide",
+        "transitionIn": "reframe-slide"
+      },
+      {
+        "segmentId": "seg-03",
+        "startSec": 7.4,
+        "endSec": 12,
+        "layout": "pip-corner",
+        "cameraMove": "reframe-slide",
+        "transitionIn": "reframe-slide"
+      }
+    ]
+  },
+  "bRollTrack": [
+    {
+      "id": "seg-01-keyword-callout",
+      "segmentId": "seg-01",
+      "mode": "library",
+      "componentId": "keyword-callout",
+      "variant": "stamp",
+      "startSec": 0,
+      "endSec": 3.1,
+      "animateDurSec": 1.8,
+      "slotPlacement": "overlay-top",
+      "props": {
+        "tag": "9:16 避坑",
+        "keyword": "严守底部 19% 安全区",
+        "note": "字幕自动避开平台文案栏"
+      },
+      "exitFadeSec": 0.28
+    },
+    {
+      "id": "seg-02-number-roll",
+      "segmentId": "seg-02",
+      "mode": "library",
+      "componentId": "number-roll",
+      "variant": "card",
+      "startSec": 3.1,
+      "endSec": 7.4,
+      "animateDurSec": 2.6,
+      "slotPlacement": "primary",
+      "props": {
+        "title": "完播率提升",
+        "from": 18,
+        "to": 64,
+        "unit": "%"
+      },
+      "exitFadeSec": 0.28
+    },
+    {
+      "id": "seg-03-comparison-split",
+      "segmentId": "seg-03",
+      "mode": "library",
+      "componentId": "comparison-split",
+      "variant": "default",
+      "startSec": 7.4,
+      "endSec": 12,
+      "animateDurSec": 3.4,
+      "slotPlacement": "primary",
+      "props": {
+        "badge": "VS",
+        "highlight": "right",
+        "left": {
+          "label": "无安全区规范",
+          "heading": "字被按钮遮挡",
+          "points": [
+            "右侧按钮压字",
+            "底部文案撞字幕"
+          ]
+        },
+        "right": {
+          "label": "全局安全区规范",
+          "heading": "双画幅自动避让",
+          "points": [
+            "9:16 独立重排",
+            "字幕智能抬升防叠字"
+          ]
+        }
+      },
+      "exitFadeSec": 0.28
+    }
+  ],
+  "subtitleTrack": [
+    {
+      "index": 1,
+      "startSec": 0.2,
+      "endSec": 3,
+      "rawText": "竖屏口播最容易踩的坑，就是字幕被抖音底部文案挡住！",
+      "lines": [
+        "竖屏口播最容易踩的坑",
+        "就是字幕被抖音底部文案挡住！"
+      ],
+      "emphasisWords": [
+        "挡住"
+      ],
+      "avoidCollision": false
+    },
+    {
+      "index": 2,
+      "startSec": 3.2,
+      "endSec": 7.2,
+      "rawText": "上图下人分屏，能让你边讲边把核心增长数字讲透。",
+      "lines": [
+        "上图下人分屏，能让你边",
+        "讲边把核心增长数字讲透"
+      ],
+      "emphasisWords": [
+        "上图下人"
+      ],
+      "avoidCollision": false
+    },
+    {
+      "index": 3,
+      "startSec": 7.5,
+      "endSec": 11.6,
+      "rawText": "碰到需要对比方案时，自动切换画中画并避开右侧点赞栏。",
+      "lines": [
+        "碰到需要对比方案时，自动",
+        "切换画中画并避开右侧点赞栏"
+      ],
+      "emphasisWords": [
+        "画中画",
+        "右侧点赞栏"
+      ],
+      "avoidCollision": false
+    }
+  ],
+  "audioTrack": []
+}

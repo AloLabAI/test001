@@ -1,0 +1,2058 @@
+/*
+  kf-primitives.css — 100% MIT, zero-hardcoding visual & metaphor primitive styles.
+  Consumes ONLY --kf-* design tokens (zero hex/rgb/rgba/hsl, zero @keyframes).
+*/
+
+.kfp-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.kfp-cursor-svg {
+  display: block;
+  overflow: visible;
+}
+
+.kfp-cursor-path {
+  fill: var(--kf-color-text);
+  stroke: var(--kf-color-surface);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.kfp-cursor-hand {
+  fill: var(--kf-color-surface);
+  stroke: var(--kf-color-text);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.kfp-cursor-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  margin-top: -16px;
+  border-radius: 50%;
+  border: 2.5px solid var(--kf-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Minimalist Phone Shell */
+.kfp-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  border: 2.5px solid color-mix(in srgb, var(--kf-color-text) 78%, transparent);
+  background: var(--kf-color-surface);
+  box-shadow: 0 18px 44px var(--kf-color-shadow);
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-phone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3%, var(--kf-color-surface));
+}
+
+.kfp-phone-title {
+  font-size: 15px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+}
+
+.kfp-phone-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--kf-font-mono);
+  font-size: 12px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-success);
+}
+
+.kfp-phone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kf-color-success);
+}
+
+.kfp-phone-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* Minimalist Desktop / Cloud App Window */
+.kfp-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1.5px solid var(--kf-color-line);
+  background: var(--kf-color-surface);
+  box-shadow: 0 16px 42px var(--kf-color-shadow);
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3%, var(--kf-color-surface));
+}
+
+.kfp-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kfp-window-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-text) 20%, transparent);
+}
+
+.kfp-window-dot-r { background: var(--kf-color-danger); }
+.kfp-window-dot-y { background: var(--kf-color-warning); }
+.kfp-window-dot-g { background: var(--kf-color-success); }
+
+.kfp-window-title {
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  margin-right: auto;
+  margin-left: 6px;
+}
+
+.kfp-window-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--kf-font-mono);
+  font-size: 11px;
+  font-weight: var(--kf-weight-bold);
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kfp-window-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* Elastic Rubber Stamp Badge */
+.kfp-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-stamp[data-tone="accent"] {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kfp-stamp[data-tone="success"] {
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-success);
+}
+
+.kfp-stamp[data-tone="warning"] {
+  background: var(--kf-color-warning);
+  color: var(--kf-color-on-warning);
+}
+
+.kfp-stamp[data-tone="danger"] {
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-danger);
+}
+
+/* Hand-Drawn Strike-Through Overlay */
+.kfp-strike-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kfp-strike-path {
+  fill: none;
+  stroke: var(--kf-color-danger);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.kfp-strike-svg[data-tone="accent"] .kfp-strike-path {
+  stroke: var(--kf-color-accent);
+}
+
+/* Reusable SVG Metaphors & Characters */
+.kfp-svg-block {
+  display: block;
+  overflow: visible;
+}
+
+.kfp-cloud-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kfp-cloud-slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Frameless Editorial Overlay for Full-Screen A-Roll Negative Space (paired with Directional Scrim) */
+.kfp-editorial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 2% 4%;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-sub-color);
+}
+
+.kfp-editorial-eyebrow {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(15px, 2.1cqw, 20px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-sub-accent);
+  opacity: 0;
+}
+
+.kfp-editorial-title {
+  margin: 0;
+  font-size: clamp(42px, 6.4cqw, 64px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+  opacity: 0;
+}
+
+.kfp-editorial-title-em {
+  color: var(--kf-sub-accent);
+}
+
+.kfp-editorial-strike {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-sub-bg) 82%, transparent);
+  border: 1px solid var(--kf-sub-border);
+  font-size: clamp(19px, 2.8cqw, 26px);
+  font-weight: var(--kf-weight-bold);
+  color: color-mix(in srgb, var(--kf-sub-color) 78%, transparent);
+  opacity: 0;
+}
+
+.kfp-editorial-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 82%;
+}
+
+.kfp-editorial-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kf-sub-bg) 84%, transparent);
+  border: 1px solid var(--kf-sub-border);
+  box-shadow: var(--kf-sub-shadow);
+  opacity: 0;
+}
+
+.kfp-editorial-item-badge {
+  flex: 0 0 auto;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(14px, 1.9cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kfp-editorial-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kfp-editorial-item-title {
+  font-size: clamp(20px, 3.0cqw, 28px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-sub-color);
+  line-height: 1.25;
+}
+
+.kfp-editorial-item-sub {
+  font-size: clamp(14px, 2.0cqw, 18px);
+  font-weight: var(--kf-weight-regular);
+  color: color-mix(in srgb, var(--kf-sub-color) 78%, transparent);
+}
+
+.kfp-editorial-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: clamp(18px, 2.5cqw, 24px);
+  font-weight: var(--kf-weight-black);
+  box-shadow: var(--kf-sub-shadow);
+  opacity: 0;
+}
+
+/* Modular Editorial Header & Blocks (v1.2) */
+.kfp-editorial-header {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  opacity: 0;
+}
+
+.kfp-editorial-header-bar {
+  width: 4px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  flex: 0 0 auto;
+}
+
+.kfp-editorial-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kfp-editorial-subhead {
+  font-size: clamp(20px, 2.5cqw, 28px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-sub-color);
+  line-height: 1.25;
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-subhead-soft {
+  margin-left: 8px;
+  font-weight: var(--kf-weight-bold);
+  color: color-mix(in srgb, var(--kf-sub-color) 72%, transparent);
+}
+
+.kfp-editorial-blocks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: 92%;
+}
+
+.kfp-editorial-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-editorial-micro {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 1.4cqw, 15px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--kf-sub-color) 74%, transparent);
+}
+
+.kfp-editorial-heading-md {
+  font-size: clamp(28px, 3.8cqw, 40px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-heading-lg {
+  font-size: clamp(36px, 5.2cqw, 52px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-heading-xl {
+  font-size: clamp(44px, 6.4cqw, 64px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.12;
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-strike-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kfp-editorial-strike-prefix {
+  font-size: clamp(20px, 2.5cqw, 26px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kfp-editorial-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--kf-color-warning);
+  color: var(--kf-color-on-accent);
+  font-size: clamp(26px, 3.4cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  box-shadow: var(--kf-sub-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-editorial-tile[data-tone="accent"] {
+  background: var(--kf-color-accent);
+}
+
+.kfp-editorial-tile[data-tone="success"] {
+  background: var(--kf-color-success);
+}
+
+.kfp-editorial-matrix {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: fit-content;
+  min-width: 260px;
+}
+
+.kfp-editorial-matrix-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-editorial-matrix-name {
+  min-width: 96px;
+  font-size: clamp(18px, 2.2cqw, 22px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-matrix-idx {
+  display: block;
+  font-family: var(--kf-font-mono);
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--kf-sub-color) 65%, transparent);
+}
+
+.kfp-editorial-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: clamp(13px, 1.5cqw, 16px);
+  font-weight: var(--kf-weight-black);
+  background: color-mix(in srgb, var(--kf-sub-bg) 88%, transparent);
+  color: var(--kf-sub-color);
+  border: 1px solid var(--kf-sub-border);
+  white-space: nowrap;
+}
+
+.kfp-editorial-chip[data-tone="success"] {
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-accent);
+  border-color: transparent;
+}
+
+.kfp-editorial-chip[data-tone="warning"] {
+  background: var(--kf-color-warning);
+  color: var(--kf-color-on-accent);
+  border-color: transparent;
+}
+
+.kfp-editorial-chip[data-tone="danger"] {
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-accent);
+  border-color: transparent;
+}
+
+.kfp-editorial-chip[data-tone="accent"] {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  border-color: transparent;
+}
+
+.kfp-editorial-matrix-stamp {
+  position: absolute;
+  right: -18px;
+  bottom: -14px;
+  z-index: 4;
+}
+
+.kfp-editorial-dim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  will-change: opacity, filter;
+}
+
+.kfp-editorial-verdict {
+  font-size: clamp(28px, 4.0cqw, 44px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  color: var(--kf-color-danger);
+  text-shadow: var(--kf-sub-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-editorial-verdict[data-tone="accent"] {
+  color: var(--kf-sub-accent);
+}
+
+.kfp-editorial-punch {
+  font-size: clamp(32px, 4.4cqw, 48px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  color: var(--kf-sub-color);
+  text-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-punch-em {
+  color: var(--kf-color-warning);
+  font-size: 1.16em;
+}
+
+.kfp-editorial-punch[data-tone="success"] .kfp-editorial-punch-em {
+  color: var(--kf-color-success);
+}
+
+.kfp-editorial-punch[data-tone="accent"] .kfp-editorial-punch-em {
+  color: var(--kf-sub-accent);
+}
+
+.kfp-editorial-cta-trio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kfp-editorial-cta-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-editorial-cta-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: 20px;
+  font-weight: var(--kf-weight-black);
+  box-shadow: var(--kf-sub-shadow);
+}
+
+.kfp-editorial-cta-lbl {
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-sub-color);
+}
+
+[data-kf-theme="warm-cream"] .kfp-editorial-title,
+[data-kf-theme="warm-cream"] .kfp-editorial-eyebrow,
+[data-kf-theme="warm-cream"] .kfp-editorial-subhead {
+  color: var(--kf-color-surface);
+}
+
+/* === Anti-AI Tactile Primitives (v1.1) === */
+
+/* 1. Natural Single-Arc Curved Organic Arrow */
+.kfp-curved-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 18;
+}
+
+.kfp-curved-arrow-path {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 6px var(--kf-color-shadow));
+}
+
+.kfp-curved-arrow[data-tone="danger"] .kfp-curved-arrow-path { stroke: var(--kf-color-danger); }
+.kfp-curved-arrow[data-tone="success"] .kfp-curved-arrow-path { stroke: var(--kf-color-success); }
+.kfp-curved-arrow[data-tone="info"] .kfp-curved-arrow-path { stroke: var(--kf-color-info); }
+.kfp-curved-arrow[data-tone="text"] .kfp-curved-arrow-path { stroke: var(--kf-color-text); }
+
+/* 2. Tilted Tactile Paper Sticky Tag (with optional red hand-drawn strike) */
+.kfp-sticky {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 20px;
+  border-radius: 11px;
+  background: var(--kf-color-surface);
+  color: var(--kf-color-text);
+  border: 1px solid var(--kf-color-line);
+  box-shadow:
+    0 12px 28px var(--kf-color-shadow),
+    0 2px 6px color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  font-family: var(--kf-font-sans);
+  font-size: 22px;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-sticky[data-tone="accent"] {
+  border-color: color-mix(in srgb, var(--kf-color-accent) 45%, transparent);
+}
+
+.kfp-sticky[data-tone="danger"] {
+  border-color: color-mix(in srgb, var(--kf-color-danger) 45%, transparent);
+}
+
+.kfp-sticky[data-tone="success"] {
+  border-color: color-mix(in srgb, var(--kf-color-success) 45%, transparent);
+}
+
+.kfp-sticky-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  flex: 0 0 auto;
+}
+
+.kfp-sticky[data-tone="danger"] .kfp-sticky-dot { background: var(--kf-color-danger); }
+.kfp-sticky[data-tone="success"] .kfp-sticky-dot { background: var(--kf-color-success); }
+
+.kfp-sticky-sub {
+  font-size: 0.72em;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+/* 3. Reusable True Inverse Cutout Spotlight Dimmer */
+.kfp-cutout-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.kfp-cutout-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.kfp-cutout-dim {
+  fill: var(--kf-color-scrim, var(--kf-color-shadow));
+}
+
+.kfp-cutout-ring {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 12px;
+  border: 2.5px solid var(--kf-color-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--kf-color-accent) 35%, transparent),
+    0 0 24px color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+  opacity: 0;
+}
+
+.kfp-cutout-wrap[data-tone="info"] .kfp-cutout-ring {
+  border-color: var(--kf-color-info);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--kf-color-info) 36%, transparent);
+}
+
+.kfp-cutout-wrap[data-tone="success"] .kfp-cutout-ring {
+  border-color: var(--kf-color-success);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--kf-color-success) 36%, transparent);
+}
+
+/* 4. 2.5D Tactile Isometric Slab (physical paperboard edge thickness) */
+.kfp-slab {
+  position: relative;
+  border-radius: 16px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--kf-color-text) 14%, var(--kf-color-surface)),
+    0 2px 0 color-mix(in srgb, var(--kf-color-text) 16%, var(--kf-color-surface)),
+    0 3px 0 color-mix(in srgb, var(--kf-color-text) 18%, var(--kf-color-surface)),
+    0 4px 0 color-mix(in srgb, var(--kf-color-text) 20%, var(--kf-color-surface)),
+    0 5px 0 color-mix(in srgb, var(--kf-color-text) 22%, var(--kf-color-surface)),
+    0 18px 40px var(--kf-color-shadow);
+  will-change: transform, opacity, box-shadow;
+}
+
+.kfp-slab-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.kfp-slab-guide-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 16;
+}
+
+.kfp-slab-guide-line {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+}
+
+/* 5. Original Evidence Proof Popup (with top-left badge & extracted metric chip) */
+.kfp-evidence {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 22px 54px var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: visible;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-evidence-badge {
+  position: absolute;
+  top: -15px;
+  left: 16px;
+  z-index: 4;
+  padding: 5px 14px;
+  border-radius: 8px;
+  background: var(--kf-color-text);
+  color: var(--kf-color-surface);
+  font-size: 15px;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 16px var(--kf-color-shadow);
+}
+
+.kfp-evidence-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-text) 4%, var(--kf-color-surface));
+}
+
+.kfp-evidence-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kfp-evidence-chip {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-num);
+  font-size: 24px;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 26px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-evidence-chip[data-tone="success"] {
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-success);
+}
+
+.kfp-evidence-chip[data-tone="danger"] {
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-danger);
+}
+
+/* 6. Spatial Desk-Return Hub (Chapter Bridge Layout) */
+.kfp-hub {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-hub-card {
+  position: absolute;
+  left: 15%;
+  top: 13%;
+  width: 53%;
+  padding: 3.4cqh 3.8cqw;
+  border-radius: 16px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 16px 40px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqh;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-hub-tag {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--kf-color-accent-soft);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(13px, 1.15cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+}
+
+.kfp-hub-title {
+  margin: 0;
+  font-size: clamp(36px, 4.4cqw, 72px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.16;
+  color: var(--kf-color-text);
+  letter-spacing: -0.015em;
+}
+
+.kfp-hub-sub {
+  margin: 0;
+  font-size: clamp(20px, 1.9cqw, 30px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  line-height: 1.35;
+}
+
+.kfp-hub-prev {
+  position: absolute;
+  left: 15%;
+  bottom: 22%;
+  width: 26%;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 14px 32px var(--kf-color-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-hub-prev-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-text) 4%, var(--kf-color-surface));
+}
+
+.kfp-hub-prev-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kfp-hub-prev-label {
+  padding: 6px 12px;
+  border-top: 1px solid var(--kf-color-line);
+  font-size: clamp(12px, 1.05cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  background: var(--kf-color-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kfp-hub-mascot {
+  position: absolute;
+  right: 6%;
+  top: 24%;
+  width: 18%;
+  max-width: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-hub-mascot-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 14px 24px var(--kf-color-shadow));
+}
+
+/* === Editorial Morph & Playable Micro-Simulation Primitives (v1.2) === */
+
+/* 1. Frameless Morphing Clean Heading (Hero <-> Compact Header) */
+.kfp-clean-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: var(--kf-font-sans);
+  background: transparent;
+  transform-origin: left top;
+  will-change: transform, opacity;
+}
+
+.kfp-clean-head[data-align="center"] {
+  align-items: center;
+  text-align: center;
+  transform-origin: center top;
+}
+
+.kfp-clean-head-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(14px, 1.25cqw, 20px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  will-change: opacity, transform;
+}
+
+.kfp-clean-head-title-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kfp-clean-head.is-inline .kfp-clean-head-title-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.24em;
+}
+
+.kfp-clean-head-title,
+.kfp-clean-head-accent {
+  margin: 0;
+  font-size: clamp(34px, 4.8cqw, 86px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-text);
+}
+
+.kfp-clean-head-accent,
+.kfp-clean-head-em {
+  color: var(--kf-color-accent);
+}
+
+.kfp-clean-head-sub {
+  margin: 2px 0 0;
+  font-size: clamp(16px, 1.75cqw, 30px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+  will-change: opacity, transform;
+}
+
+/* 2. Shared Horizontal Comparison Baseline */
+.kfp-baseline {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  height: 76px;
+  pointer-events: none;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-baseline-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  height: 0;
+  border-top: 2.5px dashed color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+}
+
+.kfp-baseline-actor {
+  position: absolute;
+  bottom: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.kfp-baseline-actor-svg {
+  width: 28px;
+  height: 46px;
+  display: block;
+}
+
+.kfp-baseline-actor-lbl {
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  margin-top: 4px;
+}
+
+.kfp-baseline-tick {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+/* 3. Form-to-Workflow Playable Micro-Simulation */
+.kfp-form-sim {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 4%;
+  align-items: center;
+  width: 100%;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-form-sim-win {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+}
+
+.kfp-form-sim-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px 24px;
+}
+
+.kfp-form-sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kfp-form-sim-lbl {
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kfp-form-sim-input {
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--kf-color-line);
+  background: var(--kf-color-surface);
+  color: var(--kf-color-text);
+  font-size: 17px;
+  font-weight: var(--kf-weight-bold);
+  display: flex;
+  align-items: center;
+}
+
+.kfp-form-sim-input.is-active {
+  border-color: var(--kf-color-accent);
+  box-shadow: 0 0 0 3px var(--kf-color-accent-soft);
+}
+
+.kfp-form-sim-submit {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 10px 26px;
+  border-radius: 10px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: 16px;
+  font-weight: var(--kf-weight-black);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--kf-color-accent) 28%, transparent);
+  will-change: transform;
+}
+
+.kfp-form-sim-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 4px;
+}
+
+.kfp-form-sim-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 8px 22px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-form-sim-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.kfp-form-sim-step-text {
+  font-size: 18px;
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kfp-form-sim-done {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-accent);
+  font-size: 17px;
+  font-weight: var(--kf-weight-black);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--kf-color-success) 32%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* 4. Live Chat + Synchronized Checklist Micro-Simulation */
+.kfp-chat-sync {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 4%;
+  align-items: center;
+  width: 100%;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-chat-sync-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kfp-chat-sync-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 8px 20px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-chat-sync-item-text {
+  font-size: 18px;
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kfp-chat-sync-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: var(--kf-weight-black);
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.kfp-chat-sync-phone {
+  width: 100%;
+  max-width: 380px;
+  min-height: 360px;
+  justify-self: center;
+}
+
+.kfp-chat-sync-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+.kfp-chat-sync-user {
+  align-self: flex-end;
+  padding: 8px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  max-width: 82%;
+  opacity: 0;
+}
+
+.kfp-chat-sync-bot {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 13px;
+  border-radius: 14px 14px 14px 4px;
+  background: color-mix(in srgb, var(--kf-color-text) 5%, var(--kf-color-surface));
+  border: 1px solid var(--kf-color-line);
+  color: var(--kf-color-text);
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  max-width: 88%;
+  opacity: 0;
+}
+
+.kfp-chat-sync-tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--kf-color-success-soft);
+  color: var(--kf-color-success);
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+}
+
+.kfp-chat-sync-tag[data-tone="accent"] {
+  background: var(--kf-color-accent-soft);
+  color: var(--kf-color-accent);
+}
+
+/* 5. Tactile Flip Countdown Calendar */
+.kfp-flip-cal {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 136px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 14px 32px var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  will-change: transform, opacity;
+}
+
+.kfp-flip-cal-top {
+  padding: 8px 14px;
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-accent);
+  font-size: 14px;
+  font-weight: var(--kf-weight-black);
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+
+.kfp-flip-cal[data-tone="accent"] .kfp-flip-cal-top {
+  background: var(--kf-color-accent);
+}
+
+.kfp-flip-cal[data-tone="warning"] .kfp-flip-cal-top {
+  background: var(--kf-color-warning);
+}
+
+.kfp-flip-cal-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px 14px;
+}
+
+.kfp-flip-cal-num {
+  font-family: var(--kf-font-num);
+  font-size: 52px;
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kfp-flip-cal-unit {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+/* 6. Giant Low-Opacity Ghost Era Watermark */
+.kfp-ghost-mark {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--kf-font-num);
+  font-size: 20cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 0.85;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--kf-color-text) 5%, transparent);
+  white-space: nowrap;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+.kfp-ghost-mark[data-style="outline"] {
+  color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+}
+
+/* 7. Interactive Outro Comment-Box CTA */
+.kfp-comment-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  height: 100%;
+  padding: 4% 6%;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-comment-cta-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  width: 100%;
+  max-width: 1180px;
+}
+
+.kfp-comment-cta-mascot {
+  position: relative;
+  width: 210px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-comment-cta-mascot-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 16px 28px var(--kf-color-shadow));
+}
+
+.kfp-comment-cta-card {
+  flex: 1 1 auto;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 30px 34px;
+  border-radius: 22px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 20px 54px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-comment-cta-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 15px;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+  color: var(--kf-color-accent);
+  text-transform: uppercase;
+}
+
+.kfp-comment-cta-q {
+  margin: 0;
+  min-height: 1.3em;
+  font-size: clamp(26px, 2.5cqw, 38px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.3;
+  color: var(--kf-color-text);
+}
+
+.kfp-comment-cta-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.kfp-comment-cta-input {
+  flex: 1 1 auto;
+  padding: 15px 20px;
+  border-radius: 14px;
+  border: 1.5px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 2%, var(--kf-color-surface));
+  color: var(--kf-color-text-soft);
+  font-size: 18px;
+  font-weight: var(--kf-weight-bold);
+}
+
+.kfp-comment-cta-btn {
+  flex: 0 0 auto;
+  padding: 15px 30px;
+  border-radius: 14px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: 18px;
+  font-weight: var(--kf-weight-black);
+  box-shadow: 0 0 0 6px var(--kf-color-accent-soft);
+  will-change: transform;
+}
+
+.kfp-comment-cta-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-comment-cta-sign {
+  font-size: 24px;
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kfp-comment-cta-next {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: 15px;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+}
+
+/* === G5 Lightweight Schematic Diagram Stage (v1.3) === */
+.kfp-schematic {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-schematic.is-frosted {
+  border-radius: 20px;
+  border: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-surface) 74%, transparent);
+  box-shadow: 0 14px 36px var(--kf-color-shadow);
+}
+
+.kfp-schematic-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kfp-sch-path,
+.kfp-sch-conn {
+  fill: none;
+  stroke: var(--kf-color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kfp-sch-path.is-accent,
+.kfp-sch-conn.is-accent {
+  stroke: var(--kf-color-accent);
+}
+
+.kfp-sch-path.is-muted,
+.kfp-sch-conn.is-muted {
+  stroke: var(--kf-color-text-soft);
+}
+
+.kfp-sch-path.is-danger,
+.kfp-sch-conn.is-danger {
+  stroke: var(--kf-color-danger);
+}
+
+.kfp-sch-path.is-success,
+.kfp-sch-conn.is-success {
+  stroke: var(--kf-color-success);
+}
+
+.kfp-sch-arrow {
+  fill: none;
+  stroke: var(--kf-color-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kfp-sch-arrow.is-accent { stroke: var(--kf-color-accent); }
+.kfp-sch-arrow.is-muted { stroke: var(--kf-color-text-soft); }
+.kfp-sch-arrow.is-danger { stroke: var(--kf-color-danger); }
+.kfp-sch-arrow.is-success { stroke: var(--kf-color-success); }
+
+.kfp-sch-node-bg {
+  fill: var(--kf-color-surface);
+  stroke: var(--kf-color-text);
+  stroke-width: 2.8;
+}
+
+.kfp-sch-node.is-lit .kfp-sch-node-bg {
+  fill: var(--kf-color-accent);
+  stroke: var(--kf-color-accent);
+}
+
+.kfp-sch-node[data-tone="success"].is-lit .kfp-sch-node-bg {
+  fill: var(--kf-color-success);
+  stroke: var(--kf-color-success);
+}
+
+.kfp-sch-node[data-tone="danger"].is-lit .kfp-sch-node-bg {
+  fill: var(--kf-color-danger);
+  stroke: var(--kf-color-danger);
+}
+
+.kfp-sch-node[data-tone="warning"].is-lit .kfp-sch-node-bg {
+  fill: var(--kf-color-warning);
+  stroke: var(--kf-color-warning);
+}
+
+.kfp-sch-node-label {
+  fill: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+  font-size: 20px;
+  font-weight: var(--kf-weight-bold);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.kfp-sch-node.is-lit .kfp-sch-node-label {
+  fill: var(--kf-color-on-accent);
+}
+
+.kfp-sch-node[data-tone="success"].is-lit .kfp-sch-node-label {
+  fill: var(--kf-color-on-success);
+}
+
+.kfp-sch-node[data-tone="danger"].is-lit .kfp-sch-node-label {
+  fill: var(--kf-color-on-danger);
+}
+
+.kfp-sch-node-sub {
+  fill: var(--kf-color-text-soft);
+  font-family: var(--kf-font-sans);
+  font-size: 16px;
+  font-weight: var(--kf-weight-regular);
+  text-anchor: middle;
+}
+
+.kfp-sch-icon-stroke {
+  fill: none;
+  stroke: var(--kf-color-text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kfp-sch-icon.is-accent .kfp-sch-icon-stroke { stroke: var(--kf-color-accent); }
+.kfp-sch-icon.is-muted .kfp-sch-icon-stroke { stroke: var(--kf-color-text-soft); }
+.kfp-sch-icon.is-danger .kfp-sch-icon-stroke { stroke: var(--kf-color-danger); }
+.kfp-sch-icon.is-success .kfp-sch-icon-stroke { stroke: var(--kf-color-success); }
+
+.kfp-sch-traveller {
+  fill: var(--kf-color-accent);
+  stroke: var(--kf-color-surface);
+  stroke-width: 2;
+}
+
+/* ============================================================
+   v1.4 Director-Level Primitives
+   (InfiniteCanvas / KineticTypo / PaperCutout / DataAxisCollapse)
+   ============================================================ */
+
+/* 1. 2.5D Infinite Canvas Camera Pan-Zoom */
+.kfp-inf-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.kfp-inf-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.kfp-inf-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kfp-inf-path {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.kfp-inf-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--kf-color-surface);
+  border: 2px solid var(--kf-color-line);
+  box-shadow: 0 14px 36px var(--kf-color-shadow);
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-inf-node.is-focused {
+  border-color: var(--kf-color-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--kf-color-accent) 24%, transparent),
+    0 22px 48px var(--kf-color-shadow);
+}
+
+.kfp-inf-node-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kfp-inf-node-title {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.25;
+}
+
+.kfp-inf-node-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--kf-color-text-soft);
+}
+
+.kfp-inf-node-img {
+  margin-top: 10px;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--kf-color-line);
+  display: block;
+}
+
+/* 2. Kinetic Typography Engine */
+.kfp-kt-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-kt-beat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  gap: 0.32em;
+  padding: 6%;
+  text-align: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-kt-text {
+  font-size: clamp(32px, 5.2cqw, 86px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kfp-kt-strike {
+  font-size: clamp(26px, 4.2cqw, 68px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--kf-color-danger, var(--kf-color-accent));
+  text-decoration-thickness: 4px;
+}
+
+.kfp-kt-em {
+  position: relative;
+  display: inline-block;
+  padding: 0.04em 0.24em;
+  border-radius: 10px;
+  color: var(--kf-color-on-accent);
+  z-index: 1;
+}
+
+.kfp-kt-em-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--kf-color-accent);
+  transform-origin: 0% 50%;
+  z-index: -1;
+}
+
+/* 3. Tactile Paper Cutout Card */
+.kfp-cutout-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6%;
+}
+
+.kfp-cutout-card {
+  position: relative;
+  max-width: 84%;
+  width: 100%;
+  padding: clamp(20px, 3cqw, 40px);
+  border-radius: 6px;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--kf-color-line) 75%, transparent),
+    0 22px 48px var(--kf-color-shadow);
+  font-family: var(--kf-font-serif, var(--kf-font-sans));
+  color: var(--kf-color-text);
+  will-change: transform, opacity;
+}
+
+.kfp-cutout-tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 96px;
+  height: 24px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--kf-color-warning, var(--kf-color-accent)) 34%, var(--kf-color-surface));
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 70%, transparent);
+  transform: translateX(-50%) rotate(2.2deg);
+  pointer-events: none;
+}
+
+.kfp-cutout-header {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 1.2cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  color: var(--kf-color-text-soft);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.kfp-cutout-body {
+  font-size: clamp(18px, 2.35cqw, 34px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.58;
+  margin: 0;
+}
+
+.kfp-cutout-mark {
+  position: relative;
+  display: inline;
+  z-index: 1;
+}
+
+.kfp-cutout-mark-bg {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: 2px;
+  height: 54%;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--kf-color-warning, var(--kf-color-accent)) 40%, transparent);
+  transform-origin: 0% 50%;
+  z-index: -1;
+}
+
+.kfp-cutout-mark.is-accent .kfp-cutout-mark-bg {
+  background: color-mix(in srgb, var(--kf-color-accent) 32%, transparent);
+}
+
+/* 4. Dynamic Y-Axis Collapse Data Morph */
+.kfp-axis-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5% 6%;
+  border-radius: 18px;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 18px 44px var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-axis-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kfp-axis-title {
+  font-size: clamp(18px, 2.2cqw, 30px);
+  font-weight: var(--kf-weight-black);
+}
+
+.kfp-axis-scale {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 1.25cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kfp-axis-plot {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 4%;
+  padding-top: 24px;
+  border-bottom: 2px solid var(--kf-color-line);
+  min-height: 0;
+}
+
+.kfp-axis-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.kfp-axis-val {
+  font-family: var(--kf-font-num);
+  font-size: clamp(18px, 2.4cqw, 34px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kfp-axis-col.is-hero .kfp-axis-val {
+  color: var(--kf-color-accent);
+}
+
+.kfp-axis-bar {
+  width: min(74%, 110px);
+  min-height: 4px;
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, var(--kf-color-text) 28%, var(--kf-color-surface));
+  border: 1px solid var(--kf-color-line);
+  border-bottom: none;
+}
+
+.kfp-axis-col.is-hero .kfp-axis-bar {
+  background: var(--kf-color-accent);
+  border-color: var(--kf-color-accent);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+}
+
+.kfp-axis-labels {
+  display: flex;
+  justify-content: space-around;
+  gap: 4%;
+  padding-top: 10px;
+}
+
+.kfp-axis-lbl {
+  flex: 1;
+  text-align: center;
+  font-size: clamp(13px, 1.45cqw, 20px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kfp-axis-lbl.is-hero {
+  color: var(--kf-color-accent);
+}

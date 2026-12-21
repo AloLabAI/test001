@@ -1,0 +1,335 @@
+/*
+  kf-terminal-window：终端演示窗口（移植并重构自 cyxj-hyperframes/cc-window，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-terminal-window {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-mono);
+}
+
+.kf-terminal-window-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5.5cqw, 72px);
+}
+
+.kf-terminal-window-win {
+  width: min(100%, 84cqw);
+  border-radius: clamp(10px, 1.4cqw, 18px);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(14px, 2.4cqh, 30px) clamp(32px, 5.5cqh, 72px) var(--kf-color-shadow);
+}
+
+.kf-terminal-window[data-kf-variant="transparent"] .kf-terminal-window-win {
+  background: color-mix(in srgb, var(--kf-color-surface) 76%, transparent);
+  box-shadow: 0 clamp(10px, 1.8cqh, 22px) clamp(24px, 4cqh, 48px) var(--kf-color-shadow);
+}
+
+/* 顶部标题栏 */
+.kf-terminal-window-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(8px, 1.2cqw, 16px);
+  padding: clamp(9px, 1.5cqh, 16px) clamp(14px, 2cqw, 24px);
+  background: color-mix(in srgb, var(--kf-color-text) 6%, var(--kf-color-surface));
+  border-bottom: 1px solid var(--kf-color-line);
+}
+
+.kf-terminal-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.7cqw, 9px);
+}
+
+.kf-terminal-window-dot-a,
+.kf-terminal-window-dot-b,
+.kf-terminal-window-dot-c {
+  width: clamp(8px, 1cqw, 12px);
+  height: clamp(8px, 1cqw, 12px);
+  border-radius: 999px;
+}
+
+.kf-terminal-window-dot-a {
+  background: var(--kf-color-accent);
+}
+
+.kf-terminal-window-dot-b {
+  background: color-mix(in srgb, var(--kf-color-text) 34%, transparent);
+}
+
+.kf-terminal-window-dot-c {
+  background: color-mix(in srgb, var(--kf-color-text) 18%, transparent);
+}
+
+.kf-terminal-window-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.45cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-terminal-window-spacer {
+  width: clamp(34px, 4.4cqw, 54px);
+}
+
+/* 命令与输出主体 */
+.kf-terminal-window-body {
+  padding: clamp(18px, 3.4cqh, 38px) clamp(18px, 3.2cqw, 40px) clamp(16px, 2.8cqh, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.8cqh, 20px);
+  min-height: clamp(120px, 28cqh, 280px);
+}
+
+.kf-terminal-window-prompt-row {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(8px, 1.2cqw, 16px);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(18px, 3.1cqw, 38px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  flex-wrap: wrap;
+}
+
+.kf-terminal-window-prompt {
+  color: var(--kf-color-accent);
+  flex-shrink: 0;
+}
+
+.kf-terminal-window-cmd-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.kf-terminal-window-cmd {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-terminal-window-cursor {
+  display: inline-block;
+  width: clamp(7px, 0.9cqw, 12px);
+  height: 0.88em;
+  margin-left: clamp(3px, 0.4cqw, 6px);
+  background: var(--kf-color-accent);
+  vertical-align: -0.08em;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* 输出区 */
+.kf-terminal-window-lines {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4cqh, 15px);
+  padding-top: clamp(2px, 0.5cqh, 6px);
+}
+
+.kf-terminal-window-line {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1cqw, 12px);
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.85cqw, 22px);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-terminal-window-line-info {
+  color: var(--kf-color-text);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-terminal-window-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-terminal-window-pipe {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  color: color-mix(in srgb, var(--kf-color-text) 35%, transparent);
+  padding-left: clamp(2px, 0.3cqw, 5px);
+  flex-shrink: 0;
+}
+
+.kf-terminal-window-agent-indicator {
+  position: relative;
+  width: clamp(14px, 1.6cqw, 20px);
+  height: clamp(14px, 1.6cqw, 20px);
+  flex-shrink: 0;
+}
+
+.kf-terminal-window-spinner {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid var(--kf-color-accent);
+  border-top-color: transparent;
+}
+
+.kf-terminal-window-done-badge {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(9px, 1cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+}
+
+.kf-terminal-window-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: clamp(2px, 0.3cqh, 4px) clamp(6px, 0.8cqw, 10px);
+  border-radius: clamp(4px, 0.5cqw, 6px);
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.45cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  flex-shrink: 0;
+}
+
+.kf-terminal-window-line-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.kf-terminal-window-line-active {
+  color: var(--kf-color-accent);
+  font-weight: var(--kf-weight-bold);
+}
+
+/* 底部状态条 */
+.kf-terminal-window-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  padding: clamp(8px, 1.4cqh, 14px) clamp(12px, 1.8cqw, 22px);
+  background: color-mix(in srgb, var(--kf-color-text) 7%, var(--kf-color-surface));
+  border-top: 1px solid var(--kf-color-line);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.45cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  overflow: hidden;
+}
+
+.kf-terminal-window-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.7cqw, 9px);
+  padding: 0 clamp(8px, 1.2cqw, 16px);
+  white-space: nowrap;
+}
+
+.kf-terminal-window-seg + .kf-terminal-window-seg {
+  border-left: 1px solid var(--kf-color-line);
+}
+
+.kf-terminal-window-seg-dot {
+  width: clamp(6px, 0.65cqw, 8px);
+  height: clamp(6px, 0.65cqw, 8px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 42%, transparent);
+  flex-shrink: 0;
+}
+
+.kf-terminal-window-seg-accent .kf-terminal-window-seg-dot {
+  background: var(--kf-color-accent);
+}
+
+.kf-terminal-window-seg-label {
+  font-size: clamp(10px, 1.15cqw, 14px);
+  color: var(--kf-color-text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.kf-terminal-window-seg-val {
+  color: var(--kf-color-text);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-terminal-window-seg-accent .kf-terminal-window-seg-val {
+  color: var(--kf-color-accent);
+}
+
+.kf-terminal-window-seg-track {
+  display: inline-block;
+  width: clamp(32px, 4.8cqw, 64px);
+  height: clamp(5px, 0.6cqh, 7px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 16%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+
+.kf-terminal-window-seg-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--kf-color-accent);
+  border-radius: 999px;
+  transform-origin: left center;
+}
+
+/* 9:16 竖屏重排 */
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-win {
+  width: 100%;
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-prompt-row {
+  font-size: clamp(18px, 5.2cqw, 34px);
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-line {
+  font-size: clamp(13px, 3.6cqw, 22px);
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-status {
+  flex-wrap: wrap;
+  row-gap: clamp(6px, 1cqh, 10px);
+  font-size: clamp(11px, 3cqw, 16px);
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-seg {
+  padding: 0 clamp(6px, 2cqw, 12px);
+}
+
+.kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-seg + .kf-terminal-window-seg {
+  border-left: 0;
+}

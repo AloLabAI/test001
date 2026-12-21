@@ -1,0 +1,469 @@
+/*
+  kf-skeleton-fill：Bento 骨架 → 逐块扫光填充（单轮）。
+  6 个区块阅读顺序：左主卡 → 上中 → 上右 → 下中 → 下右 → 底部通栏；
+  9:16 纵向重排为「主卡 → 两列两行 → 通栏」，只改变量与网格，不整体压扁。
+  所有颜色/字体来自 skin/tokens.css；所有子节点类名以 kf-skeleton-fill- 开头。
+*/
+
+.kf-skeleton-fill {
+  --kf-skeleton-fill-board-w: 86cqw;
+  --kf-skeleton-fill-board-h: 80cqh;
+  --kf-skeleton-fill-board-pad: 1.41cqw;
+  --kf-skeleton-fill-board-radius: 2.03cqw;
+  --kf-skeleton-fill-canvas-radius: 1.25cqw;
+  --kf-skeleton-fill-gap: 0.94cqw;
+  --kf-skeleton-fill-block-radius: 1.09cqw;
+  --kf-skeleton-fill-line: 0.105cqw;
+  --kf-skeleton-fill-content-pad: 0.63cqw;
+  --kf-skeleton-fill-media-radius: 0.7cqw;
+  --kf-skeleton-fill-media-inset: 0.78cqw;
+  --kf-skeleton-fill-media-frame-radius: 0.47cqw;
+  --kf-skeleton-fill-glyph-w: 5.5cqw;
+  --kf-skeleton-fill-title-size: 1.17cqw;
+  --kf-skeleton-fill-hero-title-size: 1.48cqw;
+  --kf-skeleton-fill-desc-size: 0.86cqw;
+  --kf-skeleton-fill-hero-desc-size: 1.02cqw;
+  --kf-skeleton-fill-desc-gap: 0.16cqw;
+  --kf-skeleton-fill-foot-pad-top: 0.63cqw;
+  --kf-skeleton-fill-foot-pad-x: 0.31cqw;
+  --kf-skeleton-fill-foot-pad-bottom: 0.16cqw;
+  --kf-skeleton-fill-badge-size: 0.86cqw;
+  --kf-skeleton-fill-badge-top: 0.78cqw;
+  --kf-skeleton-fill-badge-side: 0.78cqw;
+  --kf-skeleton-fill-badge-pad-y: 0.23cqw;
+  --kf-skeleton-fill-badge-pad-x: 0.7cqw;
+  --kf-skeleton-fill-wire-bar-inset: 1.25cqw;
+  --kf-skeleton-fill-wire-bar-a-bottom: 2.03cqw;
+  --kf-skeleton-fill-wire-bar-b-bottom: 0.94cqw;
+  --kf-skeleton-fill-wire-bar-a-h: 0.78cqw;
+  --kf-skeleton-fill-wire-bar-b-h: 0.55cqw;
+  --kf-skeleton-fill-compact-pad-left: 4.06cqw;
+  --kf-skeleton-fill-compact-pad-right: 0.63cqw;
+  --kf-skeleton-fill-compact-pad-y: 0.31cqw;
+  --kf-skeleton-fill-hud-size: 0.86cqw;
+  --kf-skeleton-fill-hud-pad-top: 1.02cqw;
+  --kf-skeleton-fill-hud-pad-side: 0.47cqw;
+  --kf-skeleton-fill-hud-pad-bottom: 0.16cqw;
+  --kf-skeleton-fill-status-gap: 0.63cqw;
+  --kf-skeleton-fill-dot-size: 0.55cqw;
+  --kf-skeleton-fill-steps-gap: 0.47cqw;
+  --kf-skeleton-fill-step-w: 1.88cqw;
+  --kf-skeleton-fill-step-w-now: 2.66cqw;
+  --kf-skeleton-fill-step-h: 0.31cqw;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] {
+  --kf-skeleton-fill-board-w: 88cqw;
+  --kf-skeleton-fill-board-h: 80cqh;
+  --kf-skeleton-fill-board-pad: 2cqw;
+  --kf-skeleton-fill-board-radius: 3.2cqw;
+  --kf-skeleton-fill-canvas-radius: 2.2cqw;
+  --kf-skeleton-fill-gap: 1.6cqw;
+  --kf-skeleton-fill-block-radius: 2cqw;
+  --kf-skeleton-fill-line: 0.2cqw;
+  --kf-skeleton-fill-content-pad: 1.4cqw;
+  --kf-skeleton-fill-media-radius: 1.2cqw;
+  --kf-skeleton-fill-media-inset: 1.8cqw;
+  --kf-skeleton-fill-media-frame-radius: 1cqw;
+  --kf-skeleton-fill-glyph-w: 12cqw;
+  --kf-skeleton-fill-title-size: 3.2cqw;
+  --kf-skeleton-fill-hero-title-size: 4.4cqw;
+  --kf-skeleton-fill-desc-size: 2.5cqw;
+  --kf-skeleton-fill-hero-desc-size: 2.9cqw;
+  --kf-skeleton-fill-desc-gap: 0.5cqw;
+  --kf-skeleton-fill-foot-pad-top: 1.4cqw;
+  --kf-skeleton-fill-foot-pad-x: 0.6cqw;
+  --kf-skeleton-fill-foot-pad-bottom: 0.4cqw;
+  --kf-skeleton-fill-badge-size: 2.4cqw;
+  --kf-skeleton-fill-badge-top: 1.6cqw;
+  --kf-skeleton-fill-badge-side: 1.6cqw;
+  --kf-skeleton-fill-badge-pad-y: 0.55cqw;
+  --kf-skeleton-fill-badge-pad-x: 1.5cqw;
+  --kf-skeleton-fill-wire-bar-inset: 2.6cqw;
+  --kf-skeleton-fill-wire-bar-a-bottom: 4cqw;
+  --kf-skeleton-fill-wire-bar-b-bottom: 2cqw;
+  --kf-skeleton-fill-wire-bar-a-h: 1.8cqw;
+  --kf-skeleton-fill-wire-bar-b-h: 1.3cqw;
+  --kf-skeleton-fill-compact-pad-left: 9.4cqw;
+  --kf-skeleton-fill-compact-pad-right: 1.6cqw;
+  --kf-skeleton-fill-compact-pad-y: 0.8cqw;
+  --kf-skeleton-fill-hud-size: 2.5cqw;
+  --kf-skeleton-fill-hud-pad-top: 2.2cqw;
+  --kf-skeleton-fill-hud-pad-side: 1cqw;
+  --kf-skeleton-fill-hud-pad-bottom: 0.4cqw;
+  --kf-skeleton-fill-status-gap: 1.4cqw;
+  --kf-skeleton-fill-dot-size: 1.2cqw;
+  --kf-skeleton-fill-steps-gap: 1cqw;
+  --kf-skeleton-fill-step-w: 4.4cqw;
+  --kf-skeleton-fill-step-w-now: 6.4cqw;
+  --kf-skeleton-fill-step-h: 0.8cqw;
+}
+
+.kf-skeleton-fill-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-skeleton-fill-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--kf-skeleton-fill-board-w);
+  height: var(--kf-skeleton-fill-board-h);
+  padding: var(--kf-skeleton-fill-board-pad);
+  border-radius: var(--kf-skeleton-fill-board-radius);
+  background: var(--kf-color-surface);
+  border: var(--kf-skeleton-fill-line) solid color-mix(in srgb, var(--kf-color-accent) 55%, transparent);
+  box-shadow:
+    0 0 0 var(--kf-skeleton-fill-line) color-mix(in srgb, var(--kf-color-accent) 8%, transparent),
+    0 0 2.2cqw color-mix(in srgb, var(--kf-color-accent) 12%, transparent),
+    0 2.34cqw 4.69cqw var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-skeleton-fill-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 43fr 30fr 27fr;
+  grid-template-rows: 44fr 34fr 22fr;
+  gap: var(--kf-skeleton-fill-gap);
+  padding: calc(var(--kf-skeleton-fill-gap) / 2);
+  border-radius: var(--kf-skeleton-fill-canvas-radius);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-surface) 60%, var(--kf-color-backdrop));
+}
+
+/* 16:9 瑞士网格阅读序：左主卡 → 上中 → 上右 → 下中 → 下右 → 底部通栏 */
+.kf-skeleton-fill-block-1 {
+  grid-column: 1;
+  grid-row: 1 / 4;
+}
+
+.kf-skeleton-fill-block-2 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.kf-skeleton-fill-block-3 {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.kf-skeleton-fill-block-4 {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.kf-skeleton-fill-block-5 {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.kf-skeleton-fill-block-6 {
+  grid-column: 2 / 4;
+  grid-row: 3;
+}
+
+.kf-skeleton-fill-block {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--kf-skeleton-fill-block-radius);
+  overflow: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-skeleton-fill-wire {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-text) 9%, var(--kf-color-backdrop));
+  border: var(--kf-skeleton-fill-line) dashed color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+}
+
+.kf-skeleton-fill-wire-bar {
+  position: absolute;
+  left: var(--kf-skeleton-fill-wire-bar-inset);
+  display: block;
+  border-radius: 999px;
+}
+
+.kf-skeleton-fill-wire-bar-a {
+  bottom: var(--kf-skeleton-fill-wire-bar-a-bottom);
+  width: 42%;
+  height: var(--kf-skeleton-fill-wire-bar-a-h);
+  background: color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+}
+
+.kf-skeleton-fill-wire-bar-b {
+  bottom: var(--kf-skeleton-fill-wire-bar-b-bottom);
+  width: 26%;
+  height: var(--kf-skeleton-fill-wire-bar-b-h);
+  background: color-mix(in srgb, var(--kf-color-text) 5.5%, transparent);
+}
+
+.kf-skeleton-fill-pulse {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: linear-gradient(
+    108deg,
+    transparent 20%,
+    color-mix(in srgb, var(--kf-color-accent) 18%, transparent) 50%,
+    transparent 80%
+  );
+  will-change: transform;
+}
+
+.kf-skeleton-fill-content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--kf-skeleton-fill-content-pad);
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  box-shadow: inset 0 0 0 var(--kf-skeleton-fill-line) color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-skeleton-fill-media {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--kf-skeleton-fill-media-radius);
+  overflow: hidden;
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--kf-color-text) 5%, var(--kf-color-backdrop)) 0%,
+    color-mix(in srgb, var(--kf-color-text) 9%, var(--kf-color-backdrop)) 55%,
+    color-mix(in srgb, var(--kf-color-text) 13%, var(--kf-color-backdrop)) 100%
+  );
+  color: color-mix(in srgb, var(--kf-color-text-soft) 55%, transparent);
+}
+
+.kf-skeleton-fill-media::before {
+  content: '';
+  position: absolute;
+  inset: var(--kf-skeleton-fill-media-inset);
+  border-radius: var(--kf-skeleton-fill-media-frame-radius);
+  border: 1px solid color-mix(in srgb, var(--kf-color-text) 5.5%, transparent);
+  pointer-events: none;
+}
+
+.kf-skeleton-fill-glyph {
+  position: relative;
+  display: block;
+  width: var(--kf-skeleton-fill-glyph-w);
+  height: auto;
+  opacity: 0.8;
+}
+
+.kf-skeleton-fill-foot {
+  flex: none;
+  padding: var(--kf-skeleton-fill-foot-pad-top) var(--kf-skeleton-fill-foot-pad-x) var(--kf-skeleton-fill-foot-pad-bottom);
+}
+
+.kf-skeleton-fill-title {
+  font-size: var(--kf-skeleton-fill-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-skeleton-fill-desc {
+  margin-top: var(--kf-skeleton-fill-desc-gap);
+  font-size: var(--kf-skeleton-fill-desc-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.38;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-skeleton-fill-hero .kf-skeleton-fill-title {
+  font-size: var(--kf-skeleton-fill-hero-title-size);
+}
+
+.kf-skeleton-fill-hero .kf-skeleton-fill-desc {
+  font-size: var(--kf-skeleton-fill-hero-desc-size);
+}
+
+/* 底部通栏：无图区，文字垂直居中并让出左上角编号胶囊 */
+.kf-skeleton-fill-compact .kf-skeleton-fill-foot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--kf-skeleton-fill-compact-pad-y) var(--kf-skeleton-fill-compact-pad-right) var(--kf-skeleton-fill-compact-pad-y) var(--kf-skeleton-fill-compact-pad-left);
+}
+
+.kf-skeleton-fill-no {
+  position: absolute;
+  left: var(--kf-skeleton-fill-badge-side);
+  top: var(--kf-skeleton-fill-badge-top);
+  z-index: 2;
+  padding: var(--kf-skeleton-fill-badge-pad-y) var(--kf-skeleton-fill-badge-pad-x);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  border: var(--kf-skeleton-fill-line) solid color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  color: var(--kf-color-text-soft);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-skeleton-fill-badge-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-skeleton-fill-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(
+    108deg,
+    transparent 28%,
+    color-mix(in srgb, var(--kf-color-accent) 32%, transparent) 50%,
+    transparent 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* 填充态：编号胶囊点亮 + 外圈泛光；刚填完的卡片描边高亮 */
+.kf-skeleton-fill-block.kf-skeleton-fill-filled {
+  box-shadow:
+    0 0 0 var(--kf-skeleton-fill-line) color-mix(in srgb, var(--kf-color-accent) 70%, transparent),
+    0 0 1.25cqw color-mix(in srgb, var(--kf-color-accent) 10%, transparent);
+}
+
+.kf-skeleton-fill-block.kf-skeleton-fill-filled .kf-skeleton-fill-no {
+  background: var(--kf-color-accent);
+  border-color: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-skeleton-fill-block.kf-skeleton-fill-just .kf-skeleton-fill-content {
+  box-shadow:
+    inset 0 0 0 var(--kf-skeleton-fill-line) var(--kf-color-accent),
+    0 0 2.03cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+}
+
+.kf-skeleton-fill-hud {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kf-skeleton-fill-status-gap);
+  padding: var(--kf-skeleton-fill-hud-pad-top) var(--kf-skeleton-fill-hud-pad-side) var(--kf-skeleton-fill-hud-pad-bottom);
+}
+
+.kf-skeleton-fill-status {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kf-skeleton-fill-status-gap);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-skeleton-fill-hud-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-skeleton-fill-dot {
+  flex: none;
+  width: var(--kf-skeleton-fill-dot-size);
+  height: var(--kf-skeleton-fill-dot-size);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-skeleton-fill-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-skeleton-fill-steps {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--kf-skeleton-fill-steps-gap);
+}
+
+.kf-skeleton-fill-step {
+  display: block;
+  width: var(--kf-skeleton-fill-step-w);
+  height: var(--kf-skeleton-fill-step-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+}
+
+.kf-skeleton-fill-step.kf-skeleton-fill-done {
+  background: color-mix(in srgb, var(--kf-color-accent) 45%, transparent);
+}
+
+.kf-skeleton-fill-step.kf-skeleton-fill-now {
+  width: var(--kf-skeleton-fill-step-w-now);
+  background: var(--kf-color-accent);
+}
+
+/* 9:16：纵向重排为「主卡通栏 → 两列两行 → 通栏」，不整体压扁。 */
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-canvas {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 30fr 19fr 19fr 11fr;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-1 {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-2 {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-3 {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-4 {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-5 {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.kf-skeleton-fill[data-kf-ratio="9:16"] .kf-skeleton-fill-block-6 {
+  grid-column: 1 / 3;
+  grid-row: 4;
+}

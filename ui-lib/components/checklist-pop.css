@@ -1,0 +1,124 @@
+/*
+  kf-checklist-pop：清单核对（移植并重构自 hyperframes-motion-library，MIT License）。
+  面板擦入 → 标题升起 → 清单条目逐行展开 → 复选框高亮勾选弹出。
+*/
+
+.kf-checklist-pop {
+  --kf-checklist-pop-card-w: 64cqw;
+  --kf-checklist-pop-pad-y: 3.4cqw;
+  --kf-checklist-pop-pad-x: 3.8cqw;
+  --kf-checklist-pop-radius: 1.4cqw;
+  --kf-checklist-pop-title-mb: 1.8cqw;
+  --kf-checklist-pop-title-size: 3.1cqw;
+  --kf-checklist-pop-item-py: 1.5cqw;
+  --kf-checklist-pop-item-gap: 1.5cqw;
+  --kf-checklist-pop-check-size: 2.1cqw;
+  --kf-checklist-pop-check-radius: 0.35cqw;
+  --kf-checklist-pop-check-font: 1.35cqw;
+  --kf-checklist-pop-text-size: 1.85cqw;
+}
+
+.kf-checklist-pop[data-kf-ratio="9:16"] {
+  --kf-checklist-pop-card-w: 100%;
+  --kf-checklist-pop-pad-y: 6.4cqw;
+  --kf-checklist-pop-pad-x: 5.6cqw;
+  --kf-checklist-pop-radius: 3cqw;
+  --kf-checklist-pop-title-mb: 4cqw;
+  --kf-checklist-pop-title-size: 6.4cqw;
+  --kf-checklist-pop-item-py: 3.4cqw;
+  --kf-checklist-pop-item-gap: 3cqw;
+  --kf-checklist-pop-check-size: 4.8cqw;
+  --kf-checklist-pop-check-radius: 0.8cqw;
+  --kf-checklist-pop-check-font: 3.1cqw;
+  --kf-checklist-pop-text-size: 4cqw;
+}
+
+.kf-checklist-pop-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-checklist-pop-panel {
+  position: relative;
+  width: var(--kf-checklist-pop-card-w);
+  max-width: 100%;
+  padding: var(--kf-checklist-pop-pad-y) var(--kf-checklist-pop-pad-x);
+  border-radius: var(--kf-checklist-pop-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-checklist-pop[data-kf-variant="transparent"] .kf-checklist-pop-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-checklist-pop-title {
+  margin: 0 0 var(--kf-checklist-pop-title-mb);
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-checklist-pop-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-checklist-pop-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-checklist-pop-list {
+  display: grid;
+}
+
+.kf-checklist-pop-item {
+  display: grid;
+  grid-template-columns: var(--kf-checklist-pop-check-size) minmax(0, 1fr);
+  gap: var(--kf-checklist-pop-item-gap);
+  align-items: center;
+  padding: var(--kf-checklist-pop-item-py) 0;
+  border-top: 0.14cqw solid color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-checklist-pop-check {
+  position: relative;
+  width: var(--kf-checklist-pop-check-size);
+  height: var(--kf-checklist-pop-check-size);
+  border-radius: var(--kf-checklist-pop-check-radius);
+  box-shadow: inset 0 0 0 0.16cqw color-mix(in srgb, var(--kf-color-text) 34%, transparent);
+}
+
+.kf-checklist-pop-check-hot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-checklist-pop-check-font);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  opacity: 0;
+}
+
+.kf-checklist-pop-text {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-checklist-pop-text-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.38;
+  color: var(--kf-color-text);
+}

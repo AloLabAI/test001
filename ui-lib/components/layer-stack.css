@@ -1,0 +1,196 @@
+/*
+  kf-layer-stack：等宽架构分层堆叠卡（2~5 层自下而上或自上而下依次落位，用于技术栈/能力模型/系统分层）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-layer-stack-frame {
+  --kf-ls-w: 64cqw;
+  --kf-ls-pad-x: var(--kf-inset-x);
+  --kf-ls-pad-y: var(--kf-inset-y);
+  --kf-ls-card-py: 2.1cqw;
+  --kf-ls-card-px: 2.5cqw;
+  --kf-ls-radius: 1.7cqw;
+  --kf-ls-title-size: 1.45cqw;
+  --kf-ls-layer-py: 1.25cqw;
+  --kf-ls-layer-px: 1.6cqw;
+  --kf-ls-name-size: 1.75cqw;
+  --kf-ls-sub-size: 1.12cqw;
+  --kf-ls-tag-size: 0.98cqw;
+  --kf-ls-gap: 0.72cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-ls-pad-y) var(--kf-ls-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-layer-stack[data-kf-ratio="16:9"] .kf-layer-stack-frame {
+    --kf-ls-w: 94cqw;
+    --kf-ls-pad-x: 3.5cqw;
+    --kf-ls-pad-y: 3.5cqh;
+    --kf-ls-card-py: min(3cqw, 2.8cqh);
+    --kf-ls-card-px: min(3.4cqw, 3.1cqh);
+    --kf-ls-radius: min(2.3cqw, 2.1cqh);
+    --kf-ls-title-size: min(2.4cqw, 2.2cqh);
+    --kf-ls-layer-py: min(2cqw, 1.85cqh);
+    --kf-ls-layer-px: min(2.4cqw, 2.2cqh);
+    --kf-ls-name-size: min(2.9cqw, 2.65cqh);
+    --kf-ls-sub-size: min(1.85cqw, 1.7cqh);
+    --kf-ls-tag-size: min(1.65cqw, 1.55cqh);
+    --kf-ls-gap: min(1.2cqw, 1.1cqh);
+  }
+}
+
+.kf-layer-stack[data-kf-ratio="9:16"] .kf-layer-stack-frame {
+  --kf-ls-w: 100%;
+  --kf-ls-pad-x: 6cqw;
+  --kf-ls-pad-y: 5cqh;
+  --kf-ls-card-py: min(4.8cqw, 3.2cqh);
+  --kf-ls-card-px: min(4.8cqw, 3.2cqh);
+  --kf-ls-radius: min(3.4cqw, 2.3cqh);
+  --kf-ls-title-size: min(3.2cqw, 2.15cqh);
+  --kf-ls-layer-py: min(3.1cqw, 2.1cqh);
+  --kf-ls-layer-px: min(3.6cqw, 2.4cqh);
+  --kf-ls-name-size: min(4.2cqw, 2.8cqh);
+  --kf-ls-sub-size: min(2.7cqw, 1.8cqh);
+  --kf-ls-tag-size: min(2.3cqw, 1.55cqh);
+  --kf-ls-gap: min(1.8cqw, 1.2cqh);
+}
+
+.kf-layer-stack-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-ls-gap) * 1.5);
+  width: var(--kf-ls-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-ls-card-py) var(--kf-ls-card-px);
+  border-radius: var(--kf-ls-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-layer-stack[data-kf-variant="transparent"] .kf-layer-stack-panel {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.kf-layer-stack-title {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ls-title-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-layer-stack-layers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-ls-gap);
+}
+
+.kf-layer-stack-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  padding: var(--kf-ls-layer-py) var(--kf-ls-layer-px);
+  border-radius: calc(var(--kf-ls-radius) * 0.62);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 56%, var(--kf-color-surface));
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+  border-left: 0.34cqw solid color-mix(in srgb, var(--kf-color-accent) 45%, var(--kf-color-line));
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-layer-stack[data-kf-variant="transparent"] .kf-layer-stack-layer:not(.is-accent) {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+}
+
+.kf-layer-stack-layer.is-accent {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  border-left-color: var(--kf-color-on-accent);
+  box-shadow: 0 0.9cqw 2.2cqw color-mix(in srgb, var(--kf-color-accent) 30%, transparent);
+}
+
+.kf-layer-stack-left {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.kf-layer-stack-idx {
+  flex: 0 0 auto;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ls-tag-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  padding: 0.25cqw 0.6cqw;
+  border-radius: 0.45cqw;
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+}
+
+.kf-layer-stack-layer.is-accent .kf-layer-stack-idx {
+  background: color-mix(in srgb, var(--kf-color-on-accent) 20%, transparent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-layer-stack-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.kf-layer-stack-name {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ls-name-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-layer-stack-layer.is-accent .kf-layer-stack-name {
+  color: var(--kf-color-on-accent);
+}
+
+.kf-layer-stack-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ls-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.3;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-layer-stack-layer.is-accent .kf-layer-stack-sub {
+  color: color-mix(in srgb, var(--kf-color-on-accent) 86%, transparent);
+}
+
+.kf-layer-stack-tag {
+  flex: 0 0 auto;
+  padding: 0.26cqw 0.72cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-line) 60%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ls-tag-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-layer-stack-layer.is-accent .kf-layer-stack-tag {
+  background: color-mix(in srgb, var(--kf-color-on-accent) 22%, transparent);
+  color: var(--kf-color-on-accent);
+}

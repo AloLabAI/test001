@@ -1,0 +1,228 @@
+/*
+  kf-iteration-loop：迭代闭环（移植并重构自 hyperframes-motion-library，MIT License）。
+  顶部横线 + 标题升起 → 3–4 步顺序流转与箭头展开 → 底部回流闭环轨 + 闭环结论浮现。
+*/
+
+.kf-iteration-loop {
+  --kf-iteration-loop-pad-y: 3.4cqw;
+  --kf-iteration-loop-pad-x: 4.2cqw;
+  --kf-iteration-loop-radius: 1.4cqw;
+  --kf-iteration-loop-rule-h: 0.14cqw;
+  --kf-iteration-loop-title-pt: 2cqw;
+  --kf-iteration-loop-title-size: 3.5cqw;
+  --kf-iteration-loop-flow-mt: 3.4cqw;
+  --kf-iteration-loop-gap: 3.6cqw;
+  --kf-iteration-loop-step-py: 2cqw;
+  --kf-iteration-loop-num-size: 1.45cqw;
+  --kf-iteration-loop-text-mt: 1.3cqw;
+  --kf-iteration-loop-text-size: 2.35cqw;
+  --kf-iteration-loop-arrow-w: 2.1cqw;
+  --kf-iteration-loop-arrow-r: -2.85cqw;
+  --kf-iteration-loop-ret-h: 5.4cqw;
+  --kf-iteration-loop-ret-mt: 1.8cqw;
+  --kf-iteration-loop-ret-stroke: 0.2cqw;
+  --kf-iteration-loop-take-mt: 1.8cqw;
+  --kf-iteration-loop-take-size: 2cqw;
+}
+
+.kf-iteration-loop[data-kf-ratio="9:16"] {
+  --kf-iteration-loop-pad-y: 6cqw;
+  --kf-iteration-loop-pad-x: 5.4cqw;
+  --kf-iteration-loop-radius: 3cqw;
+  --kf-iteration-loop-rule-h: 0.28cqw;
+  --kf-iteration-loop-title-pt: 3.6cqw;
+  --kf-iteration-loop-title-size: 6.4cqw;
+  --kf-iteration-loop-flow-mt: 5.4cqw;
+  --kf-iteration-loop-gap: 4.2cqw;
+  --kf-iteration-loop-step-py: 3.4cqw;
+  --kf-iteration-loop-num-size: 2.9cqw;
+  --kf-iteration-loop-text-mt: 1.8cqw;
+  --kf-iteration-loop-text-size: 4.6cqw;
+  --kf-iteration-loop-ret-h: 7.2cqw;
+  --kf-iteration-loop-ret-mt: 3.2cqw;
+  --kf-iteration-loop-ret-stroke: 0.36cqw;
+  --kf-iteration-loop-take-mt: 3cqw;
+  --kf-iteration-loop-take-size: 3.8cqw;
+}
+
+.kf-iteration-loop-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-iteration-loop-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--kf-iteration-loop-pad-y) var(--kf-iteration-loop-pad-x);
+  border-radius: var(--kf-iteration-loop-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-iteration-loop[data-kf-variant="transparent"] .kf-iteration-loop-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-iteration-loop-top-rule {
+  display: block;
+  width: 100%;
+  height: var(--kf-iteration-loop-rule-h);
+  background: var(--kf-color-line);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-iteration-loop-title {
+  margin: 0;
+  padding-top: var(--kf-iteration-loop-title-pt);
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-iteration-loop-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-iteration-loop-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-iteration-loop-flow {
+  margin-top: var(--kf-iteration-loop-flow-mt);
+}
+
+.kf-iteration-loop-steps {
+  display: grid;
+  gap: var(--kf-iteration-loop-gap);
+}
+
+.kf-iteration-loop-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--kf-iteration-loop-step-py) 0;
+  border-bottom: 0.14cqw solid color-mix(in srgb, var(--kf-color-text) 16%, transparent);
+  min-width: 0;
+}
+
+.kf-iteration-loop-num {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-iteration-loop-num-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+
+.kf-iteration-loop-text {
+  margin-top: var(--kf-iteration-loop-text-mt);
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-iteration-loop-text-span {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-iteration-loop-text-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  color: var(--kf-color-text);
+}
+
+.kf-iteration-loop-arrow {
+  position: absolute;
+  top: 56%;
+  right: var(--kf-iteration-loop-arrow-r);
+  width: var(--kf-iteration-loop-arrow-w);
+  height: 1.3cqw;
+  transform: translateY(-50%);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-iteration-loop-arrow::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 92%;
+  height: 0.14cqw;
+  background: var(--kf-color-text-soft);
+  transform: translateY(-50%);
+}
+
+.kf-iteration-loop-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0.08cqw;
+  top: 50%;
+  width: 0.56cqw;
+  height: 0.56cqw;
+  border-top: 0.14cqw solid var(--kf-color-text-soft);
+  border-right: 0.14cqw solid var(--kf-color-text-soft);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.kf-iteration-loop-return {
+  position: relative;
+  width: 82%;
+  height: var(--kf-iteration-loop-ret-h);
+  margin: var(--kf-iteration-loop-ret-mt) auto 0;
+  border-left: var(--kf-iteration-loop-ret-stroke) solid var(--kf-color-accent);
+  border-right: var(--kf-iteration-loop-ret-stroke) solid var(--kf-color-accent);
+  border-bottom: var(--kf-iteration-loop-ret-stroke) solid var(--kf-color-accent);
+  clip-path: inset(0% 0% 0% 100%);
+}
+
+.kf-iteration-loop-return-head {
+  position: absolute;
+  left: calc(var(--kf-iteration-loop-ret-stroke) * -2.6);
+  top: calc(var(--kf-iteration-loop-ret-stroke) * -0.5);
+  width: calc(var(--kf-iteration-loop-ret-stroke) * 4.2);
+  height: calc(var(--kf-iteration-loop-ret-stroke) * 4.2);
+  border-top: var(--kf-iteration-loop-ret-stroke) solid var(--kf-color-accent);
+  border-left: var(--kf-iteration-loop-ret-stroke) solid var(--kf-color-accent);
+  transform: rotate(45deg);
+}
+
+.kf-iteration-loop-takeaway {
+  margin: var(--kf-iteration-loop-take-mt) 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-iteration-loop-take-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  color: var(--kf-color-accent);
+  text-align: center;
+  opacity: 0;
+}
+
+.kf-iteration-loop-takeaway[hidden] {
+  display: none;
+}
+
+/* 9:16 竖屏：2×2 卡片网格 + 底部回流闭环。 */
+.kf-iteration-loop[data-kf-ratio="9:16"] .kf-iteration-loop-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.kf-iteration-loop[data-kf-ratio="9:16"] .kf-iteration-loop-arrow {
+  display: none;
+}
+
+.kf-iteration-loop[data-kf-ratio="9:16"] .kf-iteration-loop-return {
+  width: 88%;
+}

@@ -1,0 +1,432 @@
+/*
+  kf-world-canvas：三维世界画布巡游。
+  多张站点卡片落在同一块透视画布上，路径连线后镜头俯冲逐站聚焦，最后拉升回全览。
+  所有颜色/字体来自 skin/tokens.css；所有子节点类名以 kf-world-canvas- 开头。
+*/
+
+.kf-world-canvas {
+  --kf-world-canvas-hair: 0.078cqw;
+  --kf-world-canvas-board-radius: 2.03cqw;
+  --kf-world-canvas-board-mark-inset: 1.45cqw;
+  --kf-world-canvas-board-mark-size: 0.86cqw;
+  --kf-world-canvas-board-mark-track: 0.16cqw;
+  --kf-world-canvas-slot-radius: 1.41cqw;
+  --kf-world-canvas-slot-border: 0.105cqw;
+  --kf-world-canvas-card-radius: 1.41cqw;
+  --kf-world-canvas-card-pad: 0.625cqw;
+  --kf-world-canvas-card-ring: 0.105cqw;
+  --kf-world-canvas-media-radius: 0.94cqw;
+  --kf-world-canvas-media-inset: 0.78cqw;
+  --kf-world-canvas-media-frame-radius: 0.625cqw;
+  --kf-world-canvas-no-size: 0.86cqw;
+  --kf-world-canvas-no-pad-y: 0.235cqw;
+  --kf-world-canvas-no-pad-x: 0.625cqw;
+  --kf-world-canvas-no-inset: 0.625cqw;
+  --kf-world-canvas-foot-pad-y: 0.625cqw;
+  --kf-world-canvas-foot-pad-x: 0.47cqw;
+  --kf-world-canvas-foot-pad-b: 0.235cqw;
+  --kf-world-canvas-title-size: 1.17cqw;
+  --kf-world-canvas-desc-size: 0.86cqw;
+  --kf-world-canvas-desc-gap: 0.16cqw;
+  --kf-world-canvas-hud-inset-x: 2.19cqw;
+  --kf-world-canvas-hud-bottom: 1.72cqw;
+  --kf-world-canvas-hud-pad-y: 0.47cqw;
+  --kf-world-canvas-hud-pad-x: 1.09cqw;
+  --kf-world-canvas-hud-gap: 0.625cqw;
+  --kf-world-canvas-hud-dot: 0.55cqw;
+  --kf-world-canvas-hud-dot-ring: 0.105cqw;
+  --kf-world-canvas-hud-size: 0.86cqw;
+  --kf-world-canvas-hud-track: 0.14cqw;
+  --kf-world-canvas-hud-border: 0.078cqw;
+  --kf-world-canvas-pips-gap: 0.47cqw;
+  --kf-world-canvas-pips-pad-y: 0.55cqw;
+  --kf-world-canvas-pips-pad-x: 0.94cqw;
+  --kf-world-canvas-pip-w: 1.25cqw;
+  --kf-world-canvas-pip-h: 0.31cqw;
+  --kf-world-canvas-pip-now-w: 2.19cqw;
+}
+
+.kf-world-canvas[data-kf-ratio="9:16"] {
+  --kf-world-canvas-hair: 0.145cqw;
+  --kf-world-canvas-board-radius: 3.8cqw;
+  --kf-world-canvas-board-mark-inset: 3cqw;
+  --kf-world-canvas-board-mark-size: 2.1cqw;
+  --kf-world-canvas-board-mark-track: 0.3cqw;
+  --kf-world-canvas-slot-radius: 3.8cqw;
+  --kf-world-canvas-slot-border: 0.24cqw;
+  --kf-world-canvas-card-radius: 3.6cqw;
+  --kf-world-canvas-card-pad: 1.5cqw;
+  --kf-world-canvas-card-ring: 0.24cqw;
+  --kf-world-canvas-media-radius: 2.3cqw;
+  --kf-world-canvas-media-inset: 1.8cqw;
+  --kf-world-canvas-media-frame-radius: 1.4cqw;
+  --kf-world-canvas-no-size: 2.1cqw;
+  --kf-world-canvas-no-pad-y: 0.55cqw;
+  --kf-world-canvas-no-pad-x: 1.4cqw;
+  --kf-world-canvas-no-inset: 1.5cqw;
+  --kf-world-canvas-foot-pad-y: 1.4cqw;
+  --kf-world-canvas-foot-pad-x: 1.1cqw;
+  --kf-world-canvas-foot-pad-b: 0.6cqw;
+  --kf-world-canvas-title-size: 3.1cqw;
+  --kf-world-canvas-desc-size: 2.2cqw;
+  --kf-world-canvas-desc-gap: 0.5cqw;
+  --kf-world-canvas-hud-inset-x: 4cqw;
+  --kf-world-canvas-hud-bottom: 5cqw;
+  --kf-world-canvas-hud-pad-y: 1.2cqw;
+  --kf-world-canvas-hud-pad-x: 2.4cqw;
+  --kf-world-canvas-hud-gap: 1.3cqw;
+  --kf-world-canvas-hud-dot: 1.3cqw;
+  --kf-world-canvas-hud-dot-ring: 0.24cqw;
+  --kf-world-canvas-hud-size: 2.4cqw;
+  --kf-world-canvas-hud-track: 0.32cqw;
+  --kf-world-canvas-hud-border: 0.16cqw;
+  --kf-world-canvas-pips-gap: 1cqw;
+  --kf-world-canvas-pips-pad-y: 1.3cqw;
+  --kf-world-canvas-pips-pad-x: 2.2cqw;
+  --kf-world-canvas-pip-w: 3cqw;
+  --kf-world-canvas-pip-h: 0.8cqw;
+  --kf-world-canvas-pip-now-w: 5.4cqw;
+}
+
+.kf-world-canvas-frame {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 85% 78% at 50% 34%,
+      color-mix(in srgb, var(--kf-color-surface) 58%, var(--kf-color-backdrop)) 0%,
+      color-mix(in srgb, var(--kf-color-surface) 28%, var(--kf-color-backdrop)) 58%,
+      var(--kf-color-backdrop) 100%
+    );
+}
+
+.kf-world-canvas-persp {
+  position: absolute;
+  inset: 0;
+  perspective: 121.09cqw;
+}
+
+.kf-world-canvas[data-kf-ratio="9:16"] .kf-world-canvas-persp {
+  perspective: 150cqw;
+}
+
+.kf-world-canvas-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.kf-world-canvas-board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: var(--kf-world-canvas-board-radius);
+  background-color: color-mix(in srgb, var(--kf-color-surface) 82%, var(--kf-color-backdrop));
+  background-image:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--kf-color-accent) 5%, transparent), transparent 62%),
+    linear-gradient(color-mix(in srgb, var(--kf-color-text) 6%, transparent) var(--kf-world-canvas-hair), transparent var(--kf-world-canvas-hair)),
+    linear-gradient(90deg, color-mix(in srgb, var(--kf-color-text) 6%, transparent) var(--kf-world-canvas-hair), transparent var(--kf-world-canvas-hair));
+  background-size: 100% 100%, var(--kf-world-canvas-grid, 3.54cqw) var(--kf-world-canvas-grid, 3.54cqw), var(--kf-world-canvas-grid, 3.54cqw) var(--kf-world-canvas-grid, 3.54cqw);
+  box-shadow:
+    0 0 0 var(--kf-world-canvas-hair) color-mix(in srgb, var(--kf-color-text) 10%, transparent),
+    0 1.875cqw 5cqw var(--kf-color-shadow),
+    0 0.47cqw 1.4cqw color-mix(in srgb, var(--kf-color-shadow) 60%, transparent);
+}
+
+.kf-world-canvas-board-tag,
+.kf-world-canvas-board-foot {
+  position: absolute;
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-world-canvas-board-mark-size);
+  letter-spacing: var(--kf-world-canvas-board-mark-track);
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--kf-color-text) 34%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.kf-world-canvas-board-tag {
+  left: var(--kf-world-canvas-board-mark-inset);
+  top: calc(var(--kf-world-canvas-board-mark-inset) * 0.78);
+}
+
+.kf-world-canvas-board-foot {
+  right: var(--kf-world-canvas-board-mark-inset);
+  bottom: calc(var(--kf-world-canvas-board-mark-inset) * 0.78);
+}
+
+.kf-world-canvas-board-tag[hidden],
+.kf-world-canvas-board-foot[hidden],
+.kf-world-canvas-hud-label[hidden] {
+  display: none;
+}
+
+.kf-world-canvas-slots,
+.kf-world-canvas-cards {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.kf-world-canvas-slot {
+  position: absolute;
+  border-radius: var(--kf-world-canvas-slot-radius);
+  border: var(--kf-world-canvas-slot-border) dashed color-mix(in srgb, var(--kf-color-text) 16%, transparent);
+  background: color-mix(in srgb, var(--kf-color-text) 2%, transparent);
+  transform: translateZ(0.04cqw);
+  opacity: 0;
+}
+
+.kf-world-canvas-slot.kf-world-canvas-slot-landed {
+  border-color: color-mix(in srgb, var(--kf-color-accent) 30%, transparent);
+}
+
+.kf-world-canvas-slot.kf-world-canvas-slot-active {
+  border-color: var(--kf-color-accent);
+}
+
+.kf-world-canvas-route {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  transform: translateZ(0.08cqw);
+  pointer-events: none;
+}
+
+.kf-world-canvas-route-base {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text) 13%, transparent);
+}
+
+.kf-world-canvas-route-active {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-linecap: round;
+}
+
+.kf-world-canvas-route-halo {
+  fill: color-mix(in srgb, var(--kf-color-accent) 18%, transparent);
+}
+
+.kf-world-canvas-route-spark {
+  fill: var(--kf-color-surface);
+  stroke: var(--kf-color-accent);
+}
+
+.kf-world-canvas-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--kf-world-canvas-card-pad);
+  border-radius: var(--kf-world-canvas-card-radius);
+  background-color: var(--kf-color-backdrop);
+  background-image: linear-gradient(var(--kf-color-surface), var(--kf-color-surface));
+  box-shadow:
+    0 0 0 var(--kf-world-canvas-hair) color-mix(in srgb, var(--kf-color-text) 9%, transparent),
+    0 0.32cqw 0.94cqw color-mix(in srgb, var(--kf-color-shadow) 55%, transparent),
+    0 1.4cqw 3.1cqw var(--kf-color-shadow);
+  transform: translateZ(0);
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.kf-world-canvas-card.kf-world-canvas-hot {
+  box-shadow:
+    0 0 0 calc(var(--kf-world-canvas-card-ring) * 1.28) var(--kf-color-accent),
+    0 0.78cqw 2.03cqw color-mix(in srgb, var(--kf-color-accent) 18%, transparent),
+    0 2.2cqw 4.4cqw var(--kf-color-shadow);
+}
+
+.kf-world-canvas-media {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--kf-world-canvas-media-radius);
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--kf-color-accent) 10%, transparent) 0%, transparent 58%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--kf-color-text) 8%, var(--kf-color-surface)) 0%,
+      color-mix(in srgb, var(--kf-color-text) 12%, var(--kf-color-surface)) 55%,
+      color-mix(in srgb, var(--kf-color-text) 16%, var(--kf-color-surface)) 100%
+    );
+}
+
+.kf-world-canvas-media::before {
+  content: '';
+  position: absolute;
+  inset: var(--kf-world-canvas-media-inset);
+  z-index: 2;
+  border: var(--kf-world-canvas-hair) solid color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+  border-radius: var(--kf-world-canvas-media-frame-radius);
+  pointer-events: none;
+}
+
+.kf-world-canvas-media::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 24%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: var(--kf-world-canvas-hair) solid color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.kf-world-canvas-thumb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kf-world-canvas-thumb-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text) 36%, transparent);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-world-canvas-thumb-accent {
+  fill: color-mix(in srgb, var(--kf-color-accent) 66%, transparent);
+  stroke: none;
+}
+
+.kf-world-canvas-no {
+  position: absolute;
+  left: var(--kf-world-canvas-no-inset);
+  top: var(--kf-world-canvas-no-inset);
+  z-index: 3;
+  padding: var(--kf-world-canvas-no-pad-y) var(--kf-world-canvas-no-pad-x);
+  border-radius: 999px;
+  border: var(--kf-world-canvas-hair) solid color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-world-canvas-no-size);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+.kf-world-canvas-card.kf-world-canvas-hot .kf-world-canvas-no {
+  border-color: var(--kf-color-accent);
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-world-canvas-foot {
+  flex: none;
+  padding: var(--kf-world-canvas-foot-pad-y) var(--kf-world-canvas-foot-pad-x) var(--kf-world-canvas-foot-pad-b);
+}
+
+.kf-world-canvas-title {
+  font-size: var(--kf-world-canvas-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-world-canvas-desc {
+  margin-top: var(--kf-world-canvas-desc-gap);
+  font-size: var(--kf-world-canvas-desc-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.35;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-world-canvas-hud {
+  position: absolute;
+  left: var(--kf-world-canvas-hud-inset-x);
+  right: var(--kf-world-canvas-hud-inset-x);
+  bottom: var(--kf-world-canvas-hud-bottom);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kf-world-canvas-hud-gap);
+}
+
+.kf-world-canvas-hud-pill,
+.kf-world-canvas-hud-pips {
+  display: inline-flex;
+  align-items: center;
+  border: var(--kf-world-canvas-hud-border) solid color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 82%, transparent);
+  box-shadow: 0 0.32cqw 1.25cqw color-mix(in srgb, var(--kf-color-shadow) 45%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.kf-world-canvas-hud-pill {
+  gap: calc(var(--kf-world-canvas-hud-gap) * 1.28);
+  padding: var(--kf-world-canvas-hud-pad-y) var(--kf-world-canvas-hud-pad-x);
+}
+
+.kf-world-canvas-hud-dot {
+  flex: none;
+  width: var(--kf-world-canvas-hud-dot);
+  height: var(--kf-world-canvas-hud-dot);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  box-shadow: 0 0 0 var(--kf-world-canvas-hud-dot-ring) color-mix(in srgb, var(--kf-color-accent) 18%, transparent);
+}
+
+.kf-world-canvas-hud-label {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-world-canvas-hud-size);
+  letter-spacing: var(--kf-world-canvas-hud-track);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+}
+
+.kf-world-canvas-hud-pips {
+  gap: var(--kf-world-canvas-pips-gap);
+  padding: var(--kf-world-canvas-pips-pad-y) var(--kf-world-canvas-pips-pad-x);
+}
+
+.kf-world-canvas-hud-pip {
+  width: var(--kf-world-canvas-pip-w);
+  height: var(--kf-world-canvas-pip-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+}
+
+.kf-world-canvas-hud-pip.kf-world-canvas-pip-done {
+  background: color-mix(in srgb, var(--kf-color-accent) 38%, transparent);
+}
+
+.kf-world-canvas-hud-pip.kf-world-canvas-pip-now {
+  width: var(--kf-world-canvas-pip-now-w);
+  background: var(--kf-color-accent);
+}

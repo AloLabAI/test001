@@ -1,0 +1,159 @@
+/*
+  kf-cell-grid：占比点阵（移植并重构自 ai-video-edit-skill/CellGrid，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-cell-grid {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-cell-grid-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5cqw, 68px);
+}
+
+.kf-cell-grid-panel {
+  width: min(100%, 84cqw);
+  padding: clamp(20px, 3.8cqh, 42px) clamp(22px, 3.6cqw, 46px);
+  border-radius: clamp(12px, 1.5cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4.2cqw, 52px);
+}
+
+.kf-cell-grid[data-kf-variant="transparent"] .kf-cell-grid-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-cell-grid-matrix {
+  display: grid;
+  grid-template-columns: repeat(var(--kf-cg-cols, 10), minmax(0, 1fr));
+  gap: clamp(4px, 0.7cqw, 9px);
+  width: clamp(180px, 42cqw, 420px);
+  flex-shrink: 0;
+}
+
+.kf-cell-grid-cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: clamp(3px, 0.55cqw, 7px);
+  background: color-mix(in srgb, var(--kf-color-text) 13%, transparent);
+  overflow: hidden;
+}
+
+.kf-cell-grid-cell-hot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-cell-grid-copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2cqh, 12px);
+  min-width: 0;
+}
+
+.kf-cell-grid-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.85cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-cell-grid-title-text {
+  display: inline-block;
+}
+
+.kf-cell-grid-pct-row {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.kf-cell-grid-pct {
+  font-family: var(--kf-font-num);
+  font-size: clamp(42px, 7.6cqw, 96px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-cell-grid-pct-sign {
+  font-family: var(--kf-font-num);
+  font-size: clamp(20px, 3.2cqw, 40px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  margin-left: 3px;
+}
+
+.kf-cell-grid-ratio {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(14px, 1.8cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--kf-color-accent);
+}
+
+.kf-cell-grid-caption {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.75cqw, 21px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+}
+
+/* 9:16 竖屏重排 */
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-panel {
+  width: 100%;
+  flex-direction: column;
+  text-align: center;
+  gap: clamp(16px, 2.8cqh, 28px);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-matrix {
+  width: min(100%, 76cqw);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-copy {
+  align-items: center;
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-pct {
+  font-size: clamp(44px, 15cqw, 86px);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-pct-sign {
+  font-size: clamp(20px, 6.5cqw, 36px);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-ratio {
+  font-size: clamp(14px, 4cqw, 22px);
+}
+
+.kf-cell-grid[data-kf-ratio="9:16"] .kf-cell-grid-caption {
+  font-size: clamp(13px, 3.8cqw, 20px);
+}

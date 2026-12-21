@@ -1,0 +1,306 @@
+/*
+  kf-number-roll：数字滚动 + 落地强调 + 减速进度尺。
+  组件只负责单轮“入场 → 滚动 → 落地回弹”，不含停留、淡出、循环与速度倍率。
+  所有颜色/字体来自 skin/tokens.css；所有子节点类名以 kf-number-roll- 开头。
+*/
+
+.kf-number-roll {
+  --kf-number-roll-card-w: 78cqw;
+  --kf-number-roll-pad-y: 3.75cqw;
+  --kf-number-roll-pad-x: 4.69cqw;
+  --kf-number-roll-pad-b: 3.44cqw;
+  --kf-number-roll-radius: 2.34cqw;
+  --kf-number-roll-head-gap: 1.5cqw;
+  --kf-number-roll-head-mb: 1.88cqw;
+  --kf-number-roll-title-size: 1.56cqw;
+  --kf-number-roll-pill-size: 0.86cqw;
+  --kf-number-roll-pill-pad-y: 0.39cqw;
+  --kf-number-roll-pill-pad-x: 1.02cqw;
+  --kf-number-roll-pill-border: 0.08cqw;
+  --kf-number-roll-num-gap: 0.78cqw;
+  --kf-number-roll-num-mt: 0.47cqw;
+  --kf-number-roll-num-mb: 1.9cqw;
+  --kf-number-roll-value-size: 11.4cqw;
+  --kf-number-roll-prefix-size: 6.72cqw;
+  --kf-number-roll-unit-size: 2.66cqw;
+  --kf-number-roll-desc-size: 1.25cqw;
+  --kf-number-roll-desc-mb: 1.56cqw;
+  --kf-number-roll-desc-w: 100%;
+  --kf-number-roll-meter-mt: 0.94cqw;
+  --kf-number-roll-track-h: 0.63cqw;
+  --kf-number-roll-brake-line: 0.1cqw;
+  --kf-number-roll-meta-mt: 0.78cqw;
+  --kf-number-roll-meta-size: 0.86cqw;
+  --kf-number-roll-ring: 0.11cqw;
+}
+
+.kf-number-roll[data-kf-ratio="9:16"] {
+  --kf-number-roll-card-w: 100%;
+  --kf-number-roll-pad-y: 8cqw;
+  --kf-number-roll-pad-x: 6cqw;
+  --kf-number-roll-pad-b: 8.4cqw;
+  --kf-number-roll-radius: 4.4cqw;
+  --kf-number-roll-head-gap: 2.6cqw;
+  --kf-number-roll-head-mb: 4.4cqw;
+  --kf-number-roll-title-size: 4cqw;
+  --kf-number-roll-pill-size: 2.2cqw;
+  --kf-number-roll-pill-pad-y: 1.1cqw;
+  --kf-number-roll-pill-pad-x: 2.4cqw;
+  --kf-number-roll-pill-border: 0.2cqw;
+  --kf-number-roll-num-gap: 1.4cqw;
+  --kf-number-roll-num-mt: 2cqw;
+  --kf-number-roll-num-mb: 3.8cqw;
+  --kf-number-roll-value-size: 17cqw;
+  --kf-number-roll-prefix-size: 6.2cqw;
+  --kf-number-roll-unit-size: 3.8cqw;
+  --kf-number-roll-desc-size: 3.2cqw;
+  --kf-number-roll-desc-mb: 4cqw;
+  --kf-number-roll-desc-w: 90%;
+  --kf-number-roll-meter-mt: 2.4cqw;
+  --kf-number-roll-track-h: 1.4cqw;
+  --kf-number-roll-brake-line: 0.24cqw;
+  --kf-number-roll-meta-mt: 2cqw;
+  --kf-number-roll-meta-size: 2.6cqw;
+  --kf-number-roll-ring: 0.22cqw;
+}
+
+.kf-number-roll-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-number-roll-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--kf-number-roll-card-w);
+  max-width: 100%;
+  padding: var(--kf-number-roll-pad-y) var(--kf-number-roll-pad-x) var(--kf-number-roll-pad-b);
+  border-radius: var(--kf-number-roll-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.4cqw var(--kf-color-shadow),
+    0 3.2cqw 6.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-number-roll-landed {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 var(--kf-number-roll-ring) var(--kf-color-accent),
+    0 1.4cqw 3.2cqw color-mix(in srgb, var(--kf-color-accent) 16%, transparent),
+    0 3.2cqw 6.8cqw var(--kf-color-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-number-roll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kf-number-roll-head-gap);
+  width: 100%;
+  margin-bottom: var(--kf-number-roll-head-mb);
+}
+
+.kf-number-roll-title {
+  min-width: 0;
+  font-size: var(--kf-number-roll-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  overflow-wrap: anywhere;
+}
+
+.kf-number-roll-pill {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-number-roll-pill-pad-y) var(--kf-number-roll-pill-pad-x);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 6%, transparent);
+  box-shadow: inset 0 0 0 var(--kf-number-roll-pill-border) color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+  font-size: var(--kf-number-roll-pill-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+}
+
+.kf-number-roll-pill[hidden] {
+  display: none;
+}
+
+.kf-number-roll-pill-hot {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--kf-color-text) 2.5%, var(--kf-color-surface));
+  box-shadow: inset 0 0 0 var(--kf-number-roll-pill-border) color-mix(in srgb, var(--kf-color-accent) 30%, transparent);
+  opacity: 0;
+}
+
+.kf-number-roll-pill-texts {
+  position: relative;
+  display: grid;
+}
+
+.kf-number-roll-pill-text {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.kf-number-roll-pill-text-idle {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-number-roll-pill-text-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-number-roll-num-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--kf-number-roll-num-gap);
+  max-width: 100%;
+  margin: var(--kf-number-roll-num-mt) 0 var(--kf-number-roll-num-mb);
+}
+
+.kf-number-roll-prefix {
+  flex: none;
+  font-size: var(--kf-number-roll-prefix-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-accent);
+}
+
+.kf-number-roll-value {
+  display: inline-grid;
+  min-width: 0;
+  font-size: var(--kf-number-roll-value-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.kf-number-roll-value-base,
+.kf-number-roll-value-hot {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.kf-number-roll-value-base {
+  color: var(--kf-color-text);
+}
+
+.kf-number-roll-value-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-number-roll-unit {
+  flex: none;
+  font-size: var(--kf-number-roll-unit-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-number-roll-desc {
+  width: var(--kf-number-roll-desc-w);
+  max-width: 100%;
+  margin: 0 0 var(--kf-number-roll-desc-mb);
+  font-size: var(--kf-number-roll-desc-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.5;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.kf-number-roll-meter {
+  width: 100%;
+  margin-top: var(--kf-number-roll-meter-mt);
+}
+
+.kf-number-roll-track {
+  position: relative;
+  width: 100%;
+  height: var(--kf-number-roll-track-h);
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+}
+
+.kf-number-roll-brake {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 20%;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  border-left: var(--kf-number-roll-brake-line) dashed color-mix(in srgb, var(--kf-color-accent) 45%, transparent);
+}
+
+.kf-number-roll-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-number-roll-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  margin-top: var(--kf-number-roll-meta-mt);
+  font-size: var(--kf-number-roll-meta-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kf-number-roll-pct {
+  color: var(--kf-color-accent);
+}
+
+/* 9:16：纵向重排，不整体压扁。 */
+.kf-number-roll[data-kf-ratio="9:16"] .kf-number-roll-head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.kf-number-roll[data-kf-ratio="9:16"] .kf-number-roll-num-row {
+  flex-direction: column;
+  align-items: center;
+}
+
+.kf-number-roll[data-kf-ratio="9:16"] .kf-number-roll-desc {
+  margin-right: auto;
+  margin-left: auto;
+}

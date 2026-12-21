@@ -1,0 +1,253 @@
+/*
+  上层皮肤扩展与全局字幕 Design Tokens（不修改 ui-lib/skin/ 原文件）。
+  所有字体均严格限定为 ui-lib/assets/ 内的 SIL OFL 1.1 本地免费商用字体，
+  移除商业系统字体回退名，确保商业分发零字体版权风险。
+*/
+
+:root,
+[data-kf-theme="light"] {
+  --kf-font-sans: "KF Noto Sans SC", sans-serif;
+  --kf-font-serif: "KF Noto Serif SC", "KF Noto Sans SC", serif;
+  --kf-font-brush: "KF Ma Shan Zheng", "KF Noto Sans SC", serif;
+  --kf-font-num: "KF Barlow Condensed", "KF Noto Sans SC", sans-serif;
+  --kf-font-mono: "KF JetBrains Mono", "KF Noto Sans SC", monospace;
+
+  /* 语义状态色与柔色令牌（统一跨皮肤消费，杜绝组件硬编码色值） */
+  --kf-color-success: #15803d;
+  --kf-color-on-success: #f7fdf9;
+  --kf-color-warning: #d97706;
+  --kf-color-on-warning: #1c1917;
+  --kf-color-danger: #dc2626;
+  --kf-color-on-danger: #fff8f8;
+  --kf-color-info: #2563eb;
+  --kf-color-on-info: #f8fbff;
+  --kf-color-accent-soft: rgba(214, 75, 42, 0.12);
+  --kf-color-chrome-text: rgba(25, 23, 19, 0.56);
+  --kf-color-chrome-line: rgba(25, 23, 19, 0.14);
+  --kf-color-scrim: rgba(12, 13, 16, 0.62);
+
+  /* 全局字幕变量（完全由当前皮肤派生） */
+  --kf-sub-font: var(--kf-font-sans);
+  --kf-sub-weight: var(--kf-weight-black);
+  --kf-sub-color: #fffdf8;
+  --kf-sub-bg: rgba(25, 23, 19, 0.78);
+  --kf-sub-border: rgba(255, 248, 238, 0.16);
+  --kf-sub-accent: #ff9c7a;
+  --kf-sub-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  --kf-stage-frame-border: var(--kf-color-line);
+  --kf-stage-grain-opacity: 0.14;
+  --kf-stage-vignette-opacity: 0.08;
+  --kf-stage-grid-opacity: 1;
+}
+
+[data-kf-theme="dark"] {
+  --kf-color-success: #4ade80;
+  --kf-color-on-success: #052e16;
+  --kf-color-warning: #fbbf24;
+  --kf-color-on-warning: #1c1917;
+  --kf-color-danger: #f87171;
+  --kf-color-on-danger: #2a0a0a;
+  --kf-color-info: #60a5fa;
+  --kf-color-on-info: #08203e;
+  --kf-color-accent-soft: rgba(255, 122, 89, 0.16);
+  --kf-color-chrome-text: rgba(247, 241, 229, 0.58);
+  --kf-color-chrome-line: rgba(247, 241, 229, 0.14);
+  --kf-color-scrim: rgba(6, 7, 10, 0.68);
+
+  --kf-sub-color: var(--kf-color-text);
+  --kf-sub-bg: rgba(21, 20, 18, 0.84);
+  --kf-sub-border: var(--kf-color-line);
+  --kf-sub-accent: var(--kf-color-accent);
+  --kf-sub-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  --kf-stage-grain-opacity: 0.30;
+  --kf-stage-vignette-opacity: 0.28;
+  --kf-stage-grid-opacity: 1;
+}
+
+/* 扩展皮肤 3：科技暗黑青 */
+[data-kf-theme="tech-dark"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #0c1118;
+  --kf-color-text: #eef4fb;
+  --kf-color-text-soft: #96a7bd;
+  --kf-color-surface: rgba(18, 27, 39, 0.92);
+  --kf-color-line: rgba(148, 184, 224, 0.24);
+  --kf-color-accent: #38bdf8;
+  --kf-color-on-accent: #07131e;
+  --kf-color-shadow: rgba(0, 8, 20, 0.55);
+
+  --kf-color-success: #34d399;
+  --kf-color-on-success: #042419;
+  --kf-color-warning: #fbbf24;
+  --kf-color-on-warning: #1e1505;
+  --kf-color-danger: #fb7185;
+  --kf-color-on-danger: #26060d;
+  --kf-color-info: #60a5fa;
+  --kf-color-on-info: #071933;
+  --kf-color-accent-soft: rgba(56, 189, 248, 0.16);
+  --kf-color-chrome-text: rgba(238, 244, 251, 0.56);
+  --kf-color-chrome-line: rgba(148, 184, 224, 0.16);
+  --kf-color-scrim: rgba(5, 9, 15, 0.70);
+
+  --kf-sub-color: #f4f9ff;
+  --kf-sub-bg: rgba(10, 17, 28, 0.84);
+  --kf-sub-border: rgba(56, 189, 248, 0.34);
+  --kf-sub-accent: #38bdf8;
+  --kf-sub-shadow: 0 6px 26px rgba(0, 10, 26, 0.65);
+  --kf-stage-grain-opacity: 0.32;
+  --kf-stage-vignette-opacity: 0.30;
+  --kf-stage-grid-opacity: 1;
+}
+
+/* 扩展皮肤 4：温暖知识博主风 */
+[data-kf-theme="creator-warm"] {
+  color-scheme: light;
+  --kf-color-backdrop: #f5efe6;
+  --kf-color-text: #261e17;
+  --kf-color-text-soft: #756556;
+  --kf-color-surface: rgba(255, 252, 247, 0.95);
+  --kf-color-line: rgba(38, 30, 23, 0.18);
+  --kf-color-accent: #c96a1b;
+  --kf-color-on-accent: #fffaf2;
+  --kf-color-shadow: rgba(66, 42, 18, 0.14);
+
+  --kf-color-success: #15803d;
+  --kf-color-on-success: #f7fdf9;
+  --kf-color-warning: #d97706;
+  --kf-color-on-warning: #1c1917;
+  --kf-color-danger: #dc2626;
+  --kf-color-on-danger: #fff8f8;
+  --kf-color-info: #2563eb;
+  --kf-color-on-info: #f8fbff;
+  --kf-color-accent-soft: rgba(201, 106, 27, 0.12);
+  --kf-color-chrome-text: rgba(38, 30, 23, 0.56);
+  --kf-color-chrome-line: rgba(38, 30, 23, 0.14);
+  --kf-color-scrim: rgba(18, 14, 10, 0.62);
+
+  --kf-sub-color: #fffaf2;
+  --kf-sub-bg: rgba(38, 30, 23, 0.8);
+  --kf-sub-border: rgba(255, 250, 242, 0.18);
+  --kf-sub-accent: #ffb86c;
+  --kf-sub-shadow: 0 4px 18px rgba(38, 30, 23, 0.36);
+  --kf-stage-grain-opacity: 0.14;
+  --kf-stage-vignette-opacity: 0.10;
+  --kf-stage-grid-opacity: 1;
+}
+
+/* 扩展皮肤 5：极简冷白科技编辑风（Apple / Linear 评测白板质感，全项满足 WCAG AA 对比度） */
+[data-kf-theme="tech-light"] {
+  color-scheme: light;
+  --kf-color-backdrop: #f8fafc;
+  --kf-color-text: #0f172a;
+  --kf-color-text-soft: #475569;
+  --kf-color-surface: #ffffff;
+  --kf-color-line: rgba(15, 23, 42, 0.12);
+  --kf-color-accent: #1d4ed8;
+  --kf-color-on-accent: #ffffff;
+  --kf-color-shadow: rgba(15, 23, 42, 0.08);
+
+  --kf-color-success: #15803d;
+  --kf-color-on-success: #ffffff;
+  --kf-color-warning: #b45309;
+  --kf-color-on-warning: #ffffff;
+  --kf-color-danger: #b4360a;
+  --kf-color-on-danger: #ffffff;
+  --kf-color-info: #0369a1;
+  --kf-color-on-info: #ffffff;
+  --kf-color-accent-soft: rgba(29, 78, 216, 0.10);
+  --kf-color-chrome-text: rgba(15, 23, 42, 0.66);
+  --kf-color-chrome-line: rgba(15, 23, 42, 0.10);
+  --kf-color-scrim: rgba(10, 14, 22, 0.62);
+
+  --kf-sub-color: #ffffff;
+  --kf-sub-bg: rgba(15, 23, 42, 0.90);
+  --kf-sub-border: rgba(255, 255, 255, 0.12);
+  --kf-sub-accent: #60a5fa;
+  --kf-sub-shadow: 0 4px 16px rgba(15, 23, 42, 0.24);
+  --kf-stage-frame-border: rgba(15, 23, 42, 0.12);
+  --kf-stage-grain-opacity: 0.03;
+  --kf-stage-vignette-opacity: 0;
+  --kf-stage-grid-opacity: 0.55;
+}
+
+/* 扩展皮肤 6：暖奶油编辑书桌风（去 AI 味：关闭工业点阵网格，暖纸柔光底 + 柿子橙单强调色，全项 WCAG AA） */
+[data-kf-theme="warm-cream"] {
+  color-scheme: light;
+  --kf-color-backdrop: #fdfaf0;
+  --kf-color-text: #24211d;
+  --kf-color-text-soft: #5a5247;
+  --kf-color-surface: #ffffff;
+  --kf-color-line: rgba(36, 33, 29, 0.12);
+  --kf-color-accent: #b4430d;
+  --kf-color-on-accent: #ffffff;
+  --kf-color-shadow: rgba(54, 42, 24, 0.10);
+
+  --kf-color-success: #15783a;
+  --kf-color-on-success: #ffffff;
+  --kf-color-warning: #9a5108;
+  --kf-color-on-warning: #ffffff;
+  --kf-color-danger: #b82f1b;
+  --kf-color-on-danger: #ffffff;
+  --kf-color-info: #0c639c;
+  --kf-color-on-info: #ffffff;
+  --kf-color-accent-soft: rgba(180, 67, 13, 0.10);
+  --kf-color-chrome-text: rgba(36, 33, 29, 0.68);
+  --kf-color-chrome-line: rgba(36, 33, 29, 0.10);
+  --kf-color-scrim: rgba(20, 17, 13, 0.58);
+
+  --kf-sub-color: #24211d;
+  --kf-sub-bg: rgba(255, 253, 247, 0.94);
+  --kf-sub-border: rgba(36, 33, 29, 0.10);
+  --kf-sub-accent: #b4430d;
+  --kf-sub-shadow: 0 8px 26px rgba(54, 42, 24, 0.12);
+  --kf-stage-frame-border: rgba(36, 33, 29, 0.12);
+  --kf-stage-grain-opacity: 0.04;
+  --kf-stage-vignette-opacity: 0;
+  --kf-stage-grid-opacity: 0;
+  --kf-stage-paper-glow: radial-gradient(
+    ellipse 78% 72% at 50% 42%,
+    #fffdf7 0%,
+    #fdfaf0 52%,
+    #f6eed8 100%
+  );
+}
+
+/* 扩展皮肤 7：胶片夜灯暖咖风 V1（暖琥珀台灯柔光晕 + 细腻手账星点 + 暖灯琥珀单强调色，全项 WCAG AA） */
+[data-kf-theme="espresso-amber"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #201915;
+  --kf-color-text: #faf3ea;
+  --kf-color-text-soft: #c4b3a3;
+  --kf-color-surface: rgba(48, 38, 31, 0.78);
+  --kf-color-line: rgba(250, 238, 224, 0.16);
+  --kf-color-accent: #eb8c4a;
+  --kf-color-on-accent: #1f1208;
+  --kf-color-shadow: rgba(10, 6, 3, 0.44);
+
+  --kf-color-success: #79b88a;
+  --kf-color-on-success: #0f2014;
+  --kf-color-warning: #e8b863;
+  --kf-color-on-warning: #211606;
+  --kf-color-danger: #d9766a;
+  --kf-color-on-danger: #260d0a;
+  --kf-color-info: #85b8be;
+  --kf-color-on-info: #0c1d20;
+  --kf-color-accent-soft: rgba(235, 140, 74, 0.16);
+  --kf-color-chrome-text: rgba(250, 243, 234, 0.68);
+  --kf-color-chrome-line: rgba(250, 238, 224, 0.12);
+  --kf-color-scrim: rgba(14, 10, 7, 0.72);
+
+  --kf-sub-color: #fbf5ec;
+  --kf-sub-bg: rgba(36, 28, 23, 0.86);
+  --kf-sub-border: rgba(235, 140, 74, 0.36);
+  --kf-sub-accent: #f6ad72;
+  --kf-sub-shadow: 0 10px 28px rgba(10, 6, 3, 0.48);
+  --kf-stage-frame-border: rgba(246, 173, 114, 0.28);
+  --kf-stage-grain-opacity: 0.22;
+  --kf-stage-vignette-opacity: 0.20;
+  --kf-stage-grid-opacity: 0.32;
+  --kf-stage-paper-glow:
+    radial-gradient(ellipse 46% 52% at 86% 18%, rgba(235, 140, 74, 0.22) 0%, transparent 68%),
+    radial-gradient(ellipse 42% 48% at 14% 84%, rgba(214, 152, 104, 0.14) 0%, transparent 66%),
+    radial-gradient(ellipse 76% 70% at 50% 42%, #31251d 0%, #201915 58%, #15100d 100%);
+}

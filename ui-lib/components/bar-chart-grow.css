@@ -1,0 +1,279 @@
+/*
+  kf-bar-chart-grow：柱状图增长（移植自 hyperframes-motion-library，MIT License）。
+  支持 16:9 / 9:16 双画幅重排、浅色/深色主题无缝切换、card / transparent 双变体。
+  所有颜色与字体来自 skin/tokens.css；所有子节点类名以 kf-bar-chart-grow- 开头。
+*/
+
+.kf-bar-chart-grow {
+  --kf-bar-chart-grow-pad-y: 3.4cqw;
+  --kf-bar-chart-grow-pad-x: 4.2cqw;
+  --kf-bar-chart-grow-radius: 1.4cqw;
+  --kf-bar-chart-grow-head-mb: 2.6cqw;
+  --kf-bar-chart-grow-title-size: 3.4cqw;
+  --kf-bar-chart-grow-sub-size: 1.45cqw;
+  --kf-bar-chart-grow-sub-mt: 0.65cqw;
+  --kf-bar-chart-grow-y-w: 4.8cqw;
+  --kf-bar-chart-grow-y-gap: 1.2cqw;
+  --kf-bar-chart-grow-y-size: 1.08cqw;
+  --kf-bar-chart-grow-val-size: 1.55cqw;
+  --kf-bar-chart-grow-val-mb: 0.65cqw;
+  --kf-bar-chart-grow-x-size: 1.25cqw;
+  --kf-bar-chart-grow-x-mt: 1.1cqw;
+  --kf-bar-chart-grow-bar-w: 58%;
+  --kf-bar-chart-grow-bar-max-w: 9.5cqw;
+  --kf-bar-chart-grow-bar-radius: 0.35cqw;
+  --kf-bar-chart-grow-base-h: 0.16cqw;
+  --kf-bar-chart-grow-grid-h: 0.08cqw;
+}
+
+.kf-bar-chart-grow[data-kf-ratio="9:16"] {
+  --kf-bar-chart-grow-pad-y: 6.4cqw;
+  --kf-bar-chart-grow-pad-x: 5.2cqw;
+  --kf-bar-chart-grow-radius: 3cqw;
+  --kf-bar-chart-grow-head-mb: 5.2cqw;
+  --kf-bar-chart-grow-title-size: 6.6cqw;
+  --kf-bar-chart-grow-sub-size: 3.1cqw;
+  --kf-bar-chart-grow-sub-mt: 1.4cqw;
+  --kf-bar-chart-grow-y-w: 9.2cqw;
+  --kf-bar-chart-grow-y-gap: 2.2cqw;
+  --kf-bar-chart-grow-y-size: 2.5cqw;
+  --kf-bar-chart-grow-val-size: 3.4cqw;
+  --kf-bar-chart-grow-val-mb: 1.4cqw;
+  --kf-bar-chart-grow-x-size: 2.8cqw;
+  --kf-bar-chart-grow-x-mt: 2.4cqw;
+  --kf-bar-chart-grow-bar-w: 66%;
+  --kf-bar-chart-grow-bar-max-w: 14cqw;
+  --kf-bar-chart-grow-bar-radius: 0.7cqw;
+  --kf-bar-chart-grow-base-h: 0.32cqw;
+  --kf-bar-chart-grow-grid-h: 0.16cqw;
+}
+
+.kf-bar-chart-grow-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-bar-chart-grow-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: var(--kf-bar-chart-grow-pad-y) var(--kf-bar-chart-grow-pad-x);
+  border-radius: var(--kf-bar-chart-grow-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-bar-chart-grow[data-kf-variant="transparent"] .kf-bar-chart-grow-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-bar-chart-grow-head {
+  flex: none;
+  margin-bottom: var(--kf-bar-chart-grow-head-mb);
+}
+
+.kf-bar-chart-grow-title {
+  margin: 0;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-bar-chart-grow-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bar-chart-grow-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+}
+
+.kf-bar-chart-grow-subtitle {
+  margin: var(--kf-bar-chart-grow-sub-mt) 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bar-chart-grow-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-bar-chart-grow-subtitle[hidden] {
+  display: none;
+}
+
+.kf-bar-chart-grow-chart {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-bar-chart-grow-plot-row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--kf-bar-chart-grow-y-w) minmax(0, 1fr);
+  column-gap: var(--kf-bar-chart-grow-y-gap);
+}
+
+.kf-bar-chart-grow-y-axis {
+  position: relative;
+  height: 100%;
+}
+
+.kf-bar-chart-grow-y-tick {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-bar-chart-grow-y-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kf-bar-chart-grow-plot {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+}
+
+.kf-bar-chart-grow-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kf-bar-chart-grow-grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--kf-bar-chart-grow-grid-h);
+  background: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+  opacity: 0;
+}
+
+.kf-bar-chart-grow-baseline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: var(--kf-bar-chart-grow-base-h);
+  background: var(--kf-color-line);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-bar-chart-grow-bars {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  align-items: end;
+}
+
+.kf-bar-chart-grow-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  padding: 0 4%;
+}
+
+.kf-bar-chart-grow-bar-val {
+  flex: none;
+  margin-bottom: var(--kf-bar-chart-grow-val-mb);
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-bar-chart-grow-val-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--kf-color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kf-bar-chart-grow-bar-val-hot {
+  color: var(--kf-color-accent);
+}
+
+.kf-bar-chart-grow-bar-box {
+  position: relative;
+  width: var(--kf-bar-chart-grow-bar-w);
+  max-width: var(--kf-bar-chart-grow-bar-max-w);
+  min-height: 2%;
+}
+
+.kf-bar-chart-grow-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--kf-bar-chart-grow-bar-radius) var(--kf-bar-chart-grow-bar-radius) 0 0;
+  background: color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+}
+
+.kf-bar-chart-grow-bar-fill-hot {
+  background: var(--kf-color-accent);
+}
+
+.kf-bar-chart-grow-x-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: var(--kf-bar-chart-grow-y-w) minmax(0, 1fr);
+  column-gap: var(--kf-bar-chart-grow-y-gap);
+  margin-top: var(--kf-bar-chart-grow-x-mt);
+}
+
+.kf-bar-chart-grow-x-spacer {
+  display: block;
+}
+
+.kf-bar-chart-grow-x-labels {
+  display: grid;
+  min-width: 0;
+}
+
+.kf-bar-chart-grow-x-label {
+  padding: 0 4%;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bar-chart-grow-x-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kf-bar-chart-grow-x-label-hot {
+  color: var(--kf-color-text);
+  font-weight: var(--kf-weight-black);
+}
+
+/* 9:16 竖屏下让图表区占满垂直重心，适度收缩上下留白。 */
+.kf-bar-chart-grow[data-kf-ratio="9:16"] .kf-bar-chart-grow-panel {
+  height: 76%;
+}

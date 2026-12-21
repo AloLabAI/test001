@@ -1,0 +1,245 @@
+/*
+  kf-line-chart：折线 / 面积趋势图（1–2 条曲线描边生长 + 拐点/峰值聚焦标注）。
+  全量消费 --kf-* 语义令牌，兼容 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏。
+*/
+
+.kf-line-chart-frame {
+  --kf-line-chart-w: 78cqw;
+  --kf-line-chart-pad-x: var(--kf-inset-x);
+  --kf-line-chart-pad-y: var(--kf-inset-y);
+  --kf-line-chart-panel-py: 2.6cqw;
+  --kf-line-chart-panel-px: 3cqw;
+  --kf-line-chart-radius: 1.8cqw;
+  --kf-line-chart-title-size: 2.4cqw;
+  --kf-line-chart-sub-size: 1.18cqw;
+  --kf-line-chart-legend-size: 1.08cqw;
+  --kf-line-chart-chart-h: 34cqh;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-line-chart-pad-y) var(--kf-line-chart-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-line-chart[data-kf-ratio="16:9"] .kf-line-chart-frame {
+    --kf-line-chart-w: 96cqw;
+    --kf-line-chart-pad-x: 2.5cqw;
+    --kf-line-chart-pad-y: 3cqh;
+    --kf-line-chart-panel-py: min(3.4cqw, 3.2cqh);
+    --kf-line-chart-panel-px: min(3.6cqw, 3.4cqh);
+    --kf-line-chart-radius: min(2.6cqw, 2.4cqh);
+    --kf-line-chart-title-size: min(4.1cqw, 3.8cqh);
+    --kf-line-chart-sub-size: min(2.1cqw, 1.95cqh);
+    --kf-line-chart-legend-size: min(1.9cqw, 1.75cqh);
+    --kf-line-chart-chart-h: 48cqh;
+  }
+}
+
+.kf-line-chart[data-kf-ratio="9:16"] .kf-line-chart-frame {
+  --kf-line-chart-w: 100%;
+  --kf-line-chart-pad-x: 5.5cqw;
+  --kf-line-chart-pad-y: 5cqh;
+  --kf-line-chart-panel-py: min(5.2cqw, 3.4cqh);
+  --kf-line-chart-panel-px: min(4.8cqw, 3.4cqh);
+  --kf-line-chart-radius: min(3.6cqw, 2.5cqh);
+  --kf-line-chart-title-size: min(5.4cqw, 3.6cqh);
+  --kf-line-chart-sub-size: min(2.8cqw, 1.9cqh);
+  --kf-line-chart-legend-size: min(2.5cqw, 1.7cqh);
+  --kf-line-chart-chart-h: 34cqh;
+}
+
+.kf-line-chart-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--kf-line-chart-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-line-chart-panel-py) var(--kf-line-chart-panel-px);
+  border-radius: var(--kf-line-chart-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-line-chart[data-kf-variant="transparent"] .kf-line-chart-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-line-chart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5cqw;
+  margin-bottom: 1.8cqw;
+}
+
+.kf-line-chart[data-kf-ratio="9:16"] .kf-line-chart-head {
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: min(3.6cqw, 2.4cqh);
+}
+
+.kf-line-chart-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+}
+
+.kf-line-chart-title-clip {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-line-chart-title {
+  display: block;
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-line-chart-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+}
+
+.kf-line-chart-subtitle {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-line-chart-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.35;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-line-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2cqw;
+  flex: none;
+  opacity: 0;
+}
+
+.kf-line-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-line-chart-legend-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-line-chart-legend-swatch {
+  width: 1.35em;
+  height: 0.28em;
+  border-radius: 999px;
+}
+
+.kf-line-chart-legend-swatch-primary {
+  background: var(--kf-color-accent);
+}
+
+.kf-line-chart-legend-swatch-secondary {
+  background: color-mix(in srgb, var(--kf-color-text) 48%, transparent);
+}
+
+.kf-line-chart-plot {
+  position: relative;
+  width: 100%;
+  height: var(--kf-line-chart-chart-h);
+}
+
+.kf-line-chart-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.kf-line-chart-grid {
+  stroke: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+.kf-line-chart-axis {
+  stroke: var(--kf-color-line);
+  stroke-width: 1.5;
+}
+
+.kf-line-chart-tick-y,
+.kf-line-chart-tick-x {
+  fill: var(--kf-color-text-soft);
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-line-chart-line-primary {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-line-chart-line-secondary {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text) 46%, transparent);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-line-chart-dot-primary {
+  fill: var(--kf-color-surface);
+  stroke: var(--kf-color-accent);
+  stroke-width: 3;
+  opacity: 0;
+}
+
+.kf-line-chart-dot-secondary {
+  fill: var(--kf-color-surface);
+  stroke: color-mix(in srgb, var(--kf-color-text) 52%, transparent);
+  stroke-width: 2.2;
+  opacity: 0;
+}
+
+.kf-line-chart-callout-line {
+  stroke: color-mix(in srgb, var(--kf-color-accent) 55%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 4;
+  opacity: 0;
+}
+
+.kf-line-chart-callout-ring {
+  fill: color-mix(in srgb, var(--kf-color-accent) 20%, transparent);
+  stroke: var(--kf-color-accent);
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.kf-line-chart-callout-box {
+  fill: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-line-chart-callout-text {
+  fill: var(--kf-color-on-accent);
+  font-family: var(--kf-font-sans);
+  font-size: 14px;
+  font-weight: var(--kf-weight-black);
+  opacity: 0;
+}

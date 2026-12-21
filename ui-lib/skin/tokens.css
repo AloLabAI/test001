@@ -1,0 +1,132 @@
+/*
+  KF 皮肤令牌：本地字体声明 + 两套语义色主题（light 为默认，挂在 :root）。
+  换肤只改祖先节点的 data-kf-theme="light" | "dark"，或在该祖先重设下面的变量。
+  组件文件里不写裸色值，也不定义主题变量。
+
+  字体限制（重要）：
+  - KF Noto Sans SC：400 / 700 / 900
+  - KF Noto Serif SC：700
+  - KF Ma Shan Zheng：400（只作点缀，不要给它加粗）
+  - KF Barlow Condensed：700 / 900（仅拉丁与数字，中文自动回退 Noto Sans SC）
+  - KF JetBrains Mono：700（仅拉丁，中文自动回退 Noto Sans SC）
+  不要使用未声明的字重或合成斜体；需要新字重时先补 woff2 与 @font-face，再更新本表与 INDEX.md。
+*/
+
+@font-face {
+  font-family: "KF Noto Sans SC";
+  src: url("../assets/NotoSansSC-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Noto Sans SC";
+  src: url("../assets/NotoSansSC-Regular-Latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "KF Noto Sans SC";
+  src: url("../assets/NotoSansSC-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Noto Sans SC";
+  src: url("../assets/NotoSansSC-Black.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Noto Serif SC";
+  src: url("../assets/NotoSerifSC-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Noto Serif SC";
+  src: url("../assets/NotoSerifSC-Bold-Latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "KF Ma Shan Zheng";
+  src: url("../assets/MaShanZheng-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Barlow Condensed";
+  src: url("../assets/BarlowCondensed-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF Barlow Condensed";
+  src: url("../assets/BarlowCondensed-Black.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "KF JetBrains Mono";
+  src: url("../assets/JetBrainsMono-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  --kf-font-sans: "KF Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --kf-font-serif: "KF Noto Serif SC", "KF Noto Sans SC", "PingFang SC", serif;
+  --kf-font-brush: "KF Ma Shan Zheng", "KF Noto Sans SC", serif;
+  --kf-font-num: "KF Barlow Condensed", "KF Noto Sans SC", sans-serif;
+  --kf-font-mono: "KF JetBrains Mono", "KF Noto Sans SC", monospace;
+  --kf-weight-regular: 400;
+  --kf-weight-bold: 700;
+  --kf-weight-black: 900;
+  --kf-weight-brush: 400;
+}
+
+:root,
+[data-kf-theme="light"] {
+  color-scheme: light;
+  --kf-color-backdrop: #ebe4d6;
+  --kf-color-text: #191713;
+  --kf-color-text-soft: #61594d;
+  --kf-color-surface: rgba(252, 248, 239, 0.94);
+  --kf-color-line: rgba(25, 23, 19, 0.24);
+  --kf-color-accent: #d64b2a;
+  --kf-color-on-accent: #fff8ee;
+  --kf-color-shadow: rgba(48, 35, 18, 0.16);
+}
+
+[data-kf-theme="dark"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #151412;
+  --kf-color-text: #f7f1e5;
+  --kf-color-text-soft: #b8ad9b;
+  --kf-color-surface: rgba(28, 26, 23, 0.9);
+  --kf-color-line: rgba(247, 241, 229, 0.24);
+  --kf-color-accent: #ff7a59;
+  --kf-color-on-accent: #1b100c;
+  --kf-color-shadow: rgba(0, 0, 0, 0.42);
+}

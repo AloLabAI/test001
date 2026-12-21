@@ -1,0 +1,176 @@
+/*
+  kf-ring-gauge：百分比环形占比（移植并重构自 ai-video-edit-skill/Ring，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-ring-gauge {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-ring-gauge-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5.5cqw, 72px);
+}
+
+.kf-ring-gauge-panel {
+  width: min(100%, 74cqw);
+  padding: clamp(20px, 4cqh, 44px) clamp(22px, 3.8cqw, 48px);
+  border-radius: clamp(12px, 1.6cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4.5cqw, 56px);
+}
+
+.kf-ring-gauge-panel-solo {
+  width: auto;
+  padding: clamp(22px, 4cqh, 44px) clamp(28px, 5cqw, 56px);
+}
+
+.kf-ring-gauge[data-kf-variant="transparent"] .kf-ring-gauge-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-ring-gauge-dial {
+  position: relative;
+  width: clamp(148px, 24cqw, 280px);
+  height: clamp(148px, 24cqw, 280px);
+  flex-shrink: 0;
+}
+
+.kf-ring-gauge-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.kf-ring-gauge-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  stroke-width: 16;
+}
+
+.kf-ring-gauge-arc {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.kf-ring-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16%;
+}
+
+.kf-ring-gauge-num-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.kf-ring-gauge-num {
+  font-family: var(--kf-font-num);
+  font-size: clamp(36px, 6.2cqw, 76px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  letter-spacing: -0.02em;
+}
+
+.kf-ring-gauge-pct {
+  font-family: var(--kf-font-num);
+  font-size: clamp(16px, 2.5cqw, 30px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  margin-left: 2px;
+}
+
+.kf-ring-gauge-label {
+  margin: clamp(4px, 0.8cqh, 8px) 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.5cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  line-height: 1.25;
+}
+
+.kf-ring-gauge-copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4cqh, 14px);
+  min-width: 0;
+}
+
+.kf-ring-gauge-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(20px, 3cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-ring-gauge-title-text {
+  display: inline-block;
+}
+
+.kf-ring-gauge-note {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.75cqw, 22px);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.5;
+  color: var(--kf-color-text-soft);
+}
+
+/* 9:16 竖屏重排 */
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-panel {
+  width: 100%;
+  flex-direction: column;
+  text-align: center;
+  gap: clamp(16px, 2.8cqh, 28px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-dial {
+  width: clamp(160px, 50cqw, 260px);
+  height: clamp(160px, 50cqw, 260px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-num {
+  font-size: clamp(38px, 13cqw, 72px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-pct {
+  font-size: clamp(18px, 5.5cqw, 28px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-title {
+  font-size: clamp(20px, 5.8cqw, 32px);
+}
+
+.kf-ring-gauge[data-kf-ratio="9:16"] .kf-ring-gauge-note {
+  font-size: clamp(13px, 3.8cqw, 20px);
+}

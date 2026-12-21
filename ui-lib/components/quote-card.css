@@ -1,0 +1,168 @@
+/*
+  kf-quote-card：金句引用卡（移植并重构自 hyperframes-motion-library，MIT License）。
+  衬线大引号 + 居中金句遮罩升起 + 强调分割线伸展 + 出处与注解落款。
+*/
+
+.kf-quote-card {
+  --kf-quote-card-pad-y: 4.4cqw;
+  --kf-quote-card-pad-x: 5.2cqw;
+  --kf-quote-card-radius: 1.4cqw;
+  --kf-quote-card-mark-size: 9cqw;
+  --kf-quote-card-kicker-size: 1.38cqw;
+  --kf-quote-card-quote-mt: 1.8cqw;
+  --kf-quote-card-quote-size: 4.1cqw;
+  --kf-quote-card-meta-mt: 3.4cqw;
+  --kf-quote-card-meta-gap: 1.6cqw;
+  --kf-quote-card-div-w: 6.4cqw;
+  --kf-quote-card-div-h: 0.42cqw;
+  --kf-quote-card-author-size: 1.9cqw;
+  --kf-quote-card-note-size: 1.48cqw;
+}
+
+.kf-quote-card[data-kf-ratio="9:16"] {
+  --kf-quote-card-pad-y: 7cqw;
+  --kf-quote-card-pad-x: 6cqw;
+  --kf-quote-card-radius: 3cqw;
+  --kf-quote-card-mark-size: 16cqw;
+  --kf-quote-card-kicker-size: 2.9cqw;
+  --kf-quote-card-quote-mt: 3.6cqw;
+  --kf-quote-card-quote-size: 7.2cqw;
+  --kf-quote-card-meta-mt: 6.2cqw;
+  --kf-quote-card-meta-gap: 2.6cqw;
+  --kf-quote-card-div-w: 14cqw;
+  --kf-quote-card-div-h: 0.8cqw;
+  --kf-quote-card-author-size: 3.8cqw;
+  --kf-quote-card-note-size: 3.1cqw;
+}
+
+.kf-quote-card-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-quote-card-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 78%;
+  padding: var(--kf-quote-card-pad-y) var(--kf-quote-card-pad-x);
+  border-radius: var(--kf-quote-card-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+.kf-quote-card[data-kf-variant="transparent"] .kf-quote-card-card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-quote-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+.kf-quote-card-mark {
+  font-family: var(--kf-font-serif);
+  font-size: var(--kf-quote-card-mark-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 0.72;
+  color: var(--kf-color-accent);
+  user-select: none;
+  opacity: 0;
+}
+
+.kf-quote-card-kicker {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-quote-card-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-quote-card-kicker[hidden] {
+  display: none;
+}
+
+.kf-quote-card-quote {
+  margin: var(--kf-quote-card-quote-mt) 0 0;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-quote-card-quote-text {
+  display: block;
+  font-family: var(--kf-font-serif);
+  font-size: var(--kf-quote-card-quote-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.4;
+  color: var(--kf-color-text);
+  text-wrap: balance;
+}
+
+.kf-quote-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kf-quote-card-meta-gap);
+  margin-top: var(--kf-quote-card-meta-mt);
+}
+
+.kf-quote-card-divider {
+  flex: none;
+  width: var(--kf-quote-card-div-w);
+  height: var(--kf-quote-card-div-h);
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-quote-card-author {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-quote-card-author-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-quote-card-author[hidden] {
+  display: none;
+}
+
+.kf-quote-card-note {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-quote-card-note-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-quote-card-note[hidden] {
+  display: none;
+}
+
+/* 9:16 竖屏：出处与注解改为纵向排布，避免挤行。 */
+.kf-quote-card[data-kf-ratio="9:16"] .kf-quote-card-card {
+  min-height: 68%;
+}
+
+.kf-quote-card[data-kf-ratio="9:16"] .kf-quote-card-meta {
+  flex-direction: column;
+  align-items: flex-start;
+}

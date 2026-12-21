@@ -1,0 +1,246 @@
+/*
+  kf-equation-card：公式 / 拆解等式卡（A = B × C + D，支持可选 cues 节拍对齐）。
+  宽屏 16:9 横向公式排布；窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 自动纵向堆叠重排。
+*/
+
+.kf-equation-card-frame {
+  --kf-eq-w: 84cqw;
+  --kf-eq-pad-x: var(--kf-inset-x);
+  --kf-eq-pad-y: var(--kf-inset-y);
+  --kf-eq-panel-py: 3cqw;
+  --kf-eq-panel-px: 3.2cqw;
+  --kf-eq-radius: 1.9cqw;
+  --kf-eq-kicker-size: 1.05cqw;
+  --kf-eq-gap: 1.15cqw;
+  --kf-eq-box-py: 1.75cqw;
+  --kf-eq-box-px: 1.55cqw;
+  --kf-eq-box-radius: 1.35cqw;
+  --kf-eq-label-size: 2.15cqw;
+  --kf-eq-sub-size: 1.02cqw;
+  --kf-eq-op-size: 2.6cqw;
+  --kf-eq-summary-size: 1.3cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-eq-pad-y) var(--kf-eq-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-equation-card[data-kf-ratio="16:9"] .kf-equation-card-frame {
+    --kf-eq-w: 96cqw;
+    --kf-eq-pad-x: 2.5cqw;
+    --kf-eq-pad-y: 3cqh;
+    --kf-eq-panel-py: min(3.6cqw, 3.2cqh);
+    --kf-eq-panel-px: min(3.6cqw, 3.2cqh);
+    --kf-eq-radius: min(2.6cqw, 2.3cqh);
+    --kf-eq-kicker-size: min(2cqw, 1.8cqh);
+    --kf-eq-gap: min(1.8cqw, 1.5cqh);
+    --kf-eq-box-py: min(2.2cqw, 1.9cqh);
+    --kf-eq-box-px: min(2.8cqw, 2.4cqh);
+    --kf-eq-box-radius: min(2cqw, 1.8cqh);
+    --kf-eq-label-size: min(4cqw, 3.5cqh);
+    --kf-eq-sub-size: min(1.95cqw, 1.75cqh);
+    --kf-eq-op-size: min(4.2cqw, 3.6cqh);
+    --kf-eq-summary-size: min(2.15cqw, 1.95cqh);
+  }
+}
+
+.kf-equation-card[data-kf-ratio="9:16"] .kf-equation-card-frame {
+  --kf-eq-w: 100%;
+  --kf-eq-pad-x: 6cqw;
+  --kf-eq-pad-y: 5cqh;
+  --kf-eq-panel-py: min(5.4cqw, 3.4cqh);
+  --kf-eq-panel-px: min(4.8cqw, 3.4cqh);
+  --kf-eq-radius: min(3.6cqw, 2.4cqh);
+  --kf-eq-kicker-size: min(2.6cqw, 1.8cqh);
+  --kf-eq-gap: min(2.5cqw, 1.6cqh);
+  --kf-eq-box-py: min(3.2cqw, 2cqh);
+  --kf-eq-box-px: min(3.8cqw, 2.6cqh);
+  --kf-eq-box-radius: min(2.8cqw, 1.9cqh);
+  --kf-eq-label-size: min(5.2cqw, 3.4cqh);
+  --kf-eq-sub-size: min(2.6cqw, 1.75cqh);
+  --kf-eq-op-size: min(5.4cqw, 3.6cqh);
+  --kf-eq-summary-size: min(3cqw, 2cqh);
+}
+
+.kf-equation-card-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--kf-eq-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-eq-panel-py) var(--kf-eq-panel-px);
+  border-radius: var(--kf-eq-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-equation-card[data-kf-variant="transparent"] .kf-equation-card-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-equation-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  margin-bottom: 1.9cqw;
+  padding: 0.4cqw 1.15cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 13%, transparent);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-eq-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  opacity: 0;
+}
+
+.kf-equation-card-formula {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--kf-eq-gap);
+  width: 100%;
+}
+
+.kf-equation-card-box {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.35em;
+  padding: var(--kf-eq-box-py) var(--kf-eq-box-px);
+  border-radius: var(--kf-eq-box-radius);
+  opacity: 0;
+}
+
+.kf-equation-card-result {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 1.1cqw 2.8cqw color-mix(in srgb, var(--kf-color-accent) 30%, transparent);
+}
+
+.kf-equation-card-term {
+  background: color-mix(in srgb, var(--kf-color-text) 4.5%, var(--kf-color-backdrop));
+  box-shadow: 0 0 0 0.11cqw var(--kf-color-line);
+  color: var(--kf-color-text);
+}
+
+.kf-equation-card[data-kf-variant="transparent"] .kf-equation-card-term {
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.11cqw var(--kf-color-line),
+    0 0.9cqw 2.2cqw var(--kf-color-shadow);
+}
+
+.kf-equation-card-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-eq-label-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.kf-equation-card-sub {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-eq-sub-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  opacity: 0.78;
+}
+
+.kf-equation-card-op {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-eq-op-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-equation-card-op-eq {
+  width: 1.35em;
+  height: 1.35em;
+  align-self: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+}
+
+.kf-equation-card-rule {
+  width: 100%;
+  height: 0.24cqw;
+  min-height: 3px;
+  margin-top: 2cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--kf-color-accent), color-mix(in srgb, var(--kf-color-accent) 25%, transparent));
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-equation-card-summary {
+  margin: 1.25cqw 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-eq-summary-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.42;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+}
+
+/* 窄侧栏 & 9:16 纵向等式栈重排 */
+@container (max-aspect-ratio: 1.38) {
+  .kf-equation-card[data-kf-ratio="16:9"] .kf-equation-card-formula {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kf-equation-card[data-kf-ratio="16:9"] .kf-equation-card-box {
+    flex: none;
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .kf-equation-card[data-kf-ratio="16:9"] .kf-equation-card-op {
+    align-self: center;
+  }
+}
+
+.kf-equation-card[data-kf-ratio="9:16"] .kf-equation-card-formula {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.kf-equation-card[data-kf-ratio="9:16"] .kf-equation-card-box {
+  flex: none;
+  flex-direction: row;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.kf-equation-card[data-kf-ratio="9:16"] .kf-equation-card-op {
+  align-self: center;
+}

@@ -1,0 +1,132 @@
+/*
+  kf-nested-rings：同心包含环（移植并重构自 ai-video-edit-skill/Nested，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-nested-rings {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-nested-rings-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4cqh, 48px) clamp(16px, 5cqw, 68px);
+}
+
+.kf-nested-rings-panel {
+  width: min(100%, 82cqw);
+  height: min(100%, 86cqh);
+  padding: clamp(16px, 3cqh, 32px) clamp(18px, 3cqw, 36px);
+  border-radius: clamp(12px, 1.5cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.4cqh, 14px);
+}
+
+.kf-nested-rings[data-kf-variant="transparent"] .kf-nested-rings-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-nested-rings-title {
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(18px, 2.5cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text);
+  flex-shrink: 0;
+}
+
+.kf-nested-rings-title-text {
+  display: inline-block;
+}
+
+.kf-nested-rings-stage {
+  flex: 1;
+  min-height: clamp(220px, 48cqh, 440px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-nested-rings-svg {
+  width: min(100%, 460px);
+  height: 100%;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.kf-nested-rings-fill {
+  fill: color-mix(in srgb, var(--kf-color-accent) 7%, var(--kf-color-surface));
+}
+
+.kf-nested-rings-fill-mid {
+  fill: color-mix(in srgb, var(--kf-color-accent) 14%, var(--kf-color-surface));
+}
+
+.kf-nested-rings-fill-inner {
+  fill: var(--kf-color-accent);
+}
+
+.kf-nested-rings-stroke {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-accent) 55%, var(--kf-color-line));
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.kf-nested-rings-stroke-inner {
+  stroke: var(--kf-color-accent);
+  stroke-width: 3;
+}
+
+.kf-nested-rings-label {
+  font-family: var(--kf-font-sans);
+  font-size: 20px;
+  font-weight: var(--kf-weight-black);
+  fill: var(--kf-color-text);
+  text-anchor: middle;
+}
+
+.kf-nested-rings-label-inner {
+  font-size: 24px;
+  fill: var(--kf-color-on-accent);
+}
+
+.kf-nested-rings-sub {
+  font-family: var(--kf-font-sans);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  fill: var(--kf-color-text-soft);
+  text-anchor: middle;
+}
+
+.kf-nested-rings-sub-inner {
+  fill: color-mix(in srgb, var(--kf-color-on-accent) 82%, transparent);
+}
+
+/* 9:16 竖屏重排 */
+.kf-nested-rings[data-kf-ratio="9:16"] .kf-nested-rings-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 4.5cqw, 30px);
+}
+
+.kf-nested-rings[data-kf-ratio="9:16"] .kf-nested-rings-panel {
+  width: 100%;
+  height: min(100%, 74cqh);
+  padding: clamp(16px, 2.6cqh, 26px) clamp(12px, 3.5cqw, 20px);
+}
+
+.kf-nested-rings[data-kf-ratio="9:16"] .kf-nested-rings-title {
+  font-size: clamp(17px, 5cqw, 28px);
+}

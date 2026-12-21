@@ -1,0 +1,44 @@
+{
+  "name": "ai-talking-head-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Commercial-safe AI Talking-Head (A-roll + B-roll) Video Editing Skill & HyperFrames Orchestration Studio",
+  "license": "UNLICENSED",
+  "scripts": {
+    "studio": "node --import tsx cli/studio.mjs",
+    "init": "node --import tsx cli/studio.mjs init",
+    "probe-face": "node --import tsx cli/studio.mjs probe-face",
+    "probe-prosody": "node --import tsx cli/studio.mjs probe-prosody",
+    "channel-sync": "node --import tsx cli/studio.mjs channel-sync",
+    "suggest": "node --import tsx cli/studio.mjs suggest",
+    "capture-page": "node --import tsx cli/studio.mjs capture-page",
+    "storyboard-md": "node --import tsx cli/studio.mjs storyboard-md",
+    "validate": "node --import tsx cli/studio.mjs validate",
+    "compile": "node --import tsx cli/studio.mjs compile",
+    "preview": "node --import tsx cli/studio.mjs preview",
+    "check": "node --import tsx cli/studio.mjs check",
+    "snapshot": "node --import tsx cli/studio.mjs snapshot",
+    "review-pack": "node --import tsx cli/studio.mjs review-pack",
+    "motion-check": "node --import tsx cli/studio.mjs motion-check",
+    "sfx-init-starter": "node --import tsx cli/studio.mjs sfx-init-starter",
+    "sfx-build": "node --import tsx cli/studio.mjs sfx-build",
+    "audio-audit": "node --import tsx cli/studio.mjs audio-audit",
+    "audio-mix": "node --import tsx cli/studio.mjs audio-mix",
+    "render": "node --import tsx cli/studio.mjs render",
+    "clean": "node --import tsx cli/studio.mjs clean",
+    "validate:all": "node --import tsx .agents/skills/talking-head-editor/scripts/validate_project.mjs --all",
+    "promote-component": "node --import tsx .agents/skills/talking-head-editor/scripts/promote_component.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "hyperframes": "^0.10.46",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

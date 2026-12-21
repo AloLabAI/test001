@@ -1,0 +1,163 @@
+{
+  "version": "1.0",
+  "projectId": "demo-tactile-craft",
+  "title": "去 AI 味手作动效与真镂空聚光实测样片",
+  "aspectRatio": "16:9",
+  "themeId": "warm-cream",
+  "subtitleStyle": "soft-paper",
+  "durationSec": 15,
+  "approvedByUser": true,
+  "directorNotes": [
+    "采用 warm-cream 暖奶油书桌风（零工业点阵）+ soft-paper 浅色柔光字幕。",
+    "第 1 镜验证 media-frame 真镂空聚光灯、方向模糊移焦、点击小手光标与倾斜便签/单弧弯箭标注。",
+    "第 2 镜通过带方向模糊的 carousel-left 无缝横推进入双窗镂空 Diff 与 2.5D 等轴测厚卡压合。",
+    "第 3 镜验证 Spatial Hub 空间中枢章节回拉（含 mascotAsset 形象贴纸）与网页原图实证提取弹窗。"
+  ],
+  "segments": [
+    {
+      "id": "seg-01",
+      "startSec": 0,
+      "endSec": 5.5,
+      "chapter": "01 真镂空录屏演示",
+      "transcriptExcerpt": "先用真镂空聚光灯锁定操作焦点，再配倾斜便签与弯箭完成导出",
+      "visualSubject": "工作台界面双点真镂空聚光、小手点击与倾斜便签标注",
+      "speakerLayout": "pip-canvas",
+      "layoutRationale": "全出血暖奶油舞台承接高清界面演示，左下圆头像保持讲解陪伴",
+      "cameraMove": "static",
+      "transitionIn": "hard-cut",
+      "bRoll": {
+        "mode": "media-frame",
+        "durSec": 5.5,
+        "props": {
+          "mediaSrc": "assets/studio-ui-mock.svg",
+          "aspectRatio": 1.7778,
+          "spotlightMode": "cutout",
+          "dimOpacity": 0.64,
+          "chrome": false,
+          "reflection": true,
+          "clampToViewport": true,
+          "stops": [
+            {
+              "x": 24,
+              "y": 24,
+              "w": 30,
+              "h": 28,
+              "radius": 14,
+              "scale": 1.38,
+              "arriveAt": 0.35,
+              "moveDur": 0.45,
+              "highlightAt": 0.55,
+              "label": "MIT 引擎直连",
+              "tag": "FOCUS 01",
+              "badgePos": "top"
+            },
+            {
+              "x": 56,
+              "y": 59,
+              "w": 39,
+              "h": 28,
+              "radius": 14,
+              "scale": 1.38,
+              "arriveAt": 2.95,
+              "moveDur": 0.50,
+              "highlightAt": 3.25,
+              "label": "无损渲染质检",
+              "tag": "FOCUS 02",
+              "badgePos": "top"
+            }
+          ],
+          "cursor": {
+            "path": [
+              { "at": 0.45, "x": 18, "y": 24, "shape": "arrow" },
+              { "at": 1.15, "x": 38, "y": 36, "shape": "pointer" },
+              { "at": 3.45, "x": 85, "y": 71, "shape": "pointer" }
+            ],
+            "clicks": [1.25, 3.6],
+            "exitAt": 5.0,
+            "size": 48
+          },
+          "callouts": [
+            {
+              "at": 1.35,
+              "endAt": 2.85,
+              "x": 79,
+              "y": 30,
+              "text": "不用折腾配环境",
+              "tone": "danger",
+              "tiltDeg": -2.6,
+              "strikeAt": 2.05,
+              "arrowTo": { "x": 56, "y": 37 },
+              "bend": -0.22
+            },
+            {
+              "at": 3.65,
+              "endAt": 5.4,
+              "x": 23,
+              "y": 64,
+              "text": "1080P 一键直出",
+              "tone": "accent",
+              "tiltDeg": 2.1,
+              "arrowTo": { "x": 54, "y": 70 },
+              "bend": 0.24
+            }
+          ]
+        },
+        "motionRationale": "真镂空聚光保原色锐度 + 移焦速度方向模糊 + 倾斜纸质便签与弯箭标注"
+      },
+      "subtitleEmphasisWords": ["真镂空", "倾斜纸质便签"],
+      "requiredUserInputs": []
+    },
+    {
+      "id": "seg-02",
+      "startSec": 5.5,
+      "endSec": 10.5,
+      "chapter": "02 增量迭代与压合",
+      "transcriptExcerpt": "修改前后双窗同步镂空对比，每次都在上一版基础上增量叠加",
+      "visualSubject": "修改前后双镂空对比 → 2.5D 等轴测厚纸卡垂直虚线对齐合体",
+      "speakerLayout": "pip-canvas",
+      "layoutRationale": "连续 pip-canvas 自动触发带方向模糊的 carousel-left 无缝横推",
+      "cameraMove": "static",
+      "transitionIn": "hard-cut",
+      "bRoll": {
+        "mode": "custom",
+        "componentId": "tactile-diff-stack",
+        "durSec": 5.0,
+        "beats": [
+          { "atSec": 0.0, "label": "修改前后并排展开" },
+          { "atSec": 0.9, "label": "双镂空窗口同步聚焦第3卡" },
+          { "atSec": 2.6, "label": "2.5D 等轴测厚卡抬起与虚线对齐压合" }
+        ],
+        "props": {},
+        "motionRationale": "复用 createSpotlightCutout + createIsometricSlab + createCurvedArrow + createStickyTag 演示物理压合隐喻"
+      },
+      "subtitleEmphasisWords": ["双窗同步镂空", "增量叠加"],
+      "requiredUserInputs": []
+    },
+    {
+      "id": "seg-03",
+      "startSec": 10.5,
+      "endSec": 15.0,
+      "chapter": "03 实测复盘",
+      "transcriptExcerpt": "切章时回拉暖色桌面中枢，最后贴出网页原图与实测耗时",
+      "visualSubject": "空间中枢回拉章节卡 + 吉祥物探头 → 网页原图实证弹窗提取耗时芯片",
+      "speakerLayout": "pip-canvas",
+      "layoutRationale": "以空间中枢衔接收尾实证，全片风格统一温润收束",
+      "cameraMove": "static",
+      "transitionIn": "hard-cut",
+      "bRoll": {
+        "mode": "custom",
+        "componentId": "spatial-hub-proof",
+        "durSec": 4.5,
+        "exitEffect": "none",
+        "beats": [
+          { "atSec": 0.0, "label": "空间中枢回拉与吉祥物探头" },
+          { "atSec": 2.2, "label": "网页原图实证弹窗与耗时芯片提取" }
+        ],
+        "props": {},
+        "motionRationale": "复用 createSpatialHub + createEvidencePop + createCurvedArrow + createStickyTag 实现无割裂复盘"
+      },
+      "subtitleEmphasisWords": ["桌面中枢", "网页原图"],
+      "requiredUserInputs": []
+    }
+  ]
+}

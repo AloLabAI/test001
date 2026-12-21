@@ -1,0 +1,230 @@
+/*
+  kf-stack-count：实物换算。
+  动作：一叠纸片从上方一张张落下（越落越快），斜着摞成一叠；右边计数同步增长；
+        落完后整叠被压一下（纵向压 6%），随后弹出提示胶囊。
+  单轮止于胶囊弹稳；停留、退场与循环由页面负责。
+  所有颜色 / 字体来自 skin/tokens.css；所有子节点类名以 kf-stack-count- 开头。
+*/
+
+.kf-stack-count {
+  /* 1 个“逻辑像素”约等于原板 1920×1080 里的 1px（16:9） */
+  --kf-stack-count-u: 0.052083cqw;
+  --kf-stack-count-ox: 700;
+  --kf-stack-count-oy: 760;
+  --kf-stack-count-zk: 0.848;
+  --kf-stack-count-card-w: 520;
+  --kf-stack-count-card-h: 340;
+  --kf-stack-count-radius: 16;
+  --kf-stack-count-shadow-sy: 0.45;
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] {
+  --kf-stack-count-u: 0.092593cqw;
+  --kf-stack-count-ox: 540;
+  --kf-stack-count-oy: 860;
+  --kf-stack-count-shadow-sy: 0.32;
+}
+
+/* 逻辑舞台：16:9 为 1920×1080，9:16 为 1080×1920，居中铺放。 */
+.kf-stack-count-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(1920 * var(--kf-stack-count-u));
+  height: calc(1080 * var(--kf-stack-count-u));
+  transform: translate(-50%, -50%);
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-stage {
+  width: calc(1080 * var(--kf-stack-count-u));
+  height: calc(1920 * var(--kf-stack-count-u));
+}
+
+/* 整叠底下的椭圆软影 */
+.kf-stack-count-shadow {
+  position: absolute;
+  left: calc(var(--kf-stack-count-ox) * var(--kf-stack-count-u));
+  top: calc((var(--kf-stack-count-oy) + 30) * var(--kf-stack-count-u));
+  width: calc(840 * var(--kf-stack-count-u));
+  height: calc(840 * var(--kf-stack-count-u));
+  margin: calc(-420 * var(--kf-stack-count-u)) 0 0 calc(-420 * var(--kf-stack-count-u));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--kf-color-shadow), transparent);
+  transform: scaleY(var(--kf-stack-count-shadow-sy));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 纸片：外层只作 0×0 的投影锚点，变换由 JS 按当前时刻写入；
+   尚未落下的纸片默认停在落点，不占出边界。 */
+.kf-stack-count-sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: translate(
+    calc(var(--kf-stack-count-ox) * var(--kf-stack-count-u)),
+    calc(var(--kf-stack-count-oy) * var(--kf-stack-count-u))
+  );
+  transform-origin: 0 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-stack-count-card {
+  position: absolute;
+  left: calc(-0.5 * var(--kf-stack-count-card-w) * var(--kf-stack-count-u));
+  top: calc(-0.5 * var(--kf-stack-count-card-h) * var(--kf-stack-count-u));
+  width: calc(var(--kf-stack-count-card-w) * var(--kf-stack-count-u));
+  height: calc(var(--kf-stack-count-card-h) * var(--kf-stack-count-u));
+  overflow: hidden;
+  border-radius: calc(var(--kf-stack-count-radius) * var(--kf-stack-count-u));
+  background: linear-gradient(var(--kf-color-surface), var(--kf-color-surface)), var(--kf-color-backdrop);
+  box-shadow: inset 0 0 0 calc(1.6 * var(--kf-stack-count-u)) var(--kf-color-line);
+}
+
+/* 最上面那张的正面：中性渐变占位 + 内联图片图标；下面的是素纸边 */
+.kf-stack-count-face {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--kf-color-text) 6%, var(--kf-color-surface)),
+      color-mix(in srgb, var(--kf-color-text) 15%, var(--kf-color-surface))
+    ),
+    var(--kf-color-backdrop);
+  opacity: 0;
+}
+
+.kf-stack-count-top .kf-stack-count-face {
+  opacity: 1;
+}
+
+.kf-stack-count-icon {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: calc(84 * var(--kf-stack-count-u));
+  height: calc(63 * var(--kf-stack-count-u));
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text) 28%, transparent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 右侧计数区 */
+.kf-stack-count-info {
+  position: absolute;
+  left: calc(1170 * var(--kf-stack-count-u));
+  top: calc(330 * var(--kf-stack-count-u));
+  max-width: calc(100% - 1170 * var(--kf-stack-count-u) - var(--kf-inset-x));
+}
+
+.kf-stack-count-label {
+  margin-bottom: calc(16 * var(--kf-stack-count-u));
+  overflow: hidden;
+  font-family: var(--kf-font-mono);
+  font-size: calc(22 * var(--kf-stack-count-u));
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kf-stack-count-label[hidden] {
+  display: none;
+}
+
+.kf-stack-count-count {
+  display: flex;
+  align-items: baseline;
+  gap: calc(12 * var(--kf-stack-count-u));
+  white-space: nowrap;
+}
+
+.kf-stack-count-value {
+  font-family: var(--kf-font-num);
+  font-size: calc(220 * var(--kf-stack-count-u));
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--kf-color-text);
+}
+
+.kf-stack-count-unit {
+  font-family: var(--kf-font-num);
+  font-size: calc(70 * var(--kf-stack-count-u));
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-stack-count-unit[hidden] {
+  display: none;
+}
+
+/* 落完后弹出的提示胶囊 */
+.kf-stack-count-tag {
+  position: absolute;
+  left: calc(1420 * var(--kf-stack-count-u));
+  top: calc(700 * var(--kf-stack-count-u));
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100% - 2 * var(--kf-inset-x));
+  padding: calc(12 * var(--kf-stack-count-u)) calc(24 * var(--kf-stack-count-u));
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-sans);
+  font-size: calc(26 * var(--kf-stack-count-u));
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 calc(14 * var(--kf-stack-count-u)) calc(30 * var(--kf-stack-count-u)) var(--kf-color-shadow);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  transform-origin: 50% 50%;
+}
+
+.kf-stack-count-tag[hidden] {
+  display: none;
+}
+
+/* 9:16：竖屏纵向重排——一叠居中偏上，计数与胶囊依次排在下方，不整体压扁。 */
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-info {
+  left: 50%;
+  top: calc(1070 * var(--kf-stack-count-u));
+  width: max-content;
+  max-width: calc(100% - 2 * var(--kf-inset-x));
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-label {
+  margin-bottom: calc(24 * var(--kf-stack-count-u));
+  font-size: calc(32 * var(--kf-stack-count-u));
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-count {
+  justify-content: center;
+  gap: calc(16 * var(--kf-stack-count-u));
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-unit {
+  font-size: calc(72 * var(--kf-stack-count-u));
+}
+
+.kf-stack-count[data-kf-ratio="9:16"] .kf-stack-count-tag {
+  left: 50%;
+  top: calc(1570 * var(--kf-stack-count-u));
+  padding: calc(16 * var(--kf-stack-count-u)) calc(32 * var(--kf-stack-count-u));
+  font-size: calc(36 * var(--kf-stack-count-u));
+}

@@ -1,0 +1,256 @@
+/*
+  kf-branch-tree：1→N 树形拆分 / 决策分叉图（1 个根节点分出 2~4 条清晰分支）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏横向分叉、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏纵向树重排。
+*/
+
+.kf-branch-tree-frame {
+  --kf-bt-w: 78cqw;
+  --kf-bt-pad-x: var(--kf-inset-x);
+  --kf-bt-pad-y: var(--kf-inset-y);
+  --kf-bt-card-py: 2.2cqw;
+  --kf-bt-card-px: 2.5cqw;
+  --kf-bt-radius: 1.7cqw;
+  --kf-bt-kicker-size: 1.05cqw;
+  --kf-bt-root-size: 1.95cqw;
+  --kf-bt-root-sub-size: 1.1cqw;
+  --kf-bt-node-size: 1.55cqw;
+  --kf-bt-node-sub-size: 1.08cqw;
+  --kf-bt-tag-size: 0.95cqw;
+  --kf-bt-gap: 0.95cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-bt-pad-y) var(--kf-bt-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-branch-tree[data-kf-ratio="16:9"] .kf-branch-tree-frame {
+    --kf-bt-w: 96cqw;
+    --kf-bt-pad-x: 3cqw;
+    --kf-bt-pad-y: 3.2cqh;
+    --kf-bt-card-py: min(3cqw, 2.8cqh);
+    --kf-bt-card-px: min(3.2cqw, 3cqh);
+    --kf-bt-radius: min(2.3cqw, 2.1cqh);
+    --kf-bt-kicker-size: min(1.85cqw, 1.7cqh);
+    --kf-bt-root-size: min(3.1cqw, 2.85cqh);
+    --kf-bt-root-sub-size: min(1.85cqw, 1.7cqh);
+    --kf-bt-node-size: min(2.65cqw, 2.45cqh);
+    --kf-bt-node-sub-size: min(1.85cqw, 1.7cqh);
+    --kf-bt-tag-size: min(1.65cqw, 1.55cqh);
+    --kf-bt-gap: min(1.5cqw, 1.35cqh);
+  }
+}
+
+.kf-branch-tree[data-kf-ratio="9:16"] .kf-branch-tree-frame {
+  --kf-bt-w: 100%;
+  --kf-bt-pad-x: 6cqw;
+  --kf-bt-pad-y: 5cqh;
+  --kf-bt-card-py: min(4.6cqw, 3cqh);
+  --kf-bt-card-px: min(4.6cqw, 3.1cqh);
+  --kf-bt-radius: min(3.4cqw, 2.3cqh);
+  --kf-bt-kicker-size: min(2.6cqw, 1.75cqh);
+  --kf-bt-root-size: min(4.5cqw, 3cqh);
+  --kf-bt-root-sub-size: min(2.7cqw, 1.8cqh);
+  --kf-bt-node-size: min(3.8cqw, 2.55cqh);
+  --kf-bt-node-sub-size: min(2.65cqw, 1.75cqh);
+  --kf-bt-tag-size: min(2.3cqw, 1.55cqh);
+  --kf-bt-gap: min(2.1cqw, 1.4cqh);
+}
+
+.kf-branch-tree-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-bt-gap) * 1.35);
+  width: var(--kf-bt-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-bt-card-py) var(--kf-bt-card-px);
+  border-radius: var(--kf-bt-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-branch-tree[data-kf-variant="transparent"] .kf-branch-tree-panel {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.kf-branch-tree-kicker {
+  align-self: flex-start;
+  padding: 0.35cqw 0.95cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-bt-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-branch-tree-body {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 12%) minmax(0, 56%);
+  align-items: center;
+  gap: 0;
+}
+
+.kf-branch-tree-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqw;
+  padding: calc(var(--kf-bt-card-py) * 0.85) calc(var(--kf-bt-card-px) * 0.72);
+  border-radius: calc(var(--kf-bt-radius) * 0.78);
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 0.9cqw 2.2cqw color-mix(in srgb, var(--kf-color-accent) 28%, transparent);
+  opacity: 0;
+}
+
+.kf-branch-tree-root-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bt-root-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.22;
+}
+
+.kf-branch-tree-root-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bt-root-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.3;
+  opacity: 0.86;
+}
+
+.kf-branch-tree-svg-wrap {
+  width: 100%;
+  height: 100%;
+  min-height: 12cqw;
+  display: flex;
+  align-items: stretch;
+}
+
+.kf-branch-tree-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kf-branch-tree-path {
+  fill: none;
+  stroke: var(--kf-color-line);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.kf-branch-tree-path.is-highlight {
+  stroke: var(--kf-color-accent);
+  stroke-width: 3.4;
+}
+
+.kf-branch-tree-branches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-bt-gap);
+}
+
+.kf-branch-tree-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+  padding: calc(var(--kf-bt-card-py) * 0.56) calc(var(--kf-bt-card-px) * 0.65);
+  border-radius: calc(var(--kf-bt-radius) * 0.68);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 56%, var(--kf-color-surface));
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-branch-tree[data-kf-variant="transparent"] .kf-branch-tree-node:not(.is-highlight) {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+}
+
+.kf-branch-tree-node.is-highlight {
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, var(--kf-color-surface));
+  box-shadow:
+    0 0 0 0.15cqw color-mix(in srgb, var(--kf-color-accent) 62%, transparent),
+    0 0.7cqw 1.8cqw var(--kf-color-shadow);
+}
+
+.kf-branch-tree-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.kf-branch-tree-node-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bt-node-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.24;
+  color: var(--kf-color-text);
+}
+
+.kf-branch-tree-node.is-highlight .kf-branch-tree-node-label {
+  color: var(--kf-color-accent);
+}
+
+.kf-branch-tree-node-tag {
+  flex: 0 0 auto;
+  padding: 0.2cqw 0.65cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-line) 65%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-bt-tag-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-branch-tree-node.is-highlight .kf-branch-tree-node-tag {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-branch-tree-node-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-bt-node-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.32;
+  color: var(--kf-color-text-soft);
+}
+
+/* 窄侧栏与 9:16 竖屏：切换为「上根 → 竖向引导线 → 下分支列表」 */
+@container (max-aspect-ratio: 1.38) {
+  .kf-branch-tree[data-kf-ratio="16:9"] .kf-branch-tree-body {
+    grid-template-columns: 1fr;
+    gap: var(--kf-bt-gap);
+  }
+  .kf-branch-tree[data-kf-ratio="16:9"] .kf-branch-tree-svg-wrap {
+    display: none;
+  }
+  .kf-branch-tree[data-kf-ratio="16:9"] .kf-branch-tree-branches {
+    padding-left: 3cqw;
+    border-left: 0.35cqw solid color-mix(in srgb, var(--kf-color-accent) 42%, var(--kf-color-line));
+  }
+}
+
+.kf-branch-tree[data-kf-ratio="9:16"] .kf-branch-tree-body {
+  grid-template-columns: 1fr;
+  gap: var(--kf-bt-gap);
+}
+
+.kf-branch-tree[data-kf-ratio="9:16"] .kf-branch-tree-svg-wrap {
+  display: none;
+}
+
+.kf-branch-tree[data-kf-ratio="9:16"] .kf-branch-tree-branches {
+  padding-left: 4cqw;
+  border-left: 0.45cqw solid color-mix(in srgb, var(--kf-color-accent) 42%, var(--kf-color-line));
+}

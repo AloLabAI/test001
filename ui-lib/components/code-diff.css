@@ -1,0 +1,195 @@
+/*
+  kf-code-diff：代码 / Prompt 改前改后对比窗口（等宽行号 + 删除红线/新增高亮 + 底部结论）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-code-diff-frame {
+  --kf-cd-w: 72cqw;
+  --kf-cd-pad-x: var(--kf-inset-x);
+  --kf-cd-pad-y: var(--kf-inset-y);
+  --kf-cd-radius: 1.5cqw;
+  --kf-cd-head-py: 0.95cqw;
+  --kf-cd-head-px: 1.5cqw;
+  --kf-cd-title-size: 1.1cqw;
+  --kf-cd-line-size: 1.28cqw;
+  --kf-cd-line-py: 0.45cqw;
+  --kf-cd-line-px: 1.3cqw;
+  --kf-cd-summary-size: 1.15cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-cd-pad-y) var(--kf-cd-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-code-diff[data-kf-ratio="16:9"] .kf-code-diff-frame {
+    --kf-cd-w: 95cqw;
+    --kf-cd-pad-x: 3cqw;
+    --kf-cd-pad-y: 3.5cqh;
+    --kf-cd-radius: min(2.2cqw, 2cqh);
+    --kf-cd-head-py: min(1.5cqw, 1.4cqh);
+    --kf-cd-head-px: min(2.2cqw, 2cqh);
+    --kf-cd-title-size: min(1.85cqw, 1.7cqh);
+    --kf-cd-line-size: min(2.1cqw, 1.95cqh);
+    --kf-cd-line-py: min(0.75cqw, 0.7cqh);
+    --kf-cd-line-px: min(1.8cqw, 1.65cqh);
+    --kf-cd-summary-size: min(1.9cqw, 1.75cqh);
+  }
+}
+
+.kf-code-diff[data-kf-ratio="9:16"] .kf-code-diff-frame {
+  --kf-cd-w: 100%;
+  --kf-cd-pad-x: 5.5cqw;
+  --kf-cd-pad-y: 5cqh;
+  --kf-cd-radius: min(3.2cqw, 2.2cqh);
+  --kf-cd-head-py: min(2.4cqw, 1.6cqh);
+  --kf-cd-head-px: min(3.4cqw, 2.3cqh);
+  --kf-cd-title-size: min(2.6cqw, 1.75cqh);
+  --kf-cd-line-size: min(3.1cqw, 2.05cqh);
+  --kf-cd-line-py: min(1.15cqw, 0.8cqh);
+  --kf-cd-line-px: min(2.8cqw, 1.9cqh);
+  --kf-cd-summary-size: min(2.7cqw, 1.8cqh);
+}
+
+.kf-code-diff-window {
+  display: flex;
+  flex-direction: column;
+  width: var(--kf-cd-w);
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--kf-cd-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-code-diff[data-kf-variant="transparent"] .kf-code-diff-window {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+}
+
+.kf-code-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: var(--kf-cd-head-py) var(--kf-cd-head-px);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 70%, var(--kf-color-surface));
+  border-bottom: 0.1cqw solid var(--kf-color-line);
+}
+
+.kf-code-diff-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.8cqw;
+  min-width: 0;
+}
+
+.kf-code-diff-dots {
+  display: inline-flex;
+  gap: 0.42cqw;
+}
+
+.kf-code-diff-dot {
+  width: 0.68cqw;
+  height: 0.68cqw;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-text-soft) 35%, transparent);
+}
+
+.kf-code-diff-title {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-cd-title-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-code-diff-lang {
+  flex: 0 0 auto;
+  padding: 0.18cqw 0.6cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: calc(var(--kf-cd-title-size) * 0.88);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-code-diff-body {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--kf-cd-line-py) * 1.1) 0;
+}
+
+.kf-code-diff-line {
+  display: grid;
+  grid-template-columns: 2.8em 1.4em minmax(0, 1fr);
+  align-items: baseline;
+  padding: var(--kf-cd-line-py) var(--kf-cd-line-px);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-cd-line-size);
+  line-height: 1.48;
+  color: var(--kf-color-text);
+  border-left: 0.28cqw solid transparent;
+  opacity: 0;
+}
+
+.kf-code-diff-line.is-ctx {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-code-diff-line.is-del {
+  background: color-mix(in srgb, var(--kf-color-text-soft) 13%, transparent);
+  border-left-color: var(--kf-color-text-soft);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-code-diff-line.is-del .kf-code-diff-code {
+  text-decoration: line-through;
+}
+
+.kf-code-diff-line.is-add {
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  border-left-color: var(--kf-color-accent);
+  color: var(--kf-color-text);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-code-diff-ln {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.52;
+  user-select: none;
+}
+
+.kf-code-diff-sign {
+  font-weight: var(--kf-weight-black);
+  user-select: none;
+}
+
+.kf-code-diff-line.is-add .kf-code-diff-sign {
+  color: var(--kf-color-accent);
+}
+
+.kf-code-diff-code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.kf-code-diff-summary {
+  padding: calc(var(--kf-cd-head-py) * 1.05) var(--kf-cd-head-px);
+  border-top: 0.1cqw solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-accent) 9%, var(--kf-color-surface));
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-cd-summary-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  opacity: 0;
+}

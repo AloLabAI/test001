@@ -1,0 +1,33 @@
+.kf-micro-sim-stage-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+}
+
+.kf-micro-sim-stage-wm {
+  right: 4%;
+  top: 12%;
+}
+
+.kf-micro-sim-stage-head {
+  position: absolute;
+  left: 5.5%;
+  top: 9.5%;
+  z-index: 4;
+}
+
+.kf-micro-sim-stage-main {
+  position: absolute;
+  left: 5.5%;
+  right: 17%;
+  top: 21%;
+  z-index: 3;
+}
+
+.kf-micro-sim-stage-cal {
+  position: absolute;
+  right: 4.5%;
+  top: 29%;
+  z-index: 4;
+}

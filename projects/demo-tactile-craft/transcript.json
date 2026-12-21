@@ -1,0 +1,13 @@
+{
+  "projectId": "demo-tactile-craft",
+  "sourceSrt": "assets/subtitles.srt",
+  "durationSec": 15,
+  "cues": [
+    { "index": 1, "startSec": 0, "endSec": 2.8, "text": "先用真镂空聚光灯锁定操作焦点，不糊脏原画面" },
+    { "index": 2, "startSec": 2.8, "endSec": 5.5, "text": "再配倾斜纸质便签与弯箭，一键完成高清导出" },
+    { "index": 3, "startSec": 5.5, "endSec": 8.1, "text": "修改前后双窗同步镂空对比，只改你想改的地方" },
+    { "index": 4, "startSec": 8.1, "endSec": 10.5, "text": "每次都在上一版基础上增量叠加，风格稳稳保住" },
+    { "index": 5, "startSec": 10.5, "endSec": 12.7, "text": "切章时回拉暖色桌面中枢，保留上节记忆不迷路" },
+    { "index": 6, "startSec": 12.7, "endSec": 15.0, "text": "最后贴出网页原图与实测耗时，所见即所得" }
+  ]
+}

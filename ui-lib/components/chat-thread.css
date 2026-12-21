@@ -1,0 +1,252 @@
+/*
+  kf-chat-thread：对话气泡 / AI 问答流（2–5 条气泡逐条弹入，支持可选 cues 节拍对齐）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏。
+*/
+
+.kf-chat-thread-frame {
+  --kf-chat-w: 64cqw;
+  --kf-chat-pad-x: var(--kf-inset-x);
+  --kf-chat-pad-y: var(--kf-inset-y);
+  --kf-chat-radius: 1.8cqw;
+  --kf-chat-head-py: 1.15cqw;
+  --kf-chat-head-px: 1.8cqw;
+  --kf-chat-title-size: 1.45cqw;
+  --kf-chat-status-size: 0.96cqw;
+  --kf-chat-body-py: 1.8cqw;
+  --kf-chat-body-px: 1.8cqw;
+  --kf-chat-gap: 1.25cqw;
+  --kf-chat-sender-size: 0.98cqw;
+  --kf-chat-bubble-py: 1.1cqw;
+  --kf-chat-bubble-px: 1.45cqw;
+  --kf-chat-bubble-radius: 1.25cqw;
+  --kf-chat-text-size: 1.48cqw;
+  --kf-chat-tag-size: 0.92cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-chat-pad-y) var(--kf-chat-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-chat-thread[data-kf-ratio="16:9"] .kf-chat-thread-frame {
+    --kf-chat-w: 96cqw;
+    --kf-chat-pad-x: 2.5cqw;
+    --kf-chat-pad-y: 3cqh;
+    --kf-chat-radius: min(2.6cqw, 2.4cqh);
+    --kf-chat-head-py: min(1.9cqw, 1.7cqh);
+    --kf-chat-head-px: min(2.8cqw, 2.5cqh);
+    --kf-chat-title-size: min(2.6cqw, 2.35cqh);
+    --kf-chat-status-size: min(1.75cqw, 1.6cqh);
+    --kf-chat-body-py: min(2.6cqw, 2.3cqh);
+    --kf-chat-body-px: min(2.6cqw, 2.3cqh);
+    --kf-chat-gap: min(1.9cqw, 1.7cqh);
+    --kf-chat-sender-size: min(1.8cqw, 1.65cqh);
+    --kf-chat-bubble-py: min(1.85cqw, 1.65cqh);
+    --kf-chat-bubble-px: min(2.4cqw, 2.15cqh);
+    --kf-chat-bubble-radius: min(2.1cqw, 1.9cqh);
+    --kf-chat-text-size: min(2.75cqw, 2.5cqh);
+    --kf-chat-tag-size: min(1.65cqw, 1.5cqh);
+  }
+}
+
+.kf-chat-thread[data-kf-ratio="9:16"] .kf-chat-thread-frame {
+  --kf-chat-w: 100%;
+  --kf-chat-pad-x: 5.5cqw;
+  --kf-chat-pad-y: 4.5cqh;
+  --kf-chat-radius: min(3.6cqw, 2.4cqh);
+  --kf-chat-head-py: min(2.8cqw, 1.85cqh);
+  --kf-chat-head-px: min(3.8cqw, 2.6cqh);
+  --kf-chat-title-size: min(3.7cqw, 2.45cqh);
+  --kf-chat-status-size: min(2.3cqw, 1.6cqh);
+  --kf-chat-body-py: min(3.6cqw, 2.4cqh);
+  --kf-chat-body-px: min(3.6cqw, 2.4cqh);
+  --kf-chat-gap: min(2.6cqw, 1.75cqh);
+  --kf-chat-sender-size: min(2.4cqw, 1.65cqh);
+  --kf-chat-bubble-py: min(2.6cqw, 1.75cqh);
+  --kf-chat-bubble-px: min(3.4cqw, 2.3cqh);
+  --kf-chat-bubble-radius: min(2.8cqw, 1.9cqh);
+  --kf-chat-text-size: min(3.75cqw, 2.5cqh);
+  --kf-chat-tag-size: min(2.2cqw, 1.5cqh);
+}
+
+.kf-chat-thread-frame.kf-chat-thread-dense {
+  --kf-chat-gap: 0.9cqw;
+  --kf-chat-bubble-py: 0.85cqw;
+  --kf-chat-text-size: 1.32cqw;
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-chat-thread[data-kf-ratio="16:9"] .kf-chat-thread-frame.kf-chat-thread-dense {
+    --kf-chat-gap: min(1.35cqw, 1.2cqh);
+    --kf-chat-bubble-py: min(1.35cqw, 1.2cqh);
+    --kf-chat-text-size: min(2.35cqw, 2.1cqh);
+  }
+}
+
+.kf-chat-thread[data-kf-ratio="9:16"] .kf-chat-thread-frame.kf-chat-thread-dense {
+  --kf-chat-gap: min(2cqw, 1.3cqh);
+  --kf-chat-bubble-py: min(2cqw, 1.35cqh);
+  --kf-chat-text-size: min(3.2cqw, 2.15cqh);
+}
+
+.kf-chat-thread-window {
+  display: flex;
+  flex-direction: column;
+  width: var(--kf-chat-w);
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--kf-chat-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.4cqw var(--kf-color-shadow);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-chat-thread[data-kf-variant="transparent"] .kf-chat-thread-window {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.kf-chat-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding: var(--kf-chat-head-py) var(--kf-chat-head-px);
+  background: color-mix(in srgb, var(--kf-color-text) 4.5%, transparent);
+  border-bottom: 0.1cqw solid var(--kf-color-line);
+}
+
+.kf-chat-thread[data-kf-variant="transparent"] .kf-chat-thread-head {
+  align-self: flex-start;
+  margin-bottom: var(--kf-chat-gap);
+  padding: 0.5cqw 1.2cqw;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+}
+
+.kf-chat-thread-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+  min-width: 0;
+}
+
+.kf-chat-thread-dot {
+  flex: none;
+  width: 0.72cqw;
+  height: 0.72cqw;
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-chat-thread-title {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-chat-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-chat-thread-status {
+  flex: none;
+  padding: 0.28em 0.8em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-chat-status-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+}
+
+.kf-chat-thread-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-chat-gap);
+  padding: var(--kf-chat-body-py) var(--kf-chat-body-px);
+}
+
+.kf-chat-thread[data-kf-variant="transparent"] .kf-chat-thread-body {
+  padding: 0;
+}
+
+.kf-chat-thread-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 86%;
+  gap: 0.35em;
+  opacity: 0;
+}
+
+.kf-chat-thread-msg-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.kf-chat-thread-msg-reply {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.kf-chat-thread-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-chat-sender-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chat-thread-tag {
+  padding: 0.16em 0.6em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 15%, transparent);
+  color: var(--kf-color-accent);
+  font-size: var(--kf-chat-tag-size);
+}
+
+.kf-chat-thread-bubble {
+  padding: var(--kf-chat-bubble-py) var(--kf-chat-bubble-px);
+  border-radius: var(--kf-chat-bubble-radius);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-chat-text-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.kf-chat-thread-msg-user .kf-chat-thread-bubble {
+  border-bottom-right-radius: 0.35em;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 0.8cqw 2cqw color-mix(in srgb, var(--kf-color-accent) 26%, transparent);
+}
+
+.kf-chat-thread-msg-reply .kf-chat-thread-bubble {
+  border-bottom-left-radius: 0.35em;
+  background: color-mix(in srgb, var(--kf-color-text) 5.5%, var(--kf-color-backdrop));
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+  color: var(--kf-color-text);
+}
+
+.kf-chat-thread[data-kf-variant="transparent"] .kf-chat-thread-msg-reply .kf-chat-thread-bubble {
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 0.9cqw 2.2cqw var(--kf-color-shadow);
+}

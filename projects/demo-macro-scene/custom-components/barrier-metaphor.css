@@ -1,0 +1,145 @@
+/* barrier-metaphor.css — 100% tokenized physical metaphor comparison canvas */
+.kf-barrier-metaphor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kf-barrier-metaphor-pill {
+  position: absolute;
+  left: 6%;
+  top: 13%;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--kf-color-text);
+  color: var(--kf-color-surface);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(13px, 1.15cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-barrier-metaphor-pcard {
+  position: absolute;
+  left: 6%;
+  top: 22%;
+  width: 24%;
+  height: 46%;
+  border-radius: 24px;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 48px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8cqh;
+}
+
+.kf-barrier-metaphor-glyph {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: var(--kf-color-text);
+  color: var(--kf-color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--kf-font-mono);
+  font-size: 38px;
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-barrier-metaphor-pname {
+  font-size: clamp(24px, 2.3cqw, 38px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kf-barrier-metaphor-pvendor {
+  font-size: clamp(14px, 1.2cqw, 19px);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-barrier-metaphor-pricewrap {
+  position: absolute;
+  left: 35%;
+  top: 21%;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.kf-barrier-metaphor-price {
+  font-family: var(--kf-font-num);
+  font-size: clamp(54px, 5.4cqw, 92px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kf-barrier-metaphor-unit {
+  font-size: clamp(18px, 1.7cqw, 28px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-barrier-metaphor-batterybox {
+  position: absolute;
+  left: 63%;
+  top: 21%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.kf-barrier-metaphor-subnote {
+  font-size: clamp(13px, 1.1cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-danger);
+}
+
+.kf-barrier-metaphor-ground {
+  position: absolute;
+  left: 34%;
+  right: 6%;
+  top: 72%;
+  border-top: 2px dashed var(--kf-color-line);
+}
+
+.kf-barrier-metaphor-hurdle {
+  position: absolute;
+  left: 44%;
+  top: 59.5%;
+}
+
+.kf-barrier-metaphor-wall {
+  position: absolute;
+  left: 71%;
+  top: 58.5%;
+}
+
+.kf-barrier-metaphor-okpill {
+  position: absolute;
+  left: 67%;
+  top: 63.5%;
+  padding: 9px 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kf-color-success) 14%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--kf-color-success) 45%, transparent);
+  color: var(--kf-color-success);
+  font-size: clamp(15px, 1.3cqw, 22px);
+  font-weight: var(--kf-weight-black);
+  opacity: 0;
+}
+
+.kf-barrier-metaphor-stampwrap {
+  position: absolute;
+  left: 48%;
+  top: 52%;
+  font-size: clamp(18px, 1.65cqw, 26px);
+}

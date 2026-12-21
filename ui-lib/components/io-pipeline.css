@@ -1,0 +1,252 @@
+/*
+  kf-io-pipeline：多输入 → 核心引擎 → 多输出流水线（通用工作流 / AI Agent / 生产管线结构图）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏三段横排、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏三段纵排。
+*/
+
+.kf-io-pipeline-frame {
+  --kf-io-w: 82cqw;
+  --kf-io-pad-x: var(--kf-inset-x);
+  --kf-io-pad-y: var(--kf-inset-y);
+  --kf-io-card-py: 2.2cqw;
+  --kf-io-card-px: 2.4cqw;
+  --kf-io-radius: 1.7cqw;
+  --kf-io-title-size: 1.35cqw;
+  --kf-io-col-label-size: 0.95cqw;
+  --kf-io-chip-size: 1.35cqw;
+  --kf-io-tag-size: 0.88cqw;
+  --kf-io-engine-size: 1.9cqw;
+  --kf-io-engine-sub-size: 1.08cqw;
+  --kf-io-gap: 0.8cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-io-pad-y) var(--kf-io-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-io-pipeline[data-kf-ratio="16:9"] .kf-io-pipeline-frame {
+    --kf-io-w: 96cqw;
+    --kf-io-pad-x: 3cqw;
+    --kf-io-pad-y: 3.2cqh;
+    --kf-io-card-py: min(2.8cqw, 2.6cqh);
+    --kf-io-card-px: min(3cqw, 2.8cqh);
+    --kf-io-radius: min(2.2cqw, 2cqh);
+    --kf-io-title-size: min(2.2cqw, 2cqh);
+    --kf-io-col-label-size: min(1.65cqw, 1.55cqh);
+    --kf-io-chip-size: min(2.35cqw, 2.15cqh);
+    --kf-io-tag-size: min(1.55cqw, 1.45cqh);
+    --kf-io-engine-size: min(3cqw, 2.75cqh);
+    --kf-io-engine-sub-size: min(1.85cqw, 1.7cqh);
+    --kf-io-gap: min(1.3cqw, 1.2cqh);
+  }
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-frame {
+  --kf-io-w: 100%;
+  --kf-io-pad-x: 6cqw;
+  --kf-io-pad-y: 5cqh;
+  --kf-io-card-py: min(4.6cqw, 3cqh);
+  --kf-io-card-px: min(4.6cqw, 3cqh);
+  --kf-io-radius: min(3.4cqw, 2.3cqh);
+  --kf-io-title-size: min(3.1cqw, 2.1cqh);
+  --kf-io-col-label-size: min(2.3cqw, 1.55cqh);
+  --kf-io-chip-size: min(3.4cqw, 2.3cqh);
+  --kf-io-tag-size: min(2.1cqw, 1.45cqh);
+  --kf-io-engine-size: min(4.4cqw, 2.95cqh);
+  --kf-io-engine-sub-size: min(2.65cqw, 1.8cqh);
+  --kf-io-gap: min(2cqw, 1.35cqh);
+}
+
+.kf-io-pipeline-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-io-gap) * 1.45);
+  width: var(--kf-io-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-io-card-py) var(--kf-io-card-px);
+  border-radius: var(--kf-io-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-io-pipeline[data-kf-variant="transparent"] .kf-io-pipeline-panel {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.kf-io-pipeline-title {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-io-title-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-io-pipeline-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.15fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--kf-io-gap);
+}
+
+.kf-io-pipeline-col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-io-gap) * 0.85);
+}
+
+.kf-io-pipeline-col-label {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-io-col-label-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-io-pipeline-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6cqw;
+  padding: calc(var(--kf-io-gap) * 0.95) calc(var(--kf-io-gap) * 1.25);
+  border-radius: calc(var(--kf-io-radius) * 0.56);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 56%, var(--kf-color-surface));
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-io-pipeline[data-kf-variant="transparent"] .kf-io-pipeline-chip {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+}
+
+.kf-io-pipeline-chip.is-output {
+  border-left: 0.28cqw solid var(--kf-color-accent);
+}
+
+.kf-io-pipeline-chip-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-io-chip-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.24;
+  color: var(--kf-color-text);
+}
+
+.kf-io-pipeline-chip-tag {
+  flex: 0 0 auto;
+  padding: 0.16cqw 0.52cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-io-tag-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-io-pipeline-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.4cqw;
+  color: var(--kf-color-accent);
+}
+
+.kf-io-pipeline-arrow-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kf-io-pipeline-arrow-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-io-pipeline-engine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.45cqw;
+  padding: calc(var(--kf-io-card-py) * 1.1) calc(var(--kf-io-card-px) * 0.85);
+  border-radius: calc(var(--kf-io-radius) * 0.82);
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 1cqw 2.4cqw color-mix(in srgb, var(--kf-color-accent) 32%, transparent);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-io-pipeline-engine-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    color-mix(in srgb, var(--kf-color-on-accent) 32%, transparent) 50%,
+    transparent 66%
+  );
+  opacity: 0;
+}
+
+.kf-io-pipeline-engine-badge {
+  padding: 0.2cqw 0.65cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-on-accent) 20%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-io-col-label-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+}
+
+.kf-io-pipeline-engine-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-io-engine-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+}
+
+.kf-io-pipeline-engine-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-io-engine-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.32;
+  opacity: 0.88;
+}
+
+/* 窄侧栏与 9:16 竖屏：三段纵排 */
+@container (max-aspect-ratio: 1.38) {
+  .kf-io-pipeline[data-kf-ratio="16:9"] .kf-io-pipeline-grid {
+    grid-template-columns: 1fr;
+  }
+  .kf-io-pipeline[data-kf-ratio="16:9"] .kf-io-pipeline-arrow {
+    width: 100%;
+    height: 3cqh;
+    transform: rotate(90deg);
+  }
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-grid {
+  grid-template-columns: 1fr;
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-arrow {
+  width: 100%;
+  height: 3.2cqh;
+  transform: rotate(90deg);
+}

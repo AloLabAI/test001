@@ -1,0 +1,206 @@
+/*
+  kf-rank-bars：横向排名条形榜（移植并重构自 ai-video-edit-skill/Ranked，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-rank-bars {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-rank-bars-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4cqh, 48px) clamp(16px, 5cqw, 68px);
+}
+
+.kf-rank-bars-panel {
+  width: min(100%, 86cqw);
+  padding: clamp(18px, 3.2cqh, 36px) clamp(18px, 3.2cqw, 40px);
+  border-radius: clamp(12px, 1.5cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2cqh, 24px);
+}
+
+.kf-rank-bars[data-kf-variant="transparent"] .kf-rank-bars-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-rank-bars-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(18px, 2.6cqw, 32px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-rank-bars-title-text {
+  display: inline-block;
+}
+
+.kf-rank-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.5cqh, 15px);
+}
+
+.kf-rank-bars-row {
+  display: grid;
+  grid-template-columns: clamp(28px, 3.2cqw, 44px) minmax(0, 26%) 1fr auto;
+  align-items: center;
+  gap: clamp(10px, 1.5cqw, 20px);
+  padding: clamp(10px, 1.7cqh, 18px) clamp(12px, 1.8cqw, 22px);
+  border-radius: clamp(8px, 1cqw, 14px);
+  background: color-mix(in srgb, var(--kf-color-text) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 65%, transparent);
+}
+
+.kf-rank-bars-row-hot {
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, var(--kf-color-surface));
+  border-color: color-mix(in srgb, var(--kf-color-accent) 55%, var(--kf-color-line));
+}
+
+.kf-rank-bars-rank {
+  font-family: var(--kf-font-num);
+  font-size: clamp(20px, 2.8cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+}
+
+.kf-rank-bars-row-hot .kf-rank-bars-rank {
+  color: var(--kf-color-accent);
+}
+
+.kf-rank-bars-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kf-rank-bars-name-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.7cqw, 10px);
+  min-width: 0;
+}
+
+.kf-rank-bars-logo {
+  flex: 0 0 auto;
+  width: clamp(18px, 2cqw, 26px);
+  height: clamp(18px, 2cqw, 26px);
+  border-radius: 6px;
+  object-fit: contain;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  padding: 2px;
+  display: block;
+}
+
+.kf-rank-bars-name {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.85cqw, 23px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-rank-bars-sub {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.25cqw, 15px);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-rank-bars-track {
+  height: clamp(8px, 1.2cqh, 14px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+
+.kf-rank-bars-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 52%, transparent);
+  transform-origin: left center;
+}
+
+.kf-rank-bars-row-hot .kf-rank-bars-fill {
+  background: var(--kf-color-accent);
+}
+
+.kf-rank-bars-val {
+  font-family: var(--kf-font-num);
+  font-size: clamp(18px, 2.4cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--kf-color-text);
+  min-width: clamp(54px, 7.5cqw, 96px);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kf-rank-bars-row-hot .kf-rank-bars-val {
+  color: var(--kf-color-accent);
+}
+
+/* 9:16 竖屏重排 */
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-panel {
+  width: 100%;
+  padding: clamp(16px, 2.8cqh, 28px) clamp(14px, 4cqw, 24px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-title {
+  font-size: clamp(18px, 5.2cqw, 30px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-row {
+  grid-template-columns: clamp(24px, 7cqw, 34px) 1fr auto;
+  grid-template-rows: auto auto;
+  row-gap: clamp(6px, 1cqh, 10px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-rank {
+  font-size: clamp(18px, 5.5cqw, 28px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-name {
+  font-size: clamp(14px, 4cqw, 21px);
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-val {
+  font-size: clamp(17px, 5cqw, 26px);
+  min-width: auto;
+}
+
+.kf-rank-bars[data-kf-ratio="9:16"] .kf-rank-bars-track {
+  grid-column: 1 / -1;
+}

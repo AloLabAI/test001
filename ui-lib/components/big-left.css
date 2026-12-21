@@ -1,0 +1,179 @@
+/*
+  kf-big-left：巨数归因卡（移植并重构自 ai-video-edit-skill/BigLeft，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-big-left {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-big-left-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5cqw, 68px);
+}
+
+.kf-big-left-panel {
+  width: min(100%, 88cqw);
+  padding: clamp(22px, 4cqh, 46px) clamp(22px, 3.8cqw, 48px);
+  border-radius: clamp(12px, 1.6cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: grid;
+  grid-template-columns: minmax(0, 42%) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 3.2cqw, 40px);
+}
+
+.kf-big-left[data-kf-variant="transparent"] .kf-big-left-panel {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-big-left-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(6px, 1.2cqh, 14px);
+}
+
+.kf-big-left-num-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: clamp(2px, 0.4cqw, 6px);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.96;
+}
+
+.kf-big-left-pre,
+.kf-big-left-suf {
+  font-family: var(--kf-font-num);
+  font-size: clamp(24px, 4cqw, 52px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-big-left-val {
+  font-family: var(--kf-font-num);
+  font-size: clamp(54px, 10.5cqw, 140px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.03em;
+  color: var(--kf-color-accent);
+}
+
+.kf-big-left-hero-label {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(15px, 2.1cqw, 26px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.3;
+}
+
+.kf-big-left-divider {
+  width: 2px;
+  height: 76%;
+  min-height: 120px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--kf-color-accent),
+    transparent
+  );
+  transform-origin: center center;
+}
+
+.kf-big-left-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2cqh, 24px);
+}
+
+.kf-big-left-item {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(10px, 1.4cqw, 16px);
+}
+
+.kf-big-left-bullet {
+  width: clamp(8px, 0.9cqw, 11px);
+  height: clamp(8px, 0.9cqw, 11px);
+  margin-top: clamp(6px, 0.9cqh, 11px);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  flex-shrink: 0;
+}
+
+.kf-big-left-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kf-big-left-item-title {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(15px, 2.1cqw, 26px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.25;
+}
+
+.kf-big-left-item-sub {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.45cqw, 18px);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  line-height: 1.4;
+}
+
+/* 9:16 竖屏重排 */
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 4.5cqw, 30px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-panel {
+  width: 100%;
+  grid-template-columns: 1fr;
+  padding: clamp(20px, 3.2cqh, 32px) clamp(16px, 4.5cqw, 28px);
+  gap: clamp(14px, 2.4cqh, 24px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-val {
+  font-size: clamp(56px, 18cqw, 112px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-pre,
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-suf {
+  font-size: clamp(22px, 7.5cqw, 44px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-hero-label {
+  font-size: clamp(16px, 4.8cqw, 26px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-divider {
+  width: 100%;
+  height: 2px;
+  min-height: 0;
+  background: linear-gradient(90deg, transparent, var(--kf-color-accent), transparent);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-item-title {
+  font-size: clamp(15px, 4.2cqw, 22px);
+}
+
+.kf-big-left[data-kf-ratio="9:16"] .kf-big-left-item-sub {
+  font-size: clamp(12px, 3.4cqw, 17px);
+}

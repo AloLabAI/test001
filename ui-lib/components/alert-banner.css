@@ -1,0 +1,193 @@
+/*
+  kf-alert-banner：轻量语义提醒条（避坑提醒 / 实操技巧 / 关键前提 / 数据来源 / 已验证）。
+  专供全屏人像透明叠层与 secondaryOverlay，支持宽屏 16:9、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16。
+*/
+
+.kf-alert-banner-frame {
+  --kf-alert-w: 60cqw;
+  --kf-alert-pad-x: var(--kf-inset-x);
+  --kf-alert-pad-y: var(--kf-inset-y);
+  --kf-alert-py: 1.45cqw;
+  --kf-alert-px: 1.9cqw;
+  --kf-alert-radius: 1.35cqw;
+  --kf-alert-gap: 1.35cqw;
+  --kf-alert-icon-size: 3.4cqw;
+  --kf-alert-badge-size: 1cqw;
+  --kf-alert-title-size: 1.95cqw;
+  --kf-alert-detail-size: 1.18cqw;
+  --kf-alert-bar-w: 0.38cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-alert-pad-y) var(--kf-alert-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-alert-banner[data-kf-ratio="16:9"] .kf-alert-banner-frame {
+    --kf-alert-w: 96cqw;
+    --kf-alert-pad-x: 2.5cqw;
+    --kf-alert-pad-y: 3cqh;
+    --kf-alert-py: min(2.8cqw, 2.6cqh);
+    --kf-alert-px: min(3.2cqw, 3cqh);
+    --kf-alert-radius: min(2.4cqw, 2.2cqh);
+    --kf-alert-gap: min(2.4cqw, 2.2cqh);
+    --kf-alert-icon-size: min(6.6cqw, 6cqh);
+    --kf-alert-badge-size: min(2cqw, 1.85cqh);
+    --kf-alert-title-size: min(3.9cqw, 3.6cqh);
+    --kf-alert-detail-size: min(2.3cqw, 2.1cqh);
+    --kf-alert-bar-w: min(0.75cqw, 0.7cqh);
+  }
+}
+
+.kf-alert-banner[data-kf-ratio="9:16"] .kf-alert-banner-frame {
+  --kf-alert-w: 100%;
+  --kf-alert-pad-x: 6cqw;
+  --kf-alert-pad-y: 5cqh;
+  --kf-alert-py: min(3.8cqw, 2.5cqh);
+  --kf-alert-px: min(4.2cqw, 2.9cqh);
+  --kf-alert-radius: min(3.2cqw, 2.2cqh);
+  --kf-alert-gap: min(3cqw, 2.1cqh);
+  --kf-alert-icon-size: min(9cqw, 5.8cqh);
+  --kf-alert-badge-size: min(2.6cqw, 1.75cqh);
+  --kf-alert-title-size: min(4.9cqw, 3.3cqh);
+  --kf-alert-detail-size: min(2.9cqw, 2cqh);
+  --kf-alert-bar-w: min(0.95cqw, 0.65cqh);
+}
+
+.kf-alert-banner-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--kf-alert-gap);
+  width: var(--kf-alert-w);
+  max-width: 100%;
+  padding: var(--kf-alert-py) var(--kf-alert-px);
+  padding-left: calc(var(--kf-alert-px) + var(--kf-alert-bar-w) + 0.5cqw);
+  border-radius: var(--kf-alert-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.12cqw color-mix(in srgb, var(--kf-color-accent) 40%, var(--kf-color-line)),
+    0 1.2cqw 3cqw var(--kf-color-shadow);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-alert-banner[data-kf-variant="pill"] .kf-alert-banner-box {
+  width: auto;
+  border-radius: 999px;
+  padding-left: var(--kf-alert-px);
+}
+
+.kf-alert-banner[data-kf-variant="card"] .kf-alert-banner-box {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: calc(var(--kf-alert-py) * 1.4) calc(var(--kf-alert-px) * 1.3);
+  padding-left: calc(var(--kf-alert-px) * 1.3 + var(--kf-alert-bar-w));
+}
+
+.kf-alert-banner-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--kf-alert-bar-w);
+  background: var(--kf-color-accent);
+  transform-origin: center top;
+  transform: scaleY(0);
+}
+
+.kf-alert-banner[data-kf-variant="pill"] .kf-alert-banner-bar {
+  display: none;
+}
+
+.kf-alert-banner-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -38%;
+  width: 38%;
+  background: linear-gradient(
+    112deg,
+    transparent 15%,
+    color-mix(in srgb, var(--kf-color-accent) 22%, transparent) 50%,
+    transparent 85%
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-alert-banner-icon {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-alert-icon-size);
+  height: var(--kf-alert-icon-size);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 0.6cqw 1.8cqw color-mix(in srgb, var(--kf-color-accent) 32%, transparent);
+  opacity: 0;
+}
+
+.kf-alert-banner-svg {
+  width: 56%;
+  height: 56%;
+  display: block;
+}
+
+.kf-alert-banner-copy {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.kf-alert-banner-badge {
+  align-self: flex-start;
+  padding: 0.24em 0.72em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-alert-badge-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  opacity: 0;
+}
+
+.kf-alert-banner-title-clip {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-alert-banner-title {
+  display: block;
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-alert-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.24;
+  color: var(--kf-color-text);
+  overflow-wrap: anywhere;
+}
+
+.kf-alert-banner-detail {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-alert-detail-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.38;
+  color: var(--kf-color-text-soft);
+  overflow-wrap: anywhere;
+  opacity: 0;
+}

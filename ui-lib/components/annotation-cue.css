@@ -1,0 +1,139 @@
+/*
+  kf-annotation-cue：手绘动态视线引导（圈选 circle / 指向箭头 arrow / 双下划线 underline + 浮动短注）。
+  纯矢量透明叠层，全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏与 9:16 竖屏适配。
+*/
+
+.kf-annotation-cue-frame {
+  --kf-ac-w: 44cqw;
+  --kf-ac-pad-x: var(--kf-inset-x);
+  --kf-ac-pad-y: var(--kf-inset-y);
+  --kf-ac-label-size: 2.35cqw;
+  --kf-ac-sub-size: 1.25cqw;
+  --kf-ac-gap: 0.9cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-ac-pad-y) var(--kf-ac-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-annotation-cue[data-kf-ratio="16:9"] .kf-annotation-cue-frame {
+    --kf-ac-w: 88cqw;
+    --kf-ac-pad-x: 4cqw;
+    --kf-ac-pad-y: 4cqh;
+    --kf-ac-label-size: min(4.6cqw, 4.2cqh);
+    --kf-ac-sub-size: min(2.3cqw, 2.1cqh);
+    --kf-ac-gap: min(1.8cqw, 1.6cqh);
+  }
+}
+
+.kf-annotation-cue[data-kf-ratio="9:16"] .kf-annotation-cue-frame {
+  --kf-ac-w: 86%;
+  --kf-ac-pad-x: 6cqw;
+  --kf-ac-pad-y: 5cqh;
+  --kf-ac-label-size: min(6.2cqw, 4.1cqh);
+  --kf-ac-sub-size: min(3.2cqw, 2.15cqh);
+  --kf-ac-gap: min(2.6cqw, 1.7cqh);
+}
+
+.kf-annotation-cue-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kf-ac-gap);
+  width: var(--kf-ac-w);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.kf-annotation-cue-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--kf-ac-gap) * 0.45);
+  width: 100%;
+  padding: 2.2cqw 3cqw;
+}
+
+.kf-annotation-cue-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kf-annotation-cue[data-kf-variant="circle"] .kf-annotation-cue-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.kf-annotation-cue[data-kf-variant="arrow"] .kf-annotation-cue-svg {
+  width: 66%;
+  max-height: 12cqh;
+}
+
+.kf-annotation-cue[data-kf-variant="underline"] .kf-annotation-cue-svg {
+  width: 84%;
+  max-height: 4.5cqh;
+}
+
+.kf-annotation-cue-path {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-annotation-cue-path.is-secondary {
+  stroke-width: 3.6;
+  opacity: 0.72;
+}
+
+.kf-annotation-cue-label {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 0.28em 0.72em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  box-shadow:
+    0 0 0 0.1cqw color-mix(in srgb, var(--kf-color-accent) 35%, var(--kf-color-line)),
+    0 0.8cqw 2cqw var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ac-label-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-annotation-cue[data-kf-variant="underline"] .kf-annotation-cue-label {
+  background: transparent;
+  box-shadow: none;
+  padding: 0.1em 0.3em;
+}
+
+.kf-annotation-cue-sub {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ac-sub-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-accent);
+  text-align: center;
+  opacity: 0;
+}

@@ -1,0 +1,18 @@
+{
+  "projectId": "demo-macro-scene",
+  "title": "Personal Agent 深度盘点（11s 多态连续演进样片）",
+  "aspectRatio": "16:9",
+  "fps": 30,
+  "themeId": "tech-light",
+  "motionEngine": "mit",
+  "aRollPath": "assets/a-roll.mp4",
+  "srtPath": "assets/subtitles.srt",
+  "durationSec": 18,
+  "sourceWidth": 1920,
+  "sourceHeight": 1080,
+  "speakerFocus": {
+    "x": 0.5,
+    "y": 0.35
+  },
+  "filmTexture": true
+}

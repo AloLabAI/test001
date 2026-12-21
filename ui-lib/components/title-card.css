@@ -1,0 +1,153 @@
+/*
+  kf-title-card：开场钩子 / 章节大标题卡（单轮）。
+  全部色彩/字体来自 skin/tokens.css；16:9 与 9:16 各自独立重排。
+*/
+
+.kf-title-card {
+  --kf-title-card-pad-y: 5cqw;
+  --kf-title-card-pad-x: 5.5cqw;
+  --kf-title-card-radius: 2.2cqw;
+  --kf-title-card-kicker-size: 1.25cqw;
+  --kf-title-card-title-size: 5.2cqw;
+  --kf-title-card-sub-size: 1.85cqw;
+  --kf-title-card-index-size: 16cqw;
+  --kf-title-card-bar-w: 7cqw;
+  --kf-title-card-bar-h: 0.48cqw;
+  --kf-title-card-gap: 1.6cqw;
+}
+
+.kf-title-card[data-kf-ratio="9:16"] {
+  --kf-title-card-pad-y: 8.5cqw;
+  --kf-title-card-pad-x: 7cqw;
+  --kf-title-card-radius: 4cqw;
+  --kf-title-card-kicker-size: 3cqw;
+  --kf-title-card-title-size: 9.2cqw;
+  --kf-title-card-sub-size: 3.8cqw;
+  --kf-title-card-index-size: 28cqw;
+  --kf-title-card-bar-w: 16cqw;
+  --kf-title-card-bar-h: 1cqw;
+  --kf-title-card-gap: 3.6cqw;
+}
+
+.kf-title-card-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-title-card-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--kf-title-card-gap);
+  width: 100%;
+  max-width: 84cqw;
+  padding: var(--kf-title-card-pad-y) var(--kf-title-card-pad-x);
+  overflow: hidden;
+  border-radius: var(--kf-title-card-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 2.2cqw 5.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-title-card[data-kf-ratio="9:16"] .kf-title-card-panel {
+  max-width: 100%;
+}
+
+.kf-title-card[data-kf-variant="hook"] .kf-title-card-panel {
+  box-shadow:
+    0 0 0 0.16cqw var(--kf-color-accent),
+    0 2.4cqw 5.8cqw color-mix(in srgb, var(--kf-color-accent) 18%, var(--kf-color-shadow));
+}
+
+.kf-title-card-bg-index {
+  position: absolute;
+  right: 3.6cqw;
+  bottom: -2.4cqw;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-title-card-index-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-title-card-bg-index[hidden] {
+  display: none;
+}
+
+.kf-title-card-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+}
+
+.kf-title-card-bar {
+  display: inline-block;
+  flex: none;
+  width: var(--kf-title-card-bar-w);
+  height: var(--kf-title-card-bar-h);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-title-card-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-title-card-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-title-card-kicker[hidden] {
+  display: none;
+}
+
+.kf-title-card-title-mask {
+  overflow: hidden;
+  padding-bottom: 0.12em;
+}
+
+.kf-title-card-title {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-title-card-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-text);
+  text-wrap: balance;
+}
+
+.kf-title-card[data-kf-variant="chapter"] .kf-title-card-title {
+  font-family: var(--kf-font-serif);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-title-card-sub {
+  margin: 0;
+  max-width: 90%;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-title-card-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.5;
+  color: var(--kf-color-text-soft);
+  text-wrap: balance;
+  opacity: 0;
+}
+
+.kf-title-card-sub[hidden] {
+  display: none;
+}

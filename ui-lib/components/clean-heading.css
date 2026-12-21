@@ -1,0 +1,158 @@
+/*
+  kf-clean-heading：无背景大/小标题排印组件（单轮，完全去底盒去边框）。
+  全部色彩/字体来自 skin/tokens.css；16:9 与 9:16 各自独立重排。
+*/
+
+.kf-clean-heading {
+  --kf-clean-heading-kicker-size: 1.35cqw;
+  --kf-clean-heading-hero-size: 6.1cqw;
+  --kf-clean-heading-header-size: 3.55cqw;
+  --kf-clean-heading-sub-size: 1.95cqw;
+  --kf-clean-heading-header-sub-size: 1.55cqw;
+  --kf-clean-heading-gap: 1.25cqw;
+  --kf-clean-heading-header-gap: 0.7cqw;
+  --kf-clean-heading-pad-x: var(--kf-inset-x);
+  --kf-clean-heading-pad-y: var(--kf-inset-y);
+  --kf-clean-heading-top-pad: 9.5cqh;
+}
+
+.kf-clean-heading[data-kf-ratio="9:16"] {
+  --kf-clean-heading-kicker-size: 3.1cqw;
+  --kf-clean-heading-hero-size: 10.6cqw;
+  --kf-clean-heading-header-size: 6.4cqw;
+  --kf-clean-heading-sub-size: 3.9cqw;
+  --kf-clean-heading-header-sub-size: 3.2cqw;
+  --kf-clean-heading-gap: 2.6cqw;
+  --kf-clean-heading-header-gap: 1.4cqw;
+  --kf-clean-heading-top-pad: 9cqh;
+}
+
+.kf-clean-heading-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-clean-heading-pad-y) var(--kf-clean-heading-pad-x);
+  background: transparent;
+}
+
+.kf-clean-heading-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: var(--kf-clean-heading-gap);
+  width: 100%;
+  max-width: 88cqw;
+  background: transparent;
+}
+
+.kf-clean-heading[data-kf-variant="header"] .kf-clean-heading-stack {
+  gap: var(--kf-clean-heading-header-gap);
+  max-width: 92cqw;
+}
+
+.kf-clean-heading[data-kf-variant="centered"] .kf-clean-heading-stack {
+  align-items: center;
+  text-align: center;
+  max-width: 84cqw;
+}
+
+.kf-clean-heading-stack.kf-clean-heading-align-left {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.kf-clean-heading-stack.kf-clean-heading-align-center {
+  align-items: center;
+  text-align: center;
+}
+
+.kf-clean-heading-stack.kf-clean-heading-align-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.kf-clean-heading-kicker {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-clean-heading-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  line-height: 1.2;
+  opacity: 0;
+}
+
+.kf-clean-heading-kicker[hidden] {
+  display: none;
+}
+
+.kf-clean-heading-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.02em;
+}
+
+.kf-clean-heading-line-mask {
+  overflow: hidden;
+  padding: 0.08em 0 0.24em;
+  margin: -0.06em 0 -0.22em;
+}
+
+.kf-clean-heading-title,
+.kf-clean-heading-accent-line {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-clean-heading-hero-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-clean-heading[data-kf-variant="header"] .kf-clean-heading-title,
+.kf-clean-heading[data-kf-variant="header"] .kf-clean-heading-accent-line {
+  font-size: var(--kf-clean-heading-header-size);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+}
+
+.kf-clean-heading-accent-line {
+  color: var(--kf-color-accent);
+}
+
+.kf-clean-heading-em {
+  color: var(--kf-color-accent);
+}
+
+.kf-clean-heading-line-mask[hidden] {
+  display: none;
+}
+
+.kf-clean-heading-sub {
+  margin: 0.25em 0 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-clean-heading-sub-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.45;
+  color: var(--kf-color-text-soft);
+  max-width: 56cqw;
+  opacity: 0;
+}
+
+.kf-clean-heading[data-kf-ratio="9:16"] .kf-clean-heading-sub {
+  max-width: 82cqw;
+}
+
+.kf-clean-heading[data-kf-variant="header"] .kf-clean-heading-sub {
+  margin-top: 0.12em;
+  font-size: var(--kf-clean-heading-header-sub-size);
+  max-width: 72cqw;
+}
+
+.kf-clean-heading-sub[hidden] {
+  display: none;
+}

@@ -1,0 +1,182 @@
+/*
+  kf-tier-compare：档位对比卡（移植并重构自 ai-video-edit-skill/TierCompare，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-tier-compare {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-tier-compare-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4cqh, 48px) clamp(16px, 4.5cqw, 64px);
+}
+
+.kf-tier-compare-wrap {
+  width: min(100%, 90cqw);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.6cqh, 28px);
+}
+
+.kf-tier-compare-title {
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(18px, 2.6cqw, 32px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text);
+}
+
+.kf-tier-compare-title-text {
+  display: inline-block;
+}
+
+.kf-tier-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--kf-tc-cols, 3), minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(10px, 1.8cqw, 22px);
+}
+
+.kf-tier-compare-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 2.8cqh, 30px) clamp(14px, 2.2cqw, 26px);
+  border-radius: clamp(12px, 1.5cqw, 18px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(10px, 1.8cqh, 22px) clamp(22px, 4cqh, 48px) var(--kf-color-shadow);
+}
+
+.kf-tier-compare[data-kf-variant="transparent"] .kf-tier-compare-card:not(.kf-tier-compare-card-hot) {
+  background: color-mix(in srgb, var(--kf-color-surface) 74%, transparent);
+}
+
+.kf-tier-compare-card-hot {
+  border-color: var(--kf-color-accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--kf-color-accent) 9%, var(--kf-color-surface));
+}
+
+.kf-tier-compare-badge {
+  align-self: flex-start;
+  margin-bottom: clamp(6px, 1cqh, 10px);
+  padding: clamp(2px, 0.35cqh, 4px) clamp(8px, 0.9cqw, 12px);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-sans);
+  font-size: clamp(10px, 1.15cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+}
+
+.kf-tier-compare-name {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(16px, 2.2cqw, 26px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.2;
+}
+
+.kf-tier-compare-card-hot .kf-tier-compare-name {
+  color: var(--kf-color-accent);
+}
+
+.kf-tier-compare-price {
+  margin: clamp(4px, 0.7cqh, 8px) 0 0;
+  font-family: var(--kf-font-num);
+  font-size: clamp(20px, 3cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.1;
+}
+
+.kf-tier-compare-rule {
+  height: 2px;
+  margin: clamp(10px, 1.8cqh, 18px) 0 clamp(8px, 1.4cqh, 14px);
+  background: var(--kf-color-line);
+  transform-origin: left center;
+}
+
+.kf-tier-compare-card-hot .kf-tier-compare-rule {
+  background: var(--kf-color-accent);
+}
+
+.kf-tier-compare-items {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1cqh, 12px);
+}
+
+.kf-tier-compare-item {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 0.9cqw, 11px);
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.55cqw, 19px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  line-height: 1.35;
+}
+
+.kf-tier-compare-card-hot .kf-tier-compare-item {
+  color: var(--kf-color-text);
+}
+
+.kf-tier-compare-dot {
+  width: clamp(6px, 0.7cqw, 8px);
+  height: clamp(6px, 0.7cqw, 8px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 40%, transparent);
+  flex-shrink: 0;
+}
+
+.kf-tier-compare-card-hot .kf-tier-compare-dot {
+  background: var(--kf-color-accent);
+}
+
+/* 9:16 竖屏重排 */
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-frame {
+  padding: clamp(14px, 3.5cqh, 40px) clamp(12px, 4.5cqw, 30px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-wrap {
+  width: 100%;
+  gap: clamp(10px, 1.8cqh, 18px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-title {
+  font-size: clamp(17px, 5cqw, 28px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-grid {
+  grid-template-columns: 1fr;
+  gap: clamp(10px, 1.6cqh, 16px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-card {
+  padding: clamp(12px, 2cqh, 20px) clamp(14px, 4cqw, 22px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-name {
+  font-size: clamp(15px, 4.4cqw, 22px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-price {
+  font-size: clamp(18px, 5.2cqw, 28px);
+}
+
+.kf-tier-compare[data-kf-ratio="9:16"] .kf-tier-compare-item {
+  font-size: clamp(12px, 3.4cqw, 17px);
+}

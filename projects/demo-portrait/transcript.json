@@ -1,0 +1,25 @@
+{
+  "projectId": "demo-portrait",
+  "sourceSrt": "assets/subtitles.srt",
+  "durationSec": 12,
+  "cues": [
+    {
+      "index": 1,
+      "startSec": 0.2,
+      "endSec": 3,
+      "text": "竖屏口播最容易踩的坑，就是字幕被抖音底部文案挡住！"
+    },
+    {
+      "index": 2,
+      "startSec": 3.2,
+      "endSec": 7.2,
+      "text": "上图下人分屏，能让你边讲边把核心增长数字讲透。"
+    },
+    {
+      "index": 3,
+      "startSec": 7.5,
+      "endSec": 11.6,
+      "text": "碰到需要对比方案时，自动切换画中画并避开右侧点赞栏。"
+    }
+  ]
+}

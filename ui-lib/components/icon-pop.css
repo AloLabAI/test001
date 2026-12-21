@@ -1,0 +1,130 @@
+/*
+  kf-icon-pop：极简矢量图标弹性弹出（提到时间、金钱、警告、点赞、灵感等具象意象时瞬间强化记忆）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏适配。
+*/
+
+.kf-icon-pop-frame {
+  --kf-ip-pad-x: var(--kf-inset-x);
+  --kf-ip-pad-y: var(--kf-inset-y);
+  --kf-ip-icon-box: 5.2cqw;
+  --kf-ip-label-size: 2.35cqw;
+  --kf-ip-sub-size: 1.15cqw;
+  --kf-ip-py: 1.35cqw;
+  --kf-ip-px: 2.1cqw;
+  --kf-ip-gap: 1.35cqw;
+  --kf-ip-radius: 1.65cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-ip-pad-y) var(--kf-ip-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-icon-pop[data-kf-ratio="16:9"] .kf-icon-pop-frame {
+    --kf-ip-pad-x: 4cqw;
+    --kf-ip-pad-y: 4cqh;
+    --kf-ip-icon-box: min(9.2cqw, 8.4cqh);
+    --kf-ip-label-size: min(4.3cqw, 3.9cqh);
+    --kf-ip-sub-size: min(2.1cqw, 1.9cqh);
+    --kf-ip-py: min(2.5cqw, 2.3cqh);
+    --kf-ip-px: min(3.6cqw, 3.3cqh);
+    --kf-ip-gap: min(2.3cqw, 2.1cqh);
+    --kf-ip-radius: min(2.6cqw, 2.4cqh);
+  }
+}
+
+.kf-icon-pop[data-kf-ratio="9:16"] .kf-icon-pop-frame {
+  --kf-ip-pad-x: 6cqw;
+  --kf-ip-pad-y: 5cqh;
+  --kf-ip-icon-box: min(13cqw, 8.6cqh);
+  --kf-ip-label-size: min(5.8cqw, 3.9cqh);
+  --kf-ip-sub-size: min(2.9cqw, 1.95cqh);
+  --kf-ip-py: min(3.4cqw, 2.3cqh);
+  --kf-ip-px: min(4.8cqw, 3.2cqh);
+  --kf-ip-gap: min(3.2cqw, 2.1cqh);
+  --kf-ip-radius: min(3.6cqw, 2.4cqh);
+}
+
+.kf-icon-pop-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kf-ip-gap);
+  max-width: 100%;
+  padding: var(--kf-ip-py) var(--kf-ip-px);
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.12cqw color-mix(in srgb, var(--kf-color-accent) 42%, var(--kf-color-line)),
+    0 1.3cqw 3cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-icon-pop[data-kf-variant="card"] .kf-icon-pop-shell {
+  flex-direction: column;
+  text-align: center;
+  border-radius: var(--kf-ip-radius);
+  padding: calc(var(--kf-ip-py) * 1.45) calc(var(--kf-ip-px) * 1.35);
+}
+
+.kf-icon-pop[data-kf-variant="minimal"] .kf-icon-pop-shell {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.kf-icon-pop-icon-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-ip-icon-box);
+  height: var(--kf-ip-icon-box);
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 0.6cqw 1.6cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+}
+
+.kf-icon-pop-ring {
+  position: absolute;
+  inset: -0.45cqw;
+  border-radius: 50%;
+  border: 0.2cqw solid color-mix(in srgb, var(--kf-color-accent) 55%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-icon-pop-svg {
+  width: 54%;
+  height: 54%;
+}
+
+.kf-icon-pop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+  min-width: 0;
+}
+
+.kf-icon-pop-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-ip-label-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-icon-pop-sub {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-ip-sub-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}

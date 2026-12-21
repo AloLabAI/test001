@@ -1,0 +1,162 @@
+/*
+  kf-text-highlight：文本摘录荧光笔划重点卡（引文 / 报告 / 条款段落上逐句涂亮荧光笔并弹出批注）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-text-highlight-frame {
+  --kf-th-w: 68cqw;
+  --kf-th-pad-x: var(--kf-inset-x);
+  --kf-th-pad-y: var(--kf-inset-y);
+  --kf-th-card-py: 2.5cqw;
+  --kf-th-card-px: 2.9cqw;
+  --kf-th-radius: 1.75cqw;
+  --kf-th-source-size: 1.1cqw;
+  --kf-th-body-size: 2.05cqw;
+  --kf-th-note-size: 1.25cqw;
+  --kf-th-gap: 1.45cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-th-pad-y) var(--kf-th-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-text-highlight[data-kf-ratio="16:9"] .kf-text-highlight-frame {
+    --kf-th-w: 94cqw;
+    --kf-th-pad-x: 3.5cqw;
+    --kf-th-pad-y: 3.5cqh;
+    --kf-th-card-py: min(3.4cqw, 3.2cqh);
+    --kf-th-card-px: min(3.6cqw, 3.4cqh);
+    --kf-th-radius: min(2.4cqw, 2.2cqh);
+    --kf-th-source-size: min(1.9cqw, 1.75cqh);
+    --kf-th-body-size: min(3.4cqw, 3.1cqh);
+    --kf-th-note-size: min(2.15cqw, 1.95cqh);
+    --kf-th-gap: min(2.2cqw, 2cqh);
+  }
+}
+
+.kf-text-highlight[data-kf-ratio="9:16"] .kf-text-highlight-frame {
+  --kf-th-w: 100%;
+  --kf-th-pad-x: 6cqw;
+  --kf-th-pad-y: 5cqh;
+  --kf-th-card-py: min(5cqw, 3.4cqh);
+  --kf-th-card-px: min(5cqw, 3.4cqh);
+  --kf-th-radius: min(3.5cqw, 2.4cqh);
+  --kf-th-source-size: min(2.7cqw, 1.85cqh);
+  --kf-th-body-size: min(4.6cqw, 3.1cqh);
+  --kf-th-note-size: min(3cqw, 2cqh);
+  --kf-th-gap: min(3.2cqw, 2.1cqh);
+}
+
+.kf-text-highlight-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-th-gap);
+  width: var(--kf-th-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-th-card-py) var(--kf-th-card-px);
+  border-radius: var(--kf-th-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-text-highlight[data-kf-variant="transparent"] .kf-text-highlight-card {
+  background: color-mix(in srgb, var(--kf-color-surface) 84%, transparent);
+}
+
+.kf-text-highlight-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+  padding-bottom: calc(var(--kf-th-gap) * 0.65);
+  border-bottom: 0.1cqw solid var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-text-highlight-doc-icon {
+  width: calc(var(--kf-th-source-size) * 1.35);
+  height: calc(var(--kf-th-source-size) * 1.35);
+  color: var(--kf-color-accent);
+  flex: 0 0 auto;
+}
+
+.kf-text-highlight-source {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-th-source-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-text-highlight-excerpt {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-th-body-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.62;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-text-highlight-mark {
+  position: relative;
+  display: inline;
+  padding: 0.06em 0.18em;
+  border-radius: 0.24em;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.kf-text-highlight-mark-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.24em;
+  background: color-mix(in srgb, var(--kf-color-accent) 26%, transparent);
+  border-bottom: 0.14em solid var(--kf-color-accent);
+  transform-origin: left center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.kf-text-highlight-mark-text {
+  position: relative;
+  z-index: 1;
+}
+
+.kf-text-highlight-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75cqw;
+  padding: calc(var(--kf-th-gap) * 0.65) calc(var(--kf-th-gap) * 0.9);
+  border-radius: calc(var(--kf-th-radius) * 0.58);
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, var(--kf-color-backdrop));
+  border-left: 0.3cqw solid var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-text-highlight-note-tag {
+  flex: 0 0 auto;
+  font-family: var(--kf-font-mono);
+  font-size: calc(var(--kf-th-note-size) * 0.85);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  padding-top: 0.12em;
+}
+
+.kf-text-highlight-note-text {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-th-note-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.42;
+  color: var(--kf-color-text);
+}

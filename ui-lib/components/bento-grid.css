@@ -1,0 +1,155 @@
+/*
+  kf-bento-grid：Bento 亮点网格（移植并重构自 ai-video-edit-skill/Bento，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-bento-grid {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-bento-grid-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4cqh, 48px) clamp(16px, 4.5cqw, 64px);
+}
+
+.kf-bento-grid-wrap {
+  width: min(100%, 88cqw);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2cqh, 22px);
+}
+
+.kf-bento-grid-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(18px, 2.5cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text);
+}
+
+.kf-bento-grid-title-text {
+  display: inline-block;
+}
+
+.kf-bento-grid-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(clamp(96px, 20cqh, 170px), auto);
+  gap: clamp(10px, 1.5cqw, 18px);
+}
+
+.kf-bento-grid-grid-3 {
+  grid-template-columns: 1.25fr 1fr;
+}
+
+.kf-bento-grid-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(4px, 0.8cqh, 8px);
+  padding: clamp(14px, 2.4cqh, 26px) clamp(16px, 2.2cqw, 28px);
+  border-radius: clamp(12px, 1.5cqw, 18px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(8px, 1.6cqh, 20px) clamp(20px, 3.6cqh, 42px) var(--kf-color-shadow);
+  overflow: hidden;
+}
+
+.kf-bento-grid[data-kf-variant="transparent"] .kf-bento-grid-cell:not(.kf-bento-grid-cell-hero) {
+  background: color-mix(in srgb, var(--kf-color-surface) 74%, transparent);
+}
+
+.kf-bento-grid-cell-hero {
+  grid-row: span 2;
+  border-color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, var(--kf-color-surface));
+}
+
+.kf-bento-grid-cell-wide {
+  grid-column: span 2;
+}
+
+.kf-bento-grid-val {
+  margin: 0;
+  font-family: var(--kf-font-num);
+  font-size: clamp(26px, 4.4cqw, 56px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-bento-grid-cell-hero .kf-bento-grid-val {
+  font-size: clamp(36px, 6.2cqw, 78px);
+  color: var(--kf-color-accent);
+}
+
+.kf-bento-grid-name {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.9cqw, 24px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.25;
+}
+
+.kf-bento-grid-sub {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.35cqw, 16px);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  line-height: 1.35;
+}
+
+/* 9:16 竖屏重排 */
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 4.5cqw, 30px);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-wrap {
+  width: 100%;
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-title {
+  font-size: clamp(17px, 5cqw, 28px);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-grid,
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-grid-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(clamp(88px, 13cqh, 136px), auto);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-cell-hero {
+  grid-row: span 1;
+  grid-column: 1 / -1;
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-cell-wide {
+  grid-column: 1 / -1;
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-val {
+  font-size: clamp(24px, 7.5cqw, 42px);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-cell-hero .kf-bento-grid-val {
+  font-size: clamp(34px, 11cqw, 64px);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-name {
+  font-size: clamp(13px, 3.8cqw, 20px);
+}
+
+.kf-bento-grid[data-kf-ratio="9:16"] .kf-bento-grid-sub {
+  font-size: clamp(11px, 3cqw, 15px);
+}

@@ -1,0 +1,144 @@
+.kf-word-slot-cycle {
+  --kf-wsc-pad-x: 4.5cqw;
+  --kf-wsc-pad-y: 5cqh;
+  --kf-wsc-gap: 1.6cqh;
+  --kf-wsc-font: clamp(22px, 3.6cqw, 52px);
+  --kf-wsc-pill-h: clamp(46px, 7.6cqh, 74px);
+  --kf-wsc-sub: clamp(14px, 1.55cqw, 22px);
+  --kf-wsc-kicker: clamp(11px, 1.15cqw, 16px);
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kf-word-slot-cycle[data-kf-ratio="9:16"] {
+  --kf-wsc-pad-x: 6cqw;
+  --kf-wsc-pad-y: 4cqh;
+  --kf-wsc-font: clamp(22px, 5.4cqw, 44px);
+  --kf-wsc-pill-h: clamp(46px, 5.8cqh, 66px);
+  --kf-wsc-sub: clamp(14px, 2.8cqw, 22px);
+  --kf-wsc-kicker: clamp(11px, 2.2cqw, 16px);
+}
+
+.kf-word-slot-cycle-frame {
+  width: 100%;
+  height: 100%;
+  padding: var(--kf-wsc-pad-y) var(--kf-wsc-pad-x);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-word-slot-cycle-card {
+  width: 100%;
+  max-width: 92%;
+  padding: 4.2cqh 4.2cqw;
+  border-radius: 20px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 16px 40px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kf-wsc-gap);
+  text-align: center;
+  opacity: 0;
+}
+
+.kf-word-slot-cycle[data-kf-variant="transparent"] .kf-word-slot-cycle-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 2cqh 1cqw;
+}
+
+.kf-word-slot-cycle-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-wsc-kicker);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-word-slot-cycle-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9cqw 1.1cqw;
+  font-size: var(--kf-wsc-font);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.25;
+  color: var(--kf-color-text);
+}
+
+.kf-word-slot-cycle-stem {
+  white-space: nowrap;
+}
+
+.kf-word-slot-cycle-window {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--kf-wsc-pill-h);
+  min-width: 12cqw;
+  padding: 0 2.2cqw;
+  border-radius: 14px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.kf-word-slot-cycle-ghost {
+  visibility: hidden;
+  white-space: nowrap;
+  font-size: var(--kf-wsc-font);
+  font-weight: var(--kf-weight-black);
+}
+
+.kf-word-slot-cycle-word {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 0 1.4cqw;
+  font-size: var(--kf-wsc-font);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-on-accent);
+  opacity: 0;
+}
+
+.kf-word-slot-cycle-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0.5cqh;
+}
+
+.kf-word-slot-cycle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--kf-color-line);
+}
+
+.kf-word-slot-cycle-dot.is-active {
+  width: 24px;
+  background: var(--kf-color-accent);
+}
+
+.kf-word-slot-cycle-sub {
+  margin: 0;
+  font-size: var(--kf-wsc-sub);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  line-height: 1.45;
+  opacity: 0;
+}

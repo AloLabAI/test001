@@ -1,0 +1,266 @@
+/*
+  kf-myth-vs-fact：误区纠偏 / 划掉反转卡（「你以为是 X → 划掉否定 → 其实是 Y」）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-myth-vs-fact-frame {
+  --kf-mvf-w: 66cqw;
+  --kf-mvf-pad-x: var(--kf-inset-x);
+  --kf-mvf-pad-y: var(--kf-inset-y);
+  --kf-mvf-gap: 1.4cqw;
+  --kf-mvf-kicker-size: 1.05cqw;
+  --kf-mvf-card-py: 2cqw;
+  --kf-mvf-card-px: 2.5cqw;
+  --kf-mvf-radius: 1.65cqw;
+  --kf-mvf-badge-size: 1.05cqw;
+  --kf-mvf-myth-size: 2.35cqw;
+  --kf-mvf-fact-size: 2.75cqw;
+  --kf-mvf-note-size: 1.25cqw;
+  --kf-mvf-stamp-size: 2.8cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-mvf-pad-y) var(--kf-mvf-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-myth-vs-fact[data-kf-ratio="16:9"] .kf-myth-vs-fact-frame {
+    --kf-mvf-w: 94cqw;
+    --kf-mvf-pad-x: 3.5cqw;
+    --kf-mvf-pad-y: 3.5cqh;
+    --kf-mvf-gap: min(2.4cqw, 2.2cqh);
+    --kf-mvf-kicker-size: min(2cqw, 1.85cqh);
+    --kf-mvf-card-py: min(3.2cqw, 3cqh);
+    --kf-mvf-card-px: min(3.6cqw, 3.4cqh);
+    --kf-mvf-radius: min(2.5cqw, 2.3cqh);
+    --kf-mvf-badge-size: min(1.9cqw, 1.75cqh);
+    --kf-mvf-myth-size: min(4.1cqw, 3.8cqh);
+    --kf-mvf-fact-size: min(4.65cqw, 4.3cqh);
+    --kf-mvf-note-size: min(2.25cqw, 2.1cqh);
+    --kf-mvf-stamp-size: min(4.8cqw, 4.4cqh);
+  }
+}
+
+.kf-myth-vs-fact[data-kf-ratio="9:16"] .kf-myth-vs-fact-frame {
+  --kf-mvf-w: 100%;
+  --kf-mvf-pad-x: 6cqw;
+  --kf-mvf-pad-y: 5cqh;
+  --kf-mvf-gap: min(3.4cqw, 2.2cqh);
+  --kf-mvf-kicker-size: min(2.6cqw, 1.8cqh);
+  --kf-mvf-card-py: min(4.8cqw, 3.2cqh);
+  --kf-mvf-card-px: min(4.8cqw, 3.4cqh);
+  --kf-mvf-radius: min(3.6cqw, 2.4cqh);
+  --kf-mvf-badge-size: min(2.6cqw, 1.8cqh);
+  --kf-mvf-myth-size: min(5.4cqw, 3.6cqh);
+  --kf-mvf-fact-size: min(6.2cqw, 4.1cqh);
+  --kf-mvf-note-size: min(3.1cqw, 2.1cqh);
+  --kf-mvf-stamp-size: min(6.8cqw, 4.4cqh);
+}
+
+.kf-myth-vs-fact-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-mvf-gap);
+  width: var(--kf-mvf-w);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.kf-myth-vs-fact-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  align-self: flex-start;
+  padding: 0.42cqw 1.15cqw;
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  box-shadow: 0 0 0 0.1cqw var(--kf-color-line);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-mvf-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-myth-vs-fact[data-kf-variant="transparent"] .kf-myth-vs-fact-kicker {
+  padding-left: 0;
+  padding-right: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-myth-vs-fact-kicker-dot {
+  width: 0.58cqw;
+  height: 0.58cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+/* 上卡：旧认知 / 误区 */
+.kf-myth-vs-fact-myth-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+  padding: var(--kf-mvf-card-py) var(--kf-mvf-card-px);
+  border-radius: var(--kf-mvf-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-myth-vs-fact[data-kf-variant="transparent"] .kf-myth-vs-fact-myth-card {
+  background: color-mix(in srgb, var(--kf-color-surface) 72%, transparent);
+}
+
+.kf-myth-vs-fact-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.kf-myth-vs-fact-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.36em 0.95em;
+  border-radius: 999px;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-mvf-badge-size);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.06em;
+}
+
+.kf-myth-vs-fact-badge-myth {
+  background: color-mix(in srgb, var(--kf-color-text) 9%, transparent);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-myth-vs-fact-badge-fact {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-myth-vs-fact-x-stamp {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-mvf-stamp-size);
+  height: var(--kf-mvf-stamp-size);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 0.16cqw var(--kf-color-accent);
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-myth-vs-fact-stamp-svg {
+  width: 54%;
+  height: 54%;
+  display: block;
+}
+
+.kf-myth-vs-fact-myth-wrap {
+  position: relative;
+  display: inline-block;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.kf-myth-vs-fact-myth-text {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-mvf-myth-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.28;
+  color: var(--kf-color-text);
+  overflow-wrap: anywhere;
+}
+
+.kf-myth-vs-fact-strike-svg {
+  position: absolute;
+  left: -1.5%;
+  top: 0;
+  width: 103%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kf-myth-vs-fact-strike-path {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+}
+
+/* 下卡：反转正解 */
+.kf-myth-vs-fact-fact-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+  padding: var(--kf-mvf-card-py) var(--kf-mvf-card-px);
+  border-radius: var(--kf-mvf-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.18cqw var(--kf-color-accent),
+    0 1.4cqw 3.4cqw color-mix(in srgb, var(--kf-color-accent) 24%, var(--kf-color-shadow));
+  opacity: 0;
+}
+
+.kf-myth-vs-fact-sheen-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kf-myth-vs-fact-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -38%;
+  width: 38%;
+  background: linear-gradient(
+    112deg,
+    transparent 15%,
+    color-mix(in srgb, var(--kf-color-accent) 22%, transparent) 50%,
+    transparent 85%
+  );
+  opacity: 0;
+}
+
+.kf-myth-vs-fact-fact-text {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-mvf-fact-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  overflow-wrap: anywhere;
+}
+
+.kf-myth-vs-fact-note {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-mvf-note-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.42;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}

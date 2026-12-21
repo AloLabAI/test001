@@ -1,0 +1,126 @@
+/*
+  kf-lower-third：人物身份 / 专业术语 / 来源出处轻量角标（单轮）。
+  组件内居中铺排，画幅具体落位由上层 AI 与编译器槽位（slotPlacement）统一决定。
+*/
+
+.kf-lower-third {
+  --kf-lower-third-pad-y: 1.4cqw;
+  --kf-lower-third-pad-x: 2.1cqw;
+  --kf-lower-third-radius: 1.2cqw;
+  --kf-lower-third-bar-w: 0.48cqw;
+  --kf-lower-third-tag-size: 0.92cqw;
+  --kf-lower-third-name-size: 2.15cqw;
+  --kf-lower-third-role-size: 1.2cqw;
+  --kf-lower-third-max-w: 54cqw;
+}
+
+.kf-lower-third[data-kf-ratio="9:16"] {
+  --kf-lower-third-pad-y: 2.8cqw;
+  --kf-lower-third-pad-x: 4cqw;
+  --kf-lower-third-radius: 2.4cqw;
+  --kf-lower-third-bar-w: 1cqw;
+  --kf-lower-third-tag-size: 2.2cqw;
+  --kf-lower-third-name-size: 4.8cqw;
+  --kf-lower-third-role-size: 2.8cqw;
+  --kf-lower-third-max-w: 84cqw;
+}
+
+.kf-lower-third-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-lower-third[data-kf-variant="transparent"] .kf-lower-third-card {
+  padding-left: 0.6cqw;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-lower-third-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 1.1cqw;
+  max-width: var(--kf-lower-third-max-w);
+}
+
+.kf-lower-third[data-kf-ratio="9:16"] .kf-lower-third-wrap {
+  gap: 2.4cqw;
+}
+
+.kf-lower-third-anchor {
+  flex: none;
+  width: var(--kf-lower-third-bar-w);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: center bottom;
+  transform: scaleY(0);
+}
+
+.kf-lower-third-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42cqw;
+  padding: var(--kf-lower-third-pad-y) var(--kf-lower-third-pad-x);
+  border-radius: var(--kf-lower-third-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.1cqw 2.6cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-lower-third[data-kf-ratio="9:16"] .kf-lower-third-card {
+  gap: 1cqw;
+}
+
+.kf-lower-third-top {
+  display: flex;
+  align-items: center;
+  gap: 0.9cqw;
+}
+
+.kf-lower-third-tag {
+  flex: none;
+  padding: 0.2cqw 0.72cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-lower-third-tag-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  color: var(--kf-color-on-accent);
+}
+
+.kf-lower-third[data-kf-ratio="9:16"] .kf-lower-third-tag {
+  padding: 0.5cqw 1.6cqw;
+}
+
+.kf-lower-third-tag[hidden] {
+  display: none;
+}
+
+.kf-lower-third-name {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-lower-third-name-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-lower-third-role {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-lower-third-role-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-lower-third-role[hidden] {
+  display: none;
+}

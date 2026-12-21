@@ -1,0 +1,203 @@
+/*
+  kf-three-step-flow：三步流程（移植并重构自 hyperframes-motion-library，MIT License）。
+  支持 16:9 横向三栏与 9:16 纵向重排、浅色/深色主题、card / transparent 双变体。
+*/
+
+.kf-three-step-flow {
+  --kf-three-step-flow-pad-y: 3.8cqw;
+  --kf-three-step-flow-pad-x: 4.4cqw;
+  --kf-three-step-flow-radius: 1.4cqw;
+  --kf-three-step-flow-bar-w: 8.4cqw;
+  --kf-three-step-flow-bar-h: 0.42cqw;
+  --kf-three-step-flow-title-mt: 2.2cqw;
+  --kf-three-step-flow-title-size: 3.8cqw;
+  --kf-three-step-flow-gap: 3.2cqw;
+  --kf-three-step-flow-step-pt: 2.4cqw;
+  --kf-three-step-flow-rail-h: 0.18cqw;
+  --kf-three-step-flow-idx-size: 1.75cqw;
+  --kf-three-step-flow-stitle-mt: 1.35cqw;
+  --kf-three-step-flow-stitle-mb: 0.85cqw;
+  --kf-three-step-flow-stitle-size: 2.75cqw;
+  --kf-three-step-flow-desc-size: 1.6cqw;
+}
+
+.kf-three-step-flow[data-kf-ratio="9:16"] {
+  --kf-three-step-flow-pad-y: 6.4cqw;
+  --kf-three-step-flow-pad-x: 5.8cqw;
+  --kf-three-step-flow-radius: 3cqw;
+  --kf-three-step-flow-bar-w: 16cqw;
+  --kf-three-step-flow-bar-h: 0.8cqw;
+  --kf-three-step-flow-title-mt: 4cqw;
+  --kf-three-step-flow-title-size: 7cqw;
+  --kf-three-step-flow-gap: 5.4cqw;
+  --kf-three-step-flow-step-pt: 0;
+  --kf-three-step-flow-rail-h: 0.36cqw;
+  --kf-three-step-flow-idx-size: 3.4cqw;
+  --kf-three-step-flow-stitle-mt: 1.2cqw;
+  --kf-three-step-flow-stitle-mb: 1.2cqw;
+  --kf-three-step-flow-stitle-size: 5.2cqw;
+  --kf-three-step-flow-desc-size: 3.2cqw;
+}
+
+.kf-three-step-flow-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-three-step-flow-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: var(--kf-three-step-flow-pad-y) var(--kf-three-step-flow-pad-x);
+  border-radius: var(--kf-three-step-flow-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.08cqw var(--kf-color-line),
+    0 1.2cqw 2.8cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-three-step-flow[data-kf-variant="transparent"] .kf-three-step-flow-panel {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-three-step-flow-head {
+  flex: none;
+}
+
+.kf-three-step-flow-bar {
+  display: block;
+  width: var(--kf-three-step-flow-bar-w);
+  height: var(--kf-three-step-flow-bar-h);
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-three-step-flow-title {
+  margin: var(--kf-three-step-flow-title-mt) 0 0;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-three-step-flow-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-three-step-flow-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+}
+
+.kf-three-step-flow-steps {
+  position: relative;
+  display: grid;
+  gap: var(--kf-three-step-flow-gap);
+  margin-top: auto;
+  padding-top: var(--kf-three-step-flow-step-pt);
+}
+
+.kf-three-step-flow-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--kf-three-step-flow-rail-h);
+  background: color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-three-step-flow-rail-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-three-step-flow-step {
+  position: relative;
+  min-width: 0;
+}
+
+.kf-three-step-flow-index {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-three-step-flow-idx-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-accent);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+
+.kf-three-step-flow-step-title {
+  margin: var(--kf-three-step-flow-stitle-mt) 0 var(--kf-three-step-flow-stitle-mb);
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.kf-three-step-flow-step-title-text {
+  display: block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-three-step-flow-stitle-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-three-step-flow-desc {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-three-step-flow-desc-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.48;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-three-step-flow-desc[hidden] {
+  display: none;
+}
+
+/* 9:16 竖屏：左侧纵向主轴 + 垂直步骤栈。 */
+.kf-three-step-flow[data-kf-ratio="9:16"] .kf-three-step-flow-panel {
+  height: auto;
+  min-height: 70%;
+  justify-content: flex-start;
+  gap: 7cqw;
+}
+
+.kf-three-step-flow[data-kf-ratio="9:16"] .kf-three-step-flow-steps {
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-top: 0;
+  padding-top: 0;
+  padding-left: 5.4cqw;
+}
+
+.kf-three-step-flow[data-kf-ratio="9:16"] .kf-three-step-flow-rail {
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: var(--kf-three-step-flow-rail-h);
+  height: auto;
+  transform-origin: top center;
+  transform: scaleY(0);
+}
+
+.kf-three-step-flow[data-kf-ratio="9:16"] .kf-three-step-flow-rail-fill {
+  transform-origin: top center;
+  transform: scaleY(0);
+}

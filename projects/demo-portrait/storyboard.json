@@ -1,0 +1,100 @@
+{
+  "version": "1.0",
+  "projectId": "demo-portrait",
+  "title": "竖屏口播安全区样片（9:16）",
+  "aspectRatio": "9:16",
+  "themeId": "tech-dark",
+  "durationSec": 12,
+  "approvedByUser": true,
+  "directorNotes": [
+    "9:16 竖屏全程严控右侧 15% 互动栏与底部 19% 文案栏安全区。",
+    "第 2 镜上图下人，第 3 镜左上圆角画中画（完美避开抖音右侧点赞栏）。"
+  ],
+  "segments": [
+    {
+      "id": "seg-01",
+      "startSec": 0,
+      "endSec": 3.1,
+      "transcriptExcerpt": "竖屏口播最容易踩的坑，就是字幕被抖音底部文案挡住！",
+      "visualSubject": "竖屏全屏人像 + 顶部金句警醒条",
+      "speakerLayout": "full-punch-in",
+      "layoutRationale": "竖屏前 3 秒用近景人像搭配顶部警示条直击痛点，字幕位于距底 21.5% 安全位。",
+      "cameraMove": "punch-in",
+      "transitionIn": "hard-cut",
+      "bRoll": {
+        "mode": "library",
+        "componentId": "keyword-callout",
+        "variant": "stamp",
+        "durSec": 1.8,
+        "props": {
+          "tag": "9:16 避坑",
+          "keyword": "严守底部 19% 安全区",
+          "note": "字幕自动避开平台文案栏"
+        },
+        "motionRationale": "stamp 印章卡在竖屏顶部极具聚焦力且绝不挡脸。"
+      },
+      "subtitleEmphasisWords": ["挡住"],
+      "requiredUserInputs": []
+    },
+    {
+      "id": "seg-02",
+      "startSec": 3.1,
+      "endSec": 7.4,
+      "transcriptExcerpt": "上图下人分屏，能让你边讲边把核心增长数字讲透。",
+      "visualSubject": "上图下人分屏：上区数字滚动 + 下区真人",
+      "speakerLayout": "split-primary",
+      "layoutRationale": "9:16 黄金上图下人构图，将 number-roll 放在上半安全区，下半保持真人讲述。",
+      "cameraMove": "reframe-slide",
+      "transitionIn": "reframe-slide",
+      "bRoll": {
+        "mode": "library",
+        "componentId": "number-roll",
+        "variant": "card",
+        "durSec": 2.6,
+        "props": {
+          "title": "完播率提升",
+          "from": 18,
+          "to": 64,
+          "unit": "%"
+        },
+        "motionRationale": "验证现有 ui-lib 组件在 9:16 上半插槽内的自适应重排。"
+      },
+      "subtitleEmphasisWords": ["上图下人"],
+      "requiredUserInputs": []
+    },
+    {
+      "id": "seg-03",
+      "startSec": 7.4,
+      "endSec": 12.0,
+      "transcriptExcerpt": "碰到需要对比方案时，自动切换画中画并避开右侧点赞栏。",
+      "visualSubject": "左上圆角画中画 + 中心上下对比卡",
+      "speakerLayout": "pip-corner",
+      "layoutRationale": "9:16 画中画自动停靠左上避开右侧点赞栏，字幕自动上抬避让。",
+      "cameraMove": "reframe-slide",
+      "transitionIn": "reframe-slide",
+      "bRoll": {
+        "mode": "library",
+        "componentId": "comparison-split",
+        "variant": "default",
+        "durSec": 3.4,
+        "props": {
+          "badge": "VS",
+          "highlight": "right",
+          "left": {
+            "label": "无安全区规范",
+            "heading": "字被按钮遮挡",
+            "points": ["右侧按钮压字", "底部文案撞字幕"]
+          },
+          "right": {
+            "label": "全局安全区规范",
+            "heading": "双画幅自动避让",
+            "points": ["9:16 独立重排", "字幕智能抬升防叠字"]
+          }
+        },
+        "motionRationale": "验证 comparison-split 在 9:16 自动纵向重排为上下双栏。"
+      },
+      "subtitleEmphasisWords": ["画中画", "右侧点赞栏"],
+      "requiredUserInputs": []
+    }
+  ]
+}

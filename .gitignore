@@ -1,0 +1,34 @@
+# Dependencies & OS
+node_modules/
+.DS_Store
+*.log
+
+# Heavy media inputs & test fixtures (never commit large videos/audio to Git)
+projects/*/*.mp4
+projects/*/*.mov
+projects/*/*.mkv
+projects/*/*.webm
+projects/*/*.wav
+projects/*/*.mp3
+projects/*/*.m4a
+projects/*/assets/*.mp4
+projects/*/assets/*.mov
+projects/*/assets/*.mkv
+projects/*/assets/*.webm
+projects/*/assets/*.wav
+projects/*/assets/*.mp3
+projects/*/assets/*.m4a
+projects/_fixtures/*.mp4
+assets/sfx-lib/
+
+# Regenerable build cache & QA snapshots (safe to delete anytime, rebuild via `npm run compile`)
+projects/*/dist-hf/
+projects/*/snapshots/
+.hyperframes/
+
+# Final rendered deliverables (archive externally after publishing)
+projects/*/output/
+
+# Local episode working directories (keep repo clean; only _fixtures & demo-* are tracked)
+projects/ep*/
+projects/director-showcase/

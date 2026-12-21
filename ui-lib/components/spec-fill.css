@@ -1,0 +1,267 @@
+/*
+  kf-spec-fill：维度拆解卡（移植并重构自 cyxj-hyperframes/spec-fill，MIT License）。
+  容器查询响应式布局，兼容 16:9 / 9:16 与 light / dark 主题。
+*/
+
+.kf-spec-fill {
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+}
+
+.kf-spec-fill-frame {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(14px, 4.5cqh, 54px) clamp(16px, 5.5cqw, 72px);
+}
+
+.kf-spec-fill-card {
+  width: min(100%, 72cqw);
+  padding: clamp(18px, 3.2cqh, 36px) clamp(20px, 3.2cqw, 40px);
+  border-radius: clamp(12px, 1.5cqw, 20px);
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 clamp(12px, 2.2cqh, 28px) clamp(28px, 5cqh, 64px) var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-spec-fill[data-kf-variant="transparent"] .kf-spec-fill-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* 顶部标题区 */
+.kf-spec-fill-head {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.7cqh, 8px);
+  padding-bottom: clamp(10px, 1.8cqh, 18px);
+  border-bottom: 1px solid var(--kf-color-line);
+  margin-bottom: clamp(6px, 1.2cqh, 14px);
+}
+
+.kf-spec-fill-eyebrow {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 1.15cqw, 14px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-spec-fill-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(18px, 2.5cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-spec-fill-title-text {
+  display: inline-block;
+}
+
+/* 拆解行 */
+.kf-spec-fill-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-spec-fill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 2cqw, 24px);
+  padding: clamp(10px, 1.8cqh, 18px) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--kf-color-line) 55%, transparent);
+}
+
+.kf-spec-fill-row:last-child {
+  border-bottom: 0;
+  padding-bottom: clamp(2px, 0.4cqh, 6px);
+}
+
+.kf-spec-fill-key {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.85cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-text);
+  flex-shrink: 0;
+}
+
+.kf-spec-fill-val {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(6px, 0.9cqw, 12px);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* 类型 1：tags 胶囊标签 */
+.kf-spec-fill-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: clamp(4px, 0.7cqh, 8px) clamp(10px, 1.2cqw, 15px);
+  border-radius: clamp(6px, 0.8cqw, 10px);
+  border: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 5%, transparent);
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.45cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+}
+
+.kf-spec-fill-chip-hot {
+  background: var(--kf-color-accent);
+  border-color: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+/* 类型 2：scale 衬线字阶样张 */
+.kf-spec-fill-scale-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: clamp(8px, 1.1cqw, 14px);
+}
+
+.kf-spec-fill-scale-lg {
+  font-family: var(--kf-font-serif);
+  font-size: clamp(24px, 3.4cqw, 42px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-accent);
+}
+
+.kf-spec-fill-scale-md {
+  font-family: var(--kf-font-serif);
+  font-size: clamp(18px, 2.4cqw, 30px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-text);
+}
+
+.kf-spec-fill-scale-sm {
+  font-family: var(--kf-font-serif);
+  font-size: clamp(14px, 1.75cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+}
+
+/* 类型 3：meter 堆叠标尺条 */
+.kf-spec-fill-meter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(10px, 1.4cqw, 16px);
+}
+
+.kf-spec-fill-bars {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(4px, 0.55cqh, 6px);
+}
+
+.kf-spec-fill-bar-track {
+  width: clamp(72px, 11cqw, 132px);
+  height: clamp(5px, 0.65cqh, 7px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+  overflow: hidden;
+  position: relative;
+}
+
+.kf-spec-fill-bar-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--kf-color-text);
+  transform-origin: left center;
+}
+
+.kf-spec-fill-bar-fill-accent {
+  background: var(--kf-color-accent);
+}
+
+.kf-spec-fill-meter-val {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 1.45cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+}
+
+/* 类型 4：rule 虚线框 + 等宽数值标尺 */
+.kf-spec-fill-rule-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(8px, 1.2cqw, 14px);
+}
+
+.kf-spec-fill-rule-box {
+  width: clamp(24px, 2.8cqw, 34px);
+  height: clamp(24px, 2.8cqw, 34px);
+  border-radius: clamp(4px, 0.5cqw, 6px);
+  border: 2px dashed var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, transparent);
+  flex-shrink: 0;
+}
+
+.kf-spec-fill-rule-text {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(13px, 1.55cqw, 19px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  letter-spacing: 0.04em;
+}
+
+/* 9:16 竖屏重排 */
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-frame {
+  padding: clamp(16px, 4cqh, 48px) clamp(12px, 5cqw, 36px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-card {
+  width: 100%;
+  padding: clamp(18px, 3cqh, 30px) clamp(16px, 4.5cqw, 28px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-title {
+  font-size: clamp(18px, 5.2cqw, 30px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(8px, 1.2cqh, 12px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-key {
+  font-size: clamp(14px, 4cqw, 22px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-val {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-chip {
+  font-size: clamp(12px, 3.4cqw, 17px);
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-bars {
+  align-items: flex-start;
+}
+
+.kf-spec-fill[data-kf-ratio="9:16"] .kf-spec-fill-bar-track {
+  width: clamp(110px, 36cqw, 180px);
+}

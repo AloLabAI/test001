@@ -1,0 +1,198 @@
+.kf-tactile-diff-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-tactile-diff-stack-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.kf-tactile-diff-stack-header {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  right: 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 6;
+}
+
+.kf-tactile-diff-stack-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.6cqh 1.2cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent-soft);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(13px, 1.1cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.06em;
+}
+
+.kf-tactile-diff-stack-title {
+  margin: 0;
+  font-size: clamp(26px, 2.35cqw, 42px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kf-tactile-diff-stack-board {
+  position: absolute;
+  width: 41%;
+  height: 46%;
+  top: 22%;
+  z-index: 8;
+}
+
+.kf-tactile-diff-stack-board-before {
+  left: 6%;
+}
+
+.kf-tactile-diff-stack-board-after {
+  left: 53%;
+  z-index: 10;
+}
+
+.kf-tactile-diff-stack-inner {
+  width: 100%;
+  height: 100%;
+  padding: 3.2% 3.5%;
+  display: flex;
+  flex-direction: column;
+  gap: 4%;
+  background: var(--kf-color-surface);
+}
+
+.kf-tactile-diff-stack-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kf-tactile-diff-stack-pill {
+  padding: 0.45cqh 1cqw;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kf-color-text) 8%, var(--kf-color-surface));
+  color: var(--kf-color-text);
+  font-size: clamp(14px, 1.15cqw, 20px);
+  font-weight: var(--kf-weight-black);
+}
+
+.kf-tactile-diff-stack-pill-accent {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-tactile-diff-stack-meta {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 0.95cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-tactile-diff-stack-cards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.6%;
+  align-items: stretch;
+}
+
+.kf-tactile-diff-stack-card {
+  position: relative;
+  border-radius: 12px;
+  border: 1.5px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 55%, var(--kf-color-surface));
+  padding: 10% 9%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8%;
+}
+
+.kf-tactile-diff-stack-card-changed {
+  border-color: var(--kf-color-accent);
+  background: var(--kf-color-surface);
+}
+
+.kf-tactile-diff-stack-num {
+  font-family: var(--kf-font-num);
+  font-size: clamp(20px, 2cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.05;
+}
+
+.kf-tactile-diff-stack-label {
+  font-size: clamp(12px, 0.98cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-tactile-diff-stack-thumb {
+  flex: 1;
+  min-height: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kf-color-text) 9%, var(--kf-color-surface));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(13px, 1.05cqw, 18px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-tactile-diff-stack-thumb-new {
+  background: var(--kf-color-accent-soft);
+  color: var(--kf-color-accent);
+}
+
+.kf-tactile-diff-stack-check {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-success);
+  font-size: 15px;
+  font-weight: var(--kf-weight-black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  box-shadow: 0 6px 14px var(--kf-color-shadow);
+}
+
+.kf-tactile-diff-stack-sticky-slot {
+  position: absolute;
+  right: 8%;
+  top: 23%;
+  z-index: 20;
+}
+
+.kf-tactile-diff-stack[data-kf-ratio="9:16"] .kf-tactile-diff-stack-board {
+  width: 84%;
+  height: 28%;
+  left: 8%;
+}
+
+.kf-tactile-diff-stack[data-kf-ratio="9:16"] .kf-tactile-diff-stack-board-before {
+  top: 18%;
+}
+
+.kf-tactile-diff-stack[data-kf-ratio="9:16"] .kf-tactile-diff-stack-board-after {
+  top: 50%;
+}

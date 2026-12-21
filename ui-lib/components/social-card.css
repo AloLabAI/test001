@@ -1,0 +1,225 @@
+/*
+  kf-social-card：社交评论 / 新闻快讯 / 手机通知弹窗卡（用于展示用户反馈、热搜头条与实时消息举证）。
+  全量消费 --kf-* 语义令牌，支持 16:9 宽屏、窄侧栏（@container max-aspect-ratio: 1.38）与 9:16 竖屏重排。
+*/
+
+.kf-social-card-frame {
+  --kf-sc-w: 58cqw;
+  --kf-sc-pad-x: var(--kf-inset-x);
+  --kf-sc-pad-y: var(--kf-inset-y);
+  --kf-sc-card-py: 2.1cqw;
+  --kf-sc-card-px: 2.4cqw;
+  --kf-sc-radius: 1.75cqw;
+  --kf-sc-avatar-size: 3.4cqw;
+  --kf-sc-author-size: 1.55cqw;
+  --kf-sc-meta-size: 1.05cqw;
+  --kf-sc-body-size: 1.85cqw;
+  --kf-sc-gap: 1.15cqw;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-sc-pad-y) var(--kf-sc-pad-x);
+}
+
+@container (max-aspect-ratio: 1.38) {
+  .kf-social-card[data-kf-ratio="16:9"] .kf-social-card-frame {
+    --kf-sc-w: 92cqw;
+    --kf-sc-pad-x: 3.5cqw;
+    --kf-sc-pad-y: 3.5cqh;
+    --kf-sc-card-py: min(3.2cqw, 3cqh);
+    --kf-sc-card-px: min(3.4cqw, 3.2cqh);
+    --kf-sc-radius: min(2.4cqw, 2.2cqh);
+    --kf-sc-avatar-size: min(5.4cqw, 5cqh);
+    --kf-sc-author-size: min(2.65cqw, 2.45cqh);
+    --kf-sc-meta-size: min(1.85cqw, 1.7cqh);
+    --kf-sc-body-size: min(3.15cqw, 2.9cqh);
+    --kf-sc-gap: min(1.9cqw, 1.75cqh);
+  }
+}
+
+.kf-social-card[data-kf-ratio="9:16"] .kf-social-card-frame {
+  --kf-sc-w: 100%;
+  --kf-sc-pad-x: 6cqw;
+  --kf-sc-pad-y: 5cqh;
+  --kf-sc-card-py: min(4.8cqw, 3.2cqh);
+  --kf-sc-card-px: min(4.8cqw, 3.2cqh);
+  --kf-sc-radius: min(3.5cqw, 2.4cqh);
+  --kf-sc-avatar-size: min(7.8cqw, 5.2cqh);
+  --kf-sc-author-size: min(3.8cqw, 2.55cqh);
+  --kf-sc-meta-size: min(2.6cqw, 1.75cqh);
+  --kf-sc-body-size: min(4.4cqw, 2.95cqh);
+  --kf-sc-gap: min(2.8cqw, 1.9cqh);
+}
+
+.kf-social-card-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kf-sc-gap);
+  width: var(--kf-sc-w);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--kf-sc-card-py) var(--kf-sc-card-px);
+  border-radius: var(--kf-sc-radius);
+  background: var(--kf-color-surface);
+  box-shadow:
+    0 0 0 0.1cqw var(--kf-color-line),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-social-card[data-kf-variant="notification"] .kf-social-card-box {
+  border-radius: calc(var(--kf-sc-radius) * 1.25);
+  box-shadow:
+    0 0 0 0.14cqw color-mix(in srgb, var(--kf-color-accent) 42%, var(--kf-color-line)),
+    0 1.8cqw 3.8cqw var(--kf-color-shadow);
+}
+
+.kf-social-card[data-kf-variant="transparent"] .kf-social-card-box {
+  background: color-mix(in srgb, var(--kf-color-surface) 84%, transparent);
+}
+
+.kf-social-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    color-mix(in srgb, var(--kf-color-on-accent) 24%, transparent) 50%,
+    transparent 66%
+  );
+  opacity: 0;
+}
+
+.kf-social-card-head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--kf-sc-gap) * 0.9);
+}
+
+.kf-social-card-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kf-sc-avatar-size);
+  height: var(--kf-sc-avatar-size);
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, var(--kf-color-backdrop));
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-sans);
+  font-size: calc(var(--kf-sc-avatar-size) * 0.44);
+  font-weight: var(--kf-weight-black);
+}
+
+.kf-social-card-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-social-card-box.is-news .kf-social-card-avatar,
+.kf-social-card-box.is-notify .kf-social-card-avatar {
+  border-radius: calc(var(--kf-sc-radius) * 0.52);
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-social-card-avatar-svg {
+  width: 56%;
+  height: 56%;
+}
+
+.kf-social-card-identity {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.kf-social-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55cqw;
+  flex-wrap: wrap;
+}
+
+.kf-social-card-author {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-sc-author-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  line-height: 1.2;
+}
+
+.kf-social-card-badge {
+  padding: 0.18cqw 0.6cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: calc(var(--kf-sc-meta-size) * 0.88);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-social-card-handle {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-sc-meta-size);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-social-card-time {
+  flex: 0 0 auto;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-sc-meta-size);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-social-card-content {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-sc-body-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.5;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-social-card-box.is-news .kf-social-card-content {
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-social-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  padding-top: calc(var(--kf-sc-gap) * 0.65);
+  border-top: 0.08cqw solid var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-social-card-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45cqw;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-sc-meta-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-social-card-dot {
+  width: 0.48cqw;
+  height: 0.48cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
