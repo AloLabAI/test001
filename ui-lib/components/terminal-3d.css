@@ -1,0 +1,430 @@
+/*
+  kf-terminal-3d：3D 空间终端巡航（2–4 窗错落 3D 空间 + 逆变换相机飞行 + 正弦拉远鼓包 + 透视地面网格）。
+  移植并重构自 Vincentwei1021/video-shotcraft (Apache-2.0) terminal-3d。
+  全量消费 --kf-color-* 与 --kf-font-* 令牌，16:9 / 9:16 独立 3D 坐标重排，零硬编码色值与字体。
+*/
+
+.kf-terminal-3d {
+  --kf-terminal-3d-radius: 1.15cqw;
+  --kf-terminal-3d-bar-h: 3.75cqw;
+  --kf-terminal-3d-bar-pad-x: 1.56cqw;
+  --kf-terminal-3d-dot-size: 0.82cqw;
+  --kf-terminal-3d-bar-font: 1.22cqw;
+  --kf-terminal-3d-path-font: 1.1cqw;
+  --kf-terminal-3d-cmd-font: 2.55cqw;
+  --kf-terminal-3d-out-font: 1.78cqw;
+  --kf-terminal-3d-ready-font: 2.45cqw;
+  --kf-terminal-3d-ready-badge: 1.38cqw;
+  --kf-terminal-3d-step-bg-font: 28cqw;
+  --kf-terminal-3d-body-pad-x: 2.9cqw;
+  --kf-terminal-3d-cmd-top: 6.2cqw;
+  --kf-terminal-3d-out-top: 11.1cqw;
+  --kf-terminal-3d-line-pitch: 3.55cqw;
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] {
+  --kf-terminal-3d-radius: 2.4cqw;
+  --kf-terminal-3d-bar-h: 7.2cqw;
+  --kf-terminal-3d-bar-pad-x: 3.0cqw;
+  --kf-terminal-3d-dot-size: 1.55cqw;
+  --kf-terminal-3d-bar-font: 2.45cqw;
+  --kf-terminal-3d-path-font: 2.15cqw;
+  --kf-terminal-3d-cmd-font: 4.55cqw;
+  --kf-terminal-3d-out-font: 3.05cqw;
+  --kf-terminal-3d-ready-font: 4.2cqw;
+  --kf-terminal-3d-ready-badge: 2.45cqw;
+  --kf-terminal-3d-step-bg-font: 42cqw;
+  --kf-terminal-3d-body-pad-x: 4.8cqw;
+  --kf-terminal-3d-cmd-top: 11.4cqw;
+  --kf-terminal-3d-out-top: 20.2cqw;
+  --kf-terminal-3d-line-pitch: 6.8cqw;
+}
+
+.kf-terminal-3d-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kf-terminal-3d-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.kf-terminal-3d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--kf-font-mono);
+}
+
+/* 空间背景氛围：透视 SVG 地面网格 + 焦点窗背光 + 地面强调反光 */
+.kf-terminal-3d-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.kf-terminal-3d-floor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.kf-terminal-3d-floor-group {
+  stroke: color-mix(in srgb, var(--kf-color-accent) 34%, var(--kf-color-line));
+  stroke-width: 1.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.kf-terminal-3d[data-kf-variant="transparent"] .kf-terminal-3d-floor-group {
+  stroke: color-mix(in srgb, var(--kf-color-accent) 22%, var(--kf-color-line));
+}
+
+.kf-terminal-3d-backlight {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    color-mix(in srgb, var(--kf-color-accent) 16%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-accent) 6%, transparent) 46%,
+    transparent 74%
+  );
+  opacity: 0;
+}
+
+.kf-terminal-3d-pool {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    color-mix(in srgb, var(--kf-color-accent) 24%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-accent) 8%, transparent) 46%,
+    transparent 74%
+  );
+  opacity: 0;
+}
+
+/* 飞行段方向模糊层 + 3D 透视相机 */
+.kf-terminal-3d-blur-layer {
+  position: absolute;
+  inset: 0;
+  will-change: filter;
+}
+
+.kf-terminal-3d-camera {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.kf-terminal-3d-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* 每窗后方巨型描边步骤号（产生深度视差） */
+.kf-terminal-3d-step-bg {
+  position: absolute;
+  white-space: nowrap;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-terminal-3d-step-bg-font);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 0.12cqw color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+  pointer-events: none;
+  backface-visibility: hidden;
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-step-bg {
+  -webkit-text-stroke: 0.24cqw color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+}
+
+/* 3D 终端窗口外壳 */
+.kf-terminal-3d-win-wrap {
+  position: absolute;
+  border-radius: var(--kf-terminal-3d-radius);
+  box-shadow:
+    0 2.4cqw 5.6cqw var(--kf-color-shadow),
+    0 0 0 0.08cqw var(--kf-color-line);
+  backface-visibility: hidden;
+  will-change: transform, opacity, filter;
+}
+
+.kf-terminal-3d-win-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 0.1cqw color-mix(in srgb, var(--kf-color-accent) 44%, var(--kf-color-line)),
+    0 0 4.4cqw color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.kf-terminal-3d-win {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--kf-color-surface) 98%, var(--kf-color-text) 2%) 0%,
+    var(--kf-color-surface) 34%,
+    color-mix(in srgb, var(--kf-color-surface) 92%, var(--kf-color-backdrop) 8%) 100%
+  );
+  box-shadow: inset 0 0 0 0.08cqw var(--kf-color-line);
+}
+
+.kf-terminal-3d[data-kf-variant="transparent"] .kf-terminal-3d-win {
+  background: color-mix(in srgb, var(--kf-color-surface) 84%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* 标题栏 */
+.kf-terminal-3d-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: var(--kf-terminal-3d-bar-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--kf-terminal-3d-bar-pad-x);
+  gap: 0.72cqw;
+  border-bottom: 0.08cqw solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3.5%, transparent);
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-bar {
+  gap: 1.4cqw;
+}
+
+.kf-terminal-3d-dot {
+  flex: none;
+  width: var(--kf-terminal-3d-dot-size);
+  height: var(--kf-terminal-3d-dot-size);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 18%, transparent);
+}
+
+.kf-terminal-3d-dot-hot {
+  background: color-mix(in srgb, var(--kf-color-accent) 72%, transparent);
+}
+
+.kf-terminal-3d-bar-step {
+  margin-left: 0.85cqw;
+  font-size: var(--kf-terminal-3d-bar-font);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  letter-spacing: 0.05em;
+}
+
+.kf-terminal-3d-bar-name {
+  font-size: var(--kf-terminal-3d-bar-font);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  letter-spacing: 0.01em;
+}
+
+.kf-terminal-3d-bar-path {
+  margin-left: auto;
+  font-size: var(--kf-terminal-3d-path-font);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 命令行 + 紧贴字尾的块光标 */
+.kf-terminal-3d-cmd {
+  position: absolute;
+  left: var(--kf-terminal-3d-body-pad-x);
+  right: var(--kf-terminal-3d-body-pad-x);
+  top: var(--kf-terminal-3d-cmd-top);
+  font-size: var(--kf-terminal-3d-cmd-font);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.1;
+  color: var(--kf-color-text);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.kf-terminal-3d-prompt {
+  color: var(--kf-color-accent);
+}
+
+.kf-terminal-3d-caret {
+  display: inline-block;
+  width: 0.56em;
+  height: 1.04em;
+  margin-left: 0.16em;
+  vertical-align: -0.15em;
+  border-radius: 0.15cqw;
+  background: var(--kf-color-accent);
+}
+
+/* 输出区域 */
+.kf-terminal-3d-out {
+  position: absolute;
+  left: var(--kf-terminal-3d-body-pad-x);
+  right: var(--kf-terminal-3d-body-pad-x);
+  top: var(--kf-terminal-3d-out-top);
+}
+
+.kf-terminal-3d-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  font-size: var(--kf-terminal-3d-out-font);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.15;
+  white-space: pre;
+  opacity: 0;
+}
+
+.kf-terminal-3d-mark {
+  flex: none;
+  display: inline-block;
+  width: 1.55em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-terminal-3d-mark-done {
+  color: var(--kf-color-accent);
+}
+
+.kf-terminal-3d-seg-key {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-terminal-3d-seg-val {
+  color: var(--kf-color-text);
+}
+
+.kf-terminal-3d-seg-dim {
+  color: color-mix(in srgb, var(--kf-color-text-soft) 78%, transparent);
+}
+
+.kf-terminal-3d-seg-ok {
+  color: var(--kf-color-accent);
+}
+
+/* 进度格行 */
+.kf-terminal-3d-prog-wrap {
+  gap: 1.1cqw;
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-prog-wrap {
+  gap: 2.1cqw;
+}
+
+.kf-terminal-3d-prog-blocks {
+  display: flex;
+  gap: 0.28cqw;
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-prog-blocks {
+  gap: 0.55cqw;
+}
+
+.kf-terminal-3d-prog-cell {
+  width: 0.88cqw;
+  height: 1.75cqw;
+  border-radius: 0.16cqw;
+  background: color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-prog-cell {
+  width: 1.65cqw;
+  height: 3.1cqw;
+  border-radius: 0.35cqw;
+}
+
+.kf-terminal-3d-prog-cell-on {
+  background: var(--kf-color-accent);
+}
+
+.kf-terminal-3d-prog-num {
+  color: var(--kf-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-terminal-3d-prog-total {
+  color: var(--kf-color-text-soft);
+}
+
+/* ● READY 成片收官行（全片唯一泛光高亮） */
+.kf-terminal-3d-ready-line {
+  gap: 1.25cqw;
+  transform-origin: left center;
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-ready-line {
+  gap: 2.4cqw;
+}
+
+.kf-terminal-3d-ready-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65cqw;
+  padding: 0.42cqw 1.05cqw;
+  border-radius: 0.62cqw;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-size: var(--kf-terminal-3d-ready-badge);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 2.0cqw color-mix(in srgb, var(--kf-color-accent) 44%, transparent);
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-ready-pill {
+  gap: 1.2cqw;
+  padding: 0.9cqw 2.0cqw;
+  border-radius: 1.3cqw;
+}
+
+.kf-terminal-3d-ready-dot {
+  flex: none;
+  width: 0.68cqw;
+  height: 0.68cqw;
+  border-radius: 999px;
+  background: var(--kf-color-on-accent);
+}
+
+.kf-terminal-3d[data-kf-ratio="9:16"] .kf-terminal-3d-ready-dot {
+  width: 1.3cqw;
+  height: 1.3cqw;
+}
+
+.kf-terminal-3d-ready-text {
+  font-size: var(--kf-terminal-3d-ready-font);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.015em;
+  color: var(--kf-color-accent);
+  text-shadow: 0 0 1.6cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

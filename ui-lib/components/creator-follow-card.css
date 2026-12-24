@@ -1,0 +1,292 @@
+/*
+  kf-creator-follow-card：创作者主页关注卡（抖音 / X / B站）。
+  全量消费 --kf-* 语义令牌，零硬编码色值，兼容 16:9 / 9:16 与离线降级。
+*/
+
+.kf-creator-follow-card {
+  --kf-creator-follow-card-w: 58cqw;
+  --kf-creator-follow-card-pad: 2.6cqw;
+  --kf-creator-follow-card-radius: 2.1cqw;
+  --kf-creator-follow-card-avatar: 6.4cqw;
+  --kf-creator-follow-card-name: 2.1cqw;
+  --kf-creator-follow-card-sub: 1.15cqw;
+  --kf-creator-follow-card-bio: 1.28cqw;
+  --kf-creator-follow-card-stat: 1.65cqw;
+}
+
+.kf-creator-follow-card[data-kf-ratio="9:16"] {
+  --kf-creator-follow-card-w: 92cqw;
+  --kf-creator-follow-card-pad: 5.2cqw;
+  --kf-creator-follow-card-radius: 4.2cqw;
+  --kf-creator-follow-card-avatar: 13.5cqw;
+  --kf-creator-follow-card-name: 4.5cqw;
+  --kf-creator-follow-card-sub: 2.6cqw;
+  --kf-creator-follow-card-bio: 2.95cqw;
+  --kf-creator-follow-card-stat: 3.6cqw;
+}
+
+.kf-creator-follow-card-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-creator-follow-card-card {
+  position: relative;
+  width: var(--kf-creator-follow-card-w);
+  max-width: 100%;
+  border-radius: var(--kf-creator-follow-card-radius);
+  background: color-mix(in srgb, var(--kf-color-surface) 95%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 52px var(--kf-color-shadow);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-creator-follow-card-banner {
+  height: calc(var(--kf-creator-follow-card-avatar) * 0.72);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--kf-color-accent) 28%, var(--kf-color-backdrop)),
+    color-mix(in srgb, var(--kf-color-accent) 8%, var(--kf-color-surface))
+  );
+  border-bottom: 1px solid var(--kf-color-line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 var(--kf-creator-follow-card-pad);
+}
+
+.kf-creator-follow-card-platform {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-creator-follow-card-sub) * 0.86);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.28em 0.72em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 80%, transparent);
+  border: 1px solid var(--kf-color-line);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-creator-follow-card-body {
+  position: relative;
+  padding: 0 var(--kf-creator-follow-card-pad) var(--kf-creator-follow-card-pad);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--kf-creator-follow-card-pad) * 0.56);
+}
+
+.kf-creator-follow-card-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: calc(var(--kf-creator-follow-card-avatar) * -0.42);
+}
+
+.kf-creator-follow-card-avatar {
+  position: relative;
+  width: var(--kf-creator-follow-card-avatar);
+  height: var(--kf-creator-follow-card-avatar);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 18%, var(--kf-color-surface));
+  border: 3px solid var(--kf-color-surface);
+  box-shadow: 0 6px 18px var(--kf-color-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: 0 0 auto;
+  opacity: 0;
+}
+
+.kf-creator-follow-card-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-creator-follow-card-avatar-mono {
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: calc(var(--kf-creator-follow-card-avatar) * 0.42);
+  color: var(--kf-color-accent);
+}
+
+.kf-creator-follow-card-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  padding-bottom: 0.25em;
+}
+
+.kf-creator-follow-card-follow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.4em;
+  padding: 0.52em 1.35em;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  border: 1.5px solid var(--kf-color-accent);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: calc(var(--kf-creator-follow-card-sub) * 1.05);
+  color: var(--kf-color-on-accent);
+  overflow: hidden;
+}
+
+.kf-creator-follow-card-follow-done-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 9%, var(--kf-color-surface));
+  border: 1.5px solid var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-creator-follow-card-follow-idle,
+.kf-creator-follow-card-follow-done {
+  position: relative;
+  z-index: 2;
+}
+
+.kf-creator-follow-card-follow-done {
+  position: absolute;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-creator-follow-card-secondary {
+  padding: 0.52em 1.05em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, var(--kf-color-surface));
+  border: 1.5px solid var(--kf-color-line);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-creator-follow-card-sub) * 1.02);
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-creator-follow-card-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24em;
+  opacity: 0;
+}
+
+.kf-creator-follow-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  flex-wrap: wrap;
+}
+
+.kf-creator-follow-card-name {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-creator-follow-card-name);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-creator-follow-card-badge {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-creator-follow-card-sub) * 0.8);
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-creator-follow-card-handle {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-creator-follow-card-sub);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-creator-follow-card-bio {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-regular);
+  font-size: var(--kf-creator-follow-card-bio);
+  line-height: 1.52;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-creator-follow-card-stats {
+  display: flex;
+  align-items: center;
+  gap: 1.8em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-creator-follow-card-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.kf-creator-follow-card-stat-val {
+  font-family: var(--kf-font-num);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-creator-follow-card-stat);
+  color: var(--kf-color-text);
+}
+
+.kf-creator-follow-card-stat-lbl {
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-regular);
+  font-size: var(--kf-creator-follow-card-sub);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-creator-follow-card-ripple {
+  position: absolute;
+  right: 3.4em;
+  top: 50%;
+  width: 3.2em;
+  height: 3.2em;
+  margin-top: -1.6em;
+  border-radius: 999px;
+  border: 2px solid var(--kf-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-creator-follow-card-cursor {
+  position: absolute;
+  right: 2.2em;
+  top: 50%;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  filter: drop-shadow(0 4px 10px var(--kf-color-shadow));
+}
+
+.kf-creator-follow-card[data-kf-ratio="9:16"] .kf-creator-follow-card-cursor {
+  width: 5cqw;
+  height: 5cqw;
+}
+
+.kf-creator-follow-card-cursor-svg {
+  width: 100%;
+  height: 100%;
+}

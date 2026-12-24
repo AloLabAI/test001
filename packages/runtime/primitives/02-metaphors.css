@@ -1,0 +1,21 @@
+/* Reusable SVG Metaphors & Characters */
+.kfp-svg-block {
+  display: block;
+  overflow: visible;
+}
+
+.kfp-cloud-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kfp-cloud-slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+

@@ -31,6 +31,7 @@
     onComplete: true,
     immediateRender: true,
     stagger: true,
+    alwaysUpdate: true,
   };
 
   function clamp01(v) {
@@ -281,29 +282,53 @@
     return '';
   }
 
-  function applyDomState(el, state) {
+  function setStyleIfChanged(el, prev, key, nextVal) {
+    var cur = el.style[key];
+    var normalizedCur = cur === undefined || cur === null ? '' : String(cur);
+    var normKey = key + '_norm';
+    if (prev[key] === nextVal && prev[normKey] === normalizedCur) {
+      return false;
+    }
+    el.style[key] = nextVal;
+    var after = el.style[key];
+    var normalizedAfter = after === undefined || after === null ? '' : String(after);
+    prev[key] = nextVal;
+    prev[normKey] = normalizedAfter;
+    return normalizedCur !== normalizedAfter;
+  }
+
+  function applyDomState(el, state, prevApplied) {
+    var prev = prevApplied || {};
+    var changed = false;
     if (state.opacity !== undefined) {
-      el.style.opacity = state.opacity === null ? '' : String(Number(state.opacity).toFixed(4));
+      var opVal = state.opacity === null ? '' : String(Number(state.opacity).toFixed(4));
+      if (setStyleIfChanged(el, prev, 'opacity', opVal)) changed = true;
     }
     if (state.visibility !== undefined) {
-      el.style.visibility = state.visibility === null ? '' : String(state.visibility);
+      var visVal = state.visibility === null ? '' : String(state.visibility);
+      if (setStyleIfChanged(el, prev, 'visibility', visVal)) changed = true;
     }
     if (state.filter !== undefined) {
-      el.style.filter = state.filter === null ? '' : String(state.filter);
+      var fltVal = state.filter === null ? '' : String(state.filter);
+      if (setStyleIfChanged(el, prev, 'filter', fltVal)) changed = true;
     }
     if (state.clipPath !== undefined) {
-      el.style.clipPath = state.clipPath === null ? '' : String(state.clipPath);
+      var cpVal = state.clipPath === null ? '' : String(state.clipPath);
+      if (setStyleIfChanged(el, prev, 'clipPath', cpVal)) changed = true;
     }
     if (state.borderRadius !== undefined) {
-      el.style.borderRadius = state.borderRadius === null
+      var brVal = state.borderRadius === null
         ? ''
         : typeof state.borderRadius === 'number' ? state.borderRadius + 'px' : String(state.borderRadius);
+      if (setStyleIfChanged(el, prev, 'borderRadius', brVal)) changed = true;
     }
     if (state.objectPosition !== undefined) {
-      el.style.objectPosition = state.objectPosition === null ? '' : String(state.objectPosition);
+      var objVal = state.objectPosition === null ? '' : String(state.objectPosition);
+      if (setStyleIfChanged(el, prev, 'objectPosition', objVal)) changed = true;
     }
     if (state.zIndex !== undefined) {
-      el.style.zIndex = state.zIndex === null ? '' : String(Math.round(Number(state.zIndex)));
+      var zVal = state.zIndex === null ? '' : String(Math.round(Number(state.zIndex)));
+      if (setStyleIfChanged(el, prev, 'zIndex', zVal)) changed = true;
     }
 
     var rotX = state.rotateX !== undefined ? state.rotateX : state.rotationX;
@@ -362,15 +387,20 @@
       if (sx !== 1 || sy !== 1 || state.scale !== undefined || state.scaleX !== undefined || state.scaleY !== undefined) {
         parts.push('scale(' + sx.toFixed(5) + ', ' + sy.toFixed(5) + ')');
       }
-      el.style.transform = parts.length ? parts.join(' ') : '';
+      var tfVal = parts.length ? parts.join(' ') : '';
+      if (setStyleIfChanged(el, prev, 'transform', tfVal)) changed = true;
     }
+    return changed;
   }
 
   function createTimeline(config) {
     var opts = config || {};
     var tweens = [];
+    var orderedTweens = [];
+    var tweensDirty = false;
     var domTargets = [];
-    var domTargetSet = typeof Set === 'function' ? new Set() : null;
+    var domTargetIndexMap = typeof Map === 'function' ? new Map() : null;
+    var domAppliedCaches = [];
     var callbacks = {
       onUpdate: typeof opts.onUpdate === 'function' ? opts.onUpdate : null,
       onComplete: typeof opts.onComplete === 'function' ? opts.onComplete : null,
@@ -380,17 +410,25 @@
     var isPaused = opts.paused !== undefined ? Boolean(opts.paused) : true;
     var totalDur = 0;
     var killed = false;
+    var lastDomChanged = true;
+    var lastActiveObjectCallbacks = 0;
 
     function registerDomTarget(el) {
-      if (!isDomElement(el)) return;
-      if (domTargetSet) {
-        if (!domTargetSet.has(el)) {
-          domTargetSet.add(el);
-          domTargets.push(el);
-        }
-      } else if (domTargets.indexOf(el) === -1) {
+      if (!isDomElement(el)) return -1;
+      if (domTargetIndexMap) {
+        var existing = domTargetIndexMap.get(el);
+        if (existing !== undefined) return existing;
+        var idx = domTargets.length;
+        domTargetIndexMap.set(el, idx);
         domTargets.push(el);
+        domAppliedCaches.push({});
+        return idx;
       }
+      var pos = domTargets.indexOf(el);
+      if (pos !== -1) return pos;
+      domTargets.push(el);
+      domAppliedCaches.push({});
+      return domTargets.length - 1;
     }
 
     function extractProps(vars) {
@@ -424,9 +462,11 @@
 
       var fromProps = extractProps(fromVars);
       var toProps = extractProps(toVars);
+      var propKeys = Object.keys(toProps);
+      var alwaysUpdate = Boolean(toVars && toVars.alwaysUpdate);
 
       targets.forEach(function (t, index) {
-        registerDomTarget(t);
+        var domIdx = registerDomTarget(t);
         var start = Math.max(0, baseStart + delay + index * stagger);
         var end = start + dur;
         if (end > totalDur) {
@@ -435,18 +475,25 @@
         tweens.push({
           kind: kind,
           target: t,
-          isDom: isDomElement(t),
+          isDom: domIdx >= 0,
+          domIdx: domIdx,
           fromProps: fromProps,
           toProps: toProps,
+          propKeys: propKeys,
           start: start,
           dur: dur,
           end: end,
           ease: easeFn,
           immediateRender: immediateRender,
+          alwaysUpdate: alwaysUpdate,
           onUpdate: toVars && typeof toVars.onUpdate === 'function' ? toVars.onUpdate : null,
+          hasRenderedOnce: false,
+          lastRawP: NaN,
+          lastValues: {},
           order: tweens.length,
         });
       });
+      tweensDirty = true;
 
       return api;
     }
@@ -456,49 +503,40 @@
       var clamped = Math.max(0, Math.min(totalDur, t));
       currentTime = clamped;
 
+      if (tweensDirty) {
+        orderedTweens = tweens.slice().sort(function (a, b) {
+          return a.start !== b.start ? a.start - b.start : a.order - b.order;
+        });
+        tweensDirty = false;
+      }
+
       // Reset tracked DOM states cleanly so backward seeks leave zero stale properties
-      var domStateMap = typeof Map === 'function' ? new Map() : null;
-      var domStates = [];
-      for (var d = 0; d < domTargets.length; d += 1) {
-        var st = {};
-        if (domStateMap) {
-          domStateMap.set(domTargets[d], st);
-        } else {
-          domStates.push({ el: domTargets[d], st: st });
-        }
+      var domCount = domTargets.length;
+      var domStates = new Array(domCount);
+      for (var d = 0; d < domCount; d += 1) {
+        domStates[d] = {};
       }
-
-      function getDomState(el) {
-        if (domStateMap) return domStateMap.get(el);
-        for (var j = 0; j < domStates.length; j += 1) {
-          if (domStates[j].el === el) return domStates[j].st;
-        }
-        return null;
-      }
-
-      // Evaluate in deterministic chronological order (start asc, insertion order asc)
-      var ordered = tweens.slice().sort(function (a, b) {
-        return a.start !== b.start ? a.start - b.start : a.order - b.order;
-      });
 
       var objectCallbacks = [];
+      var tweenLen = orderedTweens.length;
 
-      for (var i = 0; i < ordered.length; i += 1) {
-        var tw = ordered[i];
-        var propKeys = Object.keys(tw.toProps);
+      for (var i = 0; i < tweenLen; i += 1) {
+        var tw = orderedTweens[i];
+        var propKeys = tw.propKeys;
+        var keyLen = propKeys.length;
 
         if (tw.isDom) {
-          var state = getDomState(tw.target);
+          var state = domStates[tw.domIdx];
           if (!state) continue;
 
           if (tw.kind === 'set') {
             if (clamped >= tw.start) {
-              for (var sk = 0; sk < propKeys.length; sk += 1) {
+              for (var sk = 0; sk < keyLen; sk += 1) {
                 state[propKeys[sk]] = tw.toProps[propKeys[sk]];
               }
             } else {
               // Ensure inline style is cleared if no prior tween wrote this property
-              for (var sk2 = 0; sk2 < propKeys.length; sk2 += 1) {
+              for (var sk2 = 0; sk2 < keyLen; sk2 += 1) {
                 if (state[propKeys[sk2]] === undefined) {
                   state[propKeys[sk2]] = null;
                 }
@@ -509,14 +547,14 @@
 
           if (clamped < tw.start) {
             if (tw.immediateRender) {
-              for (var fk = 0; fk < propKeys.length; fk += 1) {
+              for (var fk = 0; fk < keyLen; fk += 1) {
                 var fKey = propKeys[fk];
                 if (state[fKey] === undefined && tw.fromProps[fKey] !== undefined) {
                   state[fKey] = tw.fromProps[fKey];
                 }
               }
             } else {
-              for (var fk2 = 0; fk2 < propKeys.length; fk2 += 1) {
+              for (var fk2 = 0; fk2 < keyLen; fk2 += 1) {
                 var fKey2 = propKeys[fk2];
                 if (state[fKey2] === undefined) {
                   state[fKey2] = null;
@@ -528,7 +566,7 @@
 
           var rawP = tw.dur <= 0 ? 1 : clamp01((clamped - tw.start) / tw.dur);
           var eased = tw.ease(rawP);
-          for (var pk = 0; pk < propKeys.length; pk += 1) {
+          for (var pk = 0; pk < keyLen; pk += 1) {
             var pKey = propKeys[pk];
             var fromVal;
             if (tw.kind === 'fromTo' && tw.fromProps[pKey] !== undefined) {
@@ -546,30 +584,45 @@
             ? (clamped >= tw.start ? 1 : 0)
             : clamp01((clamped - tw.start) / tw.dur);
           var objEased = tw.ease(rawObjP);
-          for (var ok = 0; ok < propKeys.length; ok += 1) {
+          var objValChanged = false;
+          for (var ok = 0; ok < keyLen; ok += 1) {
             var oKey = propKeys[ok];
             var oFrom = tw.kind === 'fromTo' && tw.fromProps[oKey] !== undefined
               ? tw.fromProps[oKey]
               : (typeof tw.target[oKey] === 'number' ? tw.target[oKey] : 0);
-            tw.target[oKey] = interpolateValue(oFrom, tw.toProps[oKey], objEased);
+            var nextObjVal = interpolateValue(oFrom, tw.toProps[oKey], objEased);
+            tw.target[oKey] = nextObjVal;
+            if (tw.lastValues[oKey] !== nextObjVal) {
+              tw.lastValues[oKey] = nextObjVal;
+              objValChanged = true;
+            }
           }
-          if (tw.onUpdate) {
+          var shouldRunCb =
+            tw.alwaysUpdate ||
+            !tw.hasRenderedOnce ||
+            rawObjP !== tw.lastRawP ||
+            objValChanged;
+          tw.hasRenderedOnce = true;
+          tw.lastRawP = rawObjP;
+          if (tw.onUpdate && shouldRunCb) {
             objectCallbacks.push(tw.onUpdate);
           }
         }
       }
 
-      for (var m = 0; m < domTargets.length; m += 1) {
-        var targetEl = domTargets[m];
-        var targetState = getDomState(targetEl);
-        if (targetState) {
-          applyDomState(targetEl, targetState);
+      var anyDomChanged = false;
+      for (var m = 0; m < domCount; m += 1) {
+        if (applyDomState(domTargets[m], domStates[m], domAppliedCaches[m])) {
+          anyDomChanged = true;
         }
       }
 
       for (var c = 0; c < objectCallbacks.length; c += 1) {
         objectCallbacks[c]();
       }
+
+      lastDomChanged = anyDomChanged;
+      lastActiveObjectCallbacks = objectCallbacks.length;
 
       if (!suppressEvents) {
         if (callbacks.onUpdate) {
@@ -679,7 +732,18 @@
         killed = true;
         isPaused = true;
         tweens.length = 0;
+        orderedTweens.length = 0;
+        tweensDirty = false;
         return api;
+      },
+      lastRenderDirty: function () {
+        return lastDomChanged || lastActiveObjectCallbacks > 0;
+      },
+      lastRenderStats: function () {
+        return {
+          domChanged: lastDomChanged,
+          activeObjectCallbacks: lastActiveObjectCallbacks,
+        };
       },
       eventCallback: function (type, fn) {
         if (arguments.length === 1) {
@@ -1047,6 +1111,39 @@
     return (o.prefix || '') + fixed + (o.suffix || '');
   }
 
+  // Analytical damped-harmonic-oscillator spring progress (0 -> 1, bit-exact at any timestamp)
+  function spring(elapsedSec, opts) {
+    var t = Number(elapsedSec);
+    if (!Number.isFinite(t) || t <= 0) return 0;
+    var o = opts || {};
+    var mass = typeof o.mass === 'number' && o.mass > 0 ? o.mass : 1;
+    var stiffness = typeof o.stiffness === 'number' && o.stiffness > 0 ? o.stiffness : 160;
+    var damping = typeof o.damping === 'number' && o.damping > 0 ? o.damping : 12;
+    var dur = typeof o.durationSec === 'number' && o.durationSec > 0 ? o.durationSec : null;
+    if (dur !== null && t >= dur) return 1;
+
+    var w0 = Math.sqrt(stiffness / mass);
+    var zeta = damping / (2 * Math.sqrt(stiffness * mass));
+    var val;
+    if (zeta < 0.9999) {
+      var sq = Math.sqrt(1 - zeta * zeta);
+      var wd = w0 * sq;
+      val = 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta / sq) * Math.sin(wd * t));
+    } else if (zeta > 1.0001) {
+      var sqO = Math.sqrt(zeta * zeta - 1);
+      var r1 = -w0 * (zeta - sqO);
+      var r2 = -w0 * (zeta + sqO);
+      val = 1 - (r2 * Math.exp(r1 * t) - r1 * Math.exp(r2 * t)) / (r2 - r1);
+    } else {
+      val = 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+    }
+    if (dur !== null && t > dur * 0.85) {
+      var tail = clamp01((t - dur * 0.85) / (dur * 0.15));
+      val = val + (1 - val) * (tail * tail * (3 - 2 * tail));
+    }
+    return val;
+  }
+
   // Deterministic velocity-driven directional motion blur calculator (zero blur at rest)
   function velocityBlur(vx, vy, opts) {
     var o = opts || {};
@@ -1150,6 +1247,7 @@
       strokeProgress: strokeProgress,
       pathPointAt: pathPointAt,
       countValue: countValue,
+      spring: spring,
       velocityBlur: velocityBlur,
       ensureDirectionalBlurSvg: ensureDirectionalBlurSvg,
     },

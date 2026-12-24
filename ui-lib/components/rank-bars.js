@@ -52,6 +52,7 @@
         unit: optionalText(r.unit, 'rows[' + i + '].unit'),
         sub: optionalText(r.sub, 'rows[' + i + '].sub'),
         logoSrc: optionalText(r.logoSrc, 'rows[' + i + '].logoSrc'),
+        media: r.media !== undefined ? r.media : optionalText(r.logoSrc, 'rows[' + i + '].logoSrc'),
         highlight: Boolean(r.highlight)
       };
     });
@@ -64,6 +65,8 @@
   KF.define('rank-bars', {
     variants: ['card', 'transparent'],
     defaults: { dur: 3.4, variant: 'card' },
+    mediaPolicy: 'optional',
+    mediaSlots: ['rows[].media', 'rows[].logoSrc'],
 
     doc: [
       '适用：Top N 榜单、工具/模型跑分、渠道占比排行（2–6 项，适合中文长名称），约 3.4s。',
@@ -137,12 +140,15 @@
         rowEl.appendChild(el('span', 'rank', String(idx + 1)));
 
         var meta = el('div', 'meta');
-        if (r.logoSrc) {
+        var rowMedia = r.media !== undefined ? r.media : r.logoSrc;
+        var hasRowMedia = Boolean(KF.normalizeMediaInput && KF.normalizeMediaInput(rowMedia));
+        if (hasRowMedia) {
           var nameRow = el('div', 'name-row');
-          var logoImg = el('img', 'logo');
-          logoImg.src = r.logoSrc;
-          logoImg.alt = '';
-          nameRow.appendChild(logoImg);
+          KF.mountMedia(nameRow, rowMedia, {
+            className: 'kf-rank-bars-logo',
+            fit: 'contain',
+            alt: ''
+          });
           nameRow.appendChild(el('p', 'name', r.label));
           meta.appendChild(nameRow);
         } else {

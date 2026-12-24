@@ -16,9 +16,8 @@ import {
   compileStoryboardToTimeline,
   compileTimelineToHyperFrames,
   deriveStructuralSfxCues,
+  emitPrimitivesJs,
   emitARollCameraScript,
-  emitMediaFrameCss,
-  emitMediaFrameScript,
   resolveSlotRect,
 } from '../packages/compiler/src/index.ts';
 
@@ -139,14 +138,13 @@ function createDomSandbox() {
   return { sandbox: vm.createContext(win), byId, doc };
 }
 
-test('Batch 1: media-frame runtime files load cleanly and resolveSlotRect handles new layouts', () => {
-  const css = emitMediaFrameCss();
-  const js = emitMediaFrameScript();
-  assert.ok(css.includes('.studio-media-frame'));
-  assert.ok(css.includes('.studio-media-gallery-card'));
-  assert.ok(css.includes('.is-device-phone'));
-  assert.ok(css.includes('.studio-media-highlight-stroke'));
-  assert.doesNotThrow(() => new vm.Script(js, { filename: 'media-frame.js' }));
+test('Batch 1: unified media-* ui-lib components load cleanly and resolveSlotRect handles new layouts', () => {
+  for (const id of ['media-stage', 'media-crash-zoom', 'media-grid-hero', 'media-live-bento']) {
+    const css = fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib', 'components', `${id}.css`), 'utf8');
+    const js = fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib', 'components', `${id}.js`), 'utf8');
+    assert.ok(css.includes(`.kf-${id}`), `${id}.css must define .kf-${id} selectors`);
+    assert.doesNotThrow(() => new vm.Script(js, { filename: `${id}.js` }));
+  }
 
   const tl = TimelineSchema.parse({
     version: '1.0',
@@ -419,11 +417,16 @@ test('Batch 2 + 3: push-pan auto-scrim/placement, carousel-up/down, iris-reveal,
           enterEffect: 'iris-reveal',
           props: { text: '左翼旧法', irisOrigin: { x: 30, y: 40 } },
           motionRationale: '虹膜揭幕',
-          secondaryOverlay: {
-            componentId: 'keyword-callout',
-            variant: 'banner',
-            props: { text: '右翼新法' },
-          },
+          overlays: [
+            {
+              mode: 'library',
+              componentId: 'keyword-callout',
+              variant: 'banner',
+              slotPlacement: 'overlay-right',
+              enterEffect: 'push-from-right',
+              props: { text: '右翼新法' },
+            },
+          ],
         },
         subtitleEmphasisWords: [],
         requiredUserInputs: [],
@@ -465,68 +468,84 @@ test('Batch 2 + 3: push-pan auto-scrim/placement, carousel-up/down, iris-reveal,
   }
 });
 
-test('Batch 4: media-frame gallery, highlights, deviceMockup run deterministically and gallery maxPush audits', () => {
+test('Batch 4: media-grid-hero, media-stage (phone + marks) run deterministically and media-grid-hero maxPush audits', () => {
   const { sandbox } = createDomSandbox();
   vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-timeline.js'), 'utf8'), sandbox);
-  vm.runInContext(emitMediaFrameScript(), sandbox);
+  vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/kf.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/components/media-grid-hero.js'), 'utf8'), sandbox);
+  vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/components/media-stage.js'), 'utf8'), sandbox);
 
   const tl = (sandbox as unknown as { KFTimeline: { timeline: (o: unknown) => { time: (t: number) => void } } })
     .KFTimeline.timeline({ paused: true });
-  const mountFn = (sandbox as unknown as { mountMediaFrame: (o: unknown) => void }).mountMediaFrame;
+  const KF = (sandbox as unknown as { KF: Record<string, (o: unknown) => void> }).KF;
 
-  // 1. Gallery fan mode
+  const findAllByClass = (root: MockNode, cls: string): MockNode[] => {
+    const out: MockNode[] = [];
+    const walk = (n: MockNode) => {
+      if (n.className.split(/\s+/).includes(cls) || n.classList.contains(cls)) out.push(n);
+      for (const ch of n.children) walk(ch);
+    };
+    walk(root);
+    return out;
+  };
+
+  // 1. media-grid-hero (3 items morph)
   const mountGal = new MockNode('div');
-  mountFn({
+  KF['media-grid-hero']!({
+    id: 'gal-morph',
+    variant: 'morph',
     mount: mountGal,
     tl,
     at: 0,
     dur: 4,
+    ratio: '16:9',
     props: {
-      gallery: {
-        layout: 'fan',
-        items: [
-          { src: 'assets/a.png', tag: '01', label: '首页' },
-          { src: 'assets/b.png', tag: '02', label: '对比' },
-          { src: 'assets/c.png', tag: '03', label: '复盘' },
-        ],
-      },
+      items: [
+        { src: 'assets/a.png', title: '首页' },
+        { src: 'assets/b.png', title: '对比' },
+        { src: 'assets/c.png', title: '复盘' },
+      ],
+      heroIndex: 1,
     },
   });
   tl.time(1.2);
-  const galCards = mountGal.children[0]!.children[0]!.children;
+  const galCards = findAllByClass(mountGal, 'kf-media-grid-hero-card');
   assert.equal(galCards.length, 3);
   const midTransform = galCards[0]!.style.transform;
   tl.time(3.6);
   tl.time(1.2);
   assert.equal(galCards[0]!.style.transform, midTransform);
 
-  // 2. Device mockup (phone) + highlights
+  // 2. media-stage variant: 'phone' + camera-space highlight marks
   const mountPhone = new MockNode('div');
-  mountFn({
+  KF['media-stage']!({
+    id: 'stage-phone',
+    variant: 'phone',
     mount: mountPhone,
     tl,
     at: 0,
     dur: 3,
+    ratio: '16:9',
     props: {
-      mediaSrc: 'assets/mobile.png',
-      deviceMockup: 'phone',
+      media: 'assets/mobile.png',
       tiltDeg: -6,
-      highlights: [
-        { x: 10, y: 24, w: 60, h: 8, at: 0.4, dur: 0.4, tone: 'warning' },
+      marks: [
+        { type: 'highlight', x: 10, y: 24, w: 60, h: 8, at: 0.4, dur: 0.4, tone: 'warning' },
       ],
     },
   });
-  const shell = mountPhone.children[0]!.children[0]!;
-  assert.ok(shell.className.includes('is-device-phone'));
+  const shells = findAllByClass(mountPhone, 'kf-media-stage-shell');
+  assert.equal(shells.length, 1);
+  assert.ok(shells[0]!.classList.contains('is-phone'));
+  const marks = findAllByClass(mountPhone, 'kf-media-stage-mark');
+  assert.equal(marks.length, 1);
   tl.time(0.2);
-  const vp = shell.children.find((c) => c.className === 'studio-media-viewport')!;
-  const hlLayer = vp.children.find((c) => c.className === 'studio-media-highlights-layer')!;
-  assert.equal(hlLayer.children[0]!.style.opacity, '0');
+  assert.equal(marks[0]!.style.opacity, '0');
   tl.time(1.2);
-  assert.equal(hlLayer.children[0]!.style.opacity, '1');
-  assert.ok(hlLayer.children[0]!.style.transform.includes('scaleX(1.0000)'));
+  assert.equal(marks[0]!.style.opacity, '1');
+  assert.ok(marks[0]!.style.transform.includes('scaleX(1.0000)'));
 
-  // 3. auditMediaFrameMaxPush catches low-res gallery image
+  // 3. auditMediaFrameMaxPush catches low-res media-grid-hero image
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-gal-probe-'));
   try {
     fs.mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
@@ -550,17 +569,16 @@ test('Batch 4: media-frame gallery, highlights, deviceMockup run deterministical
           startSec: 0,
           endSec: 4,
           transcriptExcerpt: '看几张截图',
-          visualSubject: '画廊',
+          visualSubject: '多图变形画廊',
           speakerLayout: 'pip-corner',
-          layoutRationale: '居中画廊',
+          layoutRationale: '居中多图',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-grid-hero',
             props: {
-              gallery: {
-                items: [{ src: 'assets/tiny.png' }, { src: 'assets/tiny.png' }],
-              },
+              items: [{ src: 'assets/tiny.png' }, { src: 'assets/tiny.png' }],
             },
-            motionRationale: '画廊',
+            motionRationale: '多图变形主位展示',
           },
           subtitleEmphasisWords: [],
           requiredUserInputs: [],
@@ -568,7 +586,7 @@ test('Batch 4: media-frame gallery, highlights, deviceMockup run deterministical
       ],
     });
     const warns = auditMediaFrameMaxPush(tmpDir, sb);
-    assert.ok(warns.length >= 1, 'expected maxPush warning for 400px gallery image');
+    assert.ok(warns.length >= 1, 'expected maxPush warning for 400px media-grid-hero image');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -577,7 +595,7 @@ test('Batch 4: media-frame gallery, highlights, deviceMockup run deterministical
 test('Batch 5: KFPrimitives v1.4 director primitives and ui-lib optional media props work deterministically', () => {
   const { sandbox } = createDomSandbox();
   vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-timeline.js'), 'utf8'), sandbox);
-  vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-primitives.js'), 'utf8'), sandbox);
+  vm.runInContext(emitPrimitivesJs(), sandbox);
   vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/kf.js'), 'utf8'), sandbox);
   vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/components/social-card.js'), 'utf8'), sandbox);
   vm.runInContext(fs.readFileSync(path.join(STUDIO_ROOT, 'ui-lib/components/rank-bars.js'), 'utf8'), sandbox);

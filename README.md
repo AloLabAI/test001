@@ -4,19 +4,41 @@
 
 ## 核心目录
 
-- `ui-lib/`：零入侵迁入并扩展至 61 个离线组件（含 `sample` 验证桩）的 `koubo-ui-lib`，保持零构建、可双击 `ui-lib/preview.html` 离线单测
-- `.agents/skills/talking-head-editor/`：Antigravity 口播剪辑导演 Skill（4 阶段 SOP + 2 道强制人工门禁 + 全局站位/运镜/字幕/组件规范 + 4 个执行脚本）
+- `ui-lib/`：零入侵迁入并扩展至 79 个离线组件（78 个可用组件 + `sample` 验证桩）的 `koubo-ui-lib`，保持零构建、可双击 `ui-lib/preview.html` 离线单测
+- `.agents/skills/talking-head-editor/`：Antigravity 口播剪辑导演 Skill（可选阶段 0 粗剪前置 + 4 阶段精剪 SOP + 3 道人工门禁 + 全局站位/运镜/字幕/组件规范 + 执行脚本）
+- `.agents/skills/rough-cut-director/`：独立前置粗剪 Skill 入口（可单独粗剪出片，也可一键直通精剪阶段 1）
 - `packages/schema/`：Timeline IR、Storyboard 与 16:9 / 9:16 站位几何 Zod 契约
 - `packages/runtime/kf-timeline.js`：纯 MIT 确定性时间轴运行时（零修改驱动所有 `ui-lib` 组件，默认零 GSAP 依赖）
-- `packages/themes/extra-themes.css`：基于 `--kf-*` 扩展的 6 套全局皮肤包（`light` / `dark` / `tech-dark` / `creator-warm` / `tech-light` / `warm-cream`）与全局字幕变量
+- `packages/themes/extra-themes.css`：基于 `--kf-*` 扩展的 8 套全局皮肤包（`light` / `dark` / `tech-dark` / `creator-warm` / `tech-light` / `warm-cream` / `espresso-amber` / `studio-obsidian`）与全局字幕变量
 - `packages/compiler/`：Timeline IR → HyperFrames 编译器（单源 A-roll 连续挂载、字幕清洗断行与防遮挡、`media-frame`、仅预览态换肤与安全区辅助线）
 - `cli/studio.mjs`：统一命令行入口
 
-## 快速上手（用你的真实口播原片 + `.srt`）
+## 快速上手
+
+### 路径 A：从原始未粗剪原片起步（可选前置阶段 0 → 一键直通阶段 1）
+
+```bash
+# 0.1 原片体检 + 可选增强人声互相关对齐 + 词级转写缓存 + 12KB takes-packed.md
+npm run rough-cut -- prepare ep01 --video /path/to/raw.mp4 [--enhanced-audio /path/to/enhanced.mp3] [--script /path/to/script.md]
+
+# 0.2 AI 导演对照逐字稿与 takes-packed.md 编写 rough-cut/cut-plan.json 后，跑声学三件套与接缝扫雷
+npm run rough-cut -- check ep01 --seam-asr
+npm run rough-cut -- snap ep01
+
+# 0.3 秒级出纯音频预览 + 2 分钟分块 ed_*.mp3 + 离线交互听审页 review.html（🛑 门禁 0）
+npm run rough-cut -- preview-audio ep01
+# -> 用户听审反馈任意时刻可反查：npm run rough-cut -- map ep01 04:12
+
+# 0.4 确认批准（approvedByUser: true）后分段缓存秒拼出片，并一键直通阶段 1
+npm run rough-cut -- render ep01
+npm run init -- ep01 --from-rough-cut --theme espresso-amber
+```
+
+### 路径 B：已有粗剪成片 + `.srt`（直接进入阶段 1）
 
 ```bash
 # 1. 初始化项目（自动探测 16:9 / 9:16 并解析 .srt）
-npm run init -- ep01 --video /path/to/a-roll.mp4 --srt /path/to/subtitles.srt --theme light
+npm run init -- ep01 --video /path/to/a-roll.mp4 --srt /path/to/subtitles.srt --theme espresso-amber
 
 # 2. 让 AI 使用 talking-head-editor Skill 生成 storyboard.json 并输出审阅表
 npm run storyboard-md -- ep01
@@ -26,7 +48,7 @@ npm run storyboard-md -- ep01
 npm run validate:all
 npm run compile -- ep01
 
-# 4. 启动浏览器交互预览（可实时切换 6 套皮肤 & 开关平台安全区线）
+# 4. 启动浏览器交互预览（可实时切换 8 套皮肤 & 开关平台安全区线）
 npm run preview -- ep01
 
 # 5. 预览确认满意后，按需导出最终 MP4
@@ -48,15 +70,19 @@ npm run sfx-init-starter                      # 生成零版权 MIT 程序化入
 npm run sfx-build -- --src /path/to/sfx       # 将 Kenney CC0 / Mixkit 音效统一响度、测峰并入库
 npm run audio-audit -- ep01 [--post-mix]      # 数字替耳审计并生成 sfx-timeline.svg（可选 --post-mix 母带后残差复检）
 npm run audio-mix -- ep01 --bgm /path/bgm.mp3 # 离线混音（人声+音效+BGM 闪避+2-pass 线性 -14 LUFS 母带）
-npm run clean -- ep01  # 仅清理指定项目的 dist-hf/ 与 snapshots/ 缓存并显示释放空间
-npm run clean -- --all # 一键清理全部项目的可再生缓存（严禁删除 assets/、output/、custom-components/ 及工程稿）
+npm run compile -- ep01          # 自动生成缓存精灵图代理（含主 A-roll），可用 --no-proxies 跳过
+npm run preview -- ep01          # 浏览器默认走零解码切帧预览（右上角可一键切原片）
+npm run render -- ep01 --workers 1                 # 默认智能反切高清原片（8GB 内存稳过）
+npm run render -- ep01 --workers 1 --full-conform  # 可选：全部视频墙格均反切高清原片
+npm run clean -- ep01  # 仅清理指定项目的 dist-hf/、snapshots/、.proxy-cache/、.rough-cut-cache/ 缓存并显示释放空间
+npm run clean -- --all # 一键清理全部项目的可再生缓存（严禁删除 assets/、output/、custom-components/、rough-cut 工程真相源）
 npm run promote-component -- <projectId> <compName> "<何时用的一句话索引>"
 ```
 
 ## 磁盘优化与外置视频库（`STUDIO_PROJECTS_DIR`）
 
 - **零拷贝克隆（APFS CoW）**：初始化素材接入与编译打包优先调用 `COPYFILE_FICLONE`（macOS APFS 零拷贝写时复制），避免大体积口播视频重复占用双倍硬盘；跨盘或非 CoW 文件系统自动回退普通复制。
-- **一键清缓存**：`npm run clean -- <projectId>` 或 `npm run clean -- --all` 仅删除可重新编译生成的 `dist-hf/` 与 `snapshots/` 目录，完整保留原片素材 `assets/`、成品 `output/`、自绘组件 `custom-components/` 及所有 `.json` / `.md` / `.srt` 工程文件。
+- **一键清缓存**：`npm run clean -- <projectId>` 或 `npm run clean -- --all` 仅删除可重新编译生成的 `dist-hf/`、`snapshots/` 与 `.proxy-cache/` 目录，完整保留原片素材 `assets/`、成品 `output/`、自绘组件 `custom-components/` 及所有 `.json` / `.md` / `.srt` 工程文件。
 - **外置项目目录（可选）**：如希望将大体积视频工程存放在仓库外部（例如外接 SSD），可设置环境变量 `STUDIO_PROJECTS_DIR`（默认指向 `<repo>/projects`）：
 
 ```bash

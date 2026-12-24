@@ -117,14 +117,38 @@ export function emitFilmTextureScript(): string {
 
     var clock = { t: 0 };
     var lastStep = -1;
+    var lastBypassed = false;
+
+    function isGrainBypassed() {
+      if (window.__STUDIO_RENDER_LAYER__ === 'overlay') return true;
+      var rootNode = document.getElementById('root');
+      return Boolean(rootNode && rootNode.getAttribute('data-preview-lite') === 'true');
+    }
 
     function renderGrain() {
+      if (isGrainBypassed()) {
+        if (!lastBypassed) {
+          grainEl.style.backgroundImage = '';
+          grainEl.style.opacity = '0';
+          lastBypassed = true;
+          lastStep = -1;
+        }
+        return;
+      }
+      if (lastBypassed) {
+        grainEl.style.opacity = '';
+        lastBypassed = false;
+      }
       var step = Math.floor(Math.max(0, clock.t) * 15); // 2-frame cadence at 30fps
       if (step === lastStep) return;
       lastStep = step;
       grainEl.style.backgroundImage = tiles[step % tiles.length];
       grainEl.style.backgroundPosition = ((step * 137) % SIZE) + 'px ' + ((step * 59) % SIZE) + 'px';
     }
+
+    window.__STUDIO_ON_PREVIEW_LITE_TOGGLE__ = function () {
+      renderGrain();
+    };
 
     tl.fromTo(
       clock,

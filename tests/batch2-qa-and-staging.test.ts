@@ -103,23 +103,17 @@ test('side-feather-left and side-feather-right compile with feather masks on 16:
         visualSubject: '左侧人像柔雾融底 + 右侧拟真截图演示',
         speakerLayout: 'side-feather-left',
         layoutRationale: '左右交替防止视觉疲劳',
-        cameraMove: 'reframe-slide',
+        cameraMove: 'static',
         transitionIn: 'reframe-slide',
         bRoll: {
-          mode: 'media-frame',
+          mode: 'library',
+          componentId: 'media-stage',
           props: {
-            mediaSrc: 'assets/demo.png',
-            chrome: false,
-            cursor: {
-              path: [
-                { at: 0.6, x: 30, y: 40 },
-                { at: 1.8, x: 70, y: 60 },
-              ],
-              clicks: [1.95],
-              exitAt: 3.4,
-            },
+            media: 'assets/demo.png',
+            frame: 'bleed',
+            marks: [{ type: 'circle', x: 30, y: 40, w: 30, h: 20, at: 0.6 }],
           },
-          motionRationale: '无框截图叠加拟真光标演示',
+          motionRationale: '无框截图叠加随图圈选演示',
         },
         subtitleEmphasisWords: [],
         requiredUserInputs: [],
@@ -148,14 +142,16 @@ test('side-feather-left and side-feather-right compile with feather masks on 16:
       projectDir: tmpDir,
       timeline,
     });
+    const html = fs.readFileSync(res.indexHtmlPath, 'utf8');
     const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');
     const stylesCss = fs.readFileSync(path.join(res.outDir, 'styles.css'), 'utf8');
+    const mediaStageCss = fs.readFileSync(path.join(res.outDir, 'ui-lib', 'components', 'media-stage.css'), 'utf8');
 
     assert.ok(stageJs.includes("box.classList.toggle('is-feathered'"));
-    assert.ok(stageJs.includes('studio-media-cursor'));
+    assert.ok(html.includes('ui-lib/components/media-stage.js'));
     assert.ok(stylesCss.includes('#aroll-camera.is-feathered'));
-    assert.ok(stylesCss.includes('.studio-media-shell.is-frameless'));
-    assert.ok(stylesCss.includes('.studio-media-cursor-path'));
+    assert.ok(mediaStageCss.includes('.kf-media-stage-shell.is-bleed'));
+    assert.ok(mediaStageCss.includes('.kf-media-stage-mark-path'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -194,10 +190,11 @@ test('probeImageDimensions and auditMediaFrameMaxPush catch low-res blur risk an
           cameraMove: 'static',
           transitionIn: 'hard-cut',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-stage',
             props: {
-              mediaSrc: 'assets/small.png',
-              stops: [{ x: 10, y: 20, w: 30, h: 15, scale: 2.2 }],
+              media: 'assets/small.png',
+              focus: [{ x: 10, y: 20, w: 30, h: 15, scale: 2.2 }],
             },
             motionRationale: '高倍推近低清图',
           },
@@ -215,10 +212,11 @@ test('probeImageDimensions and auditMediaFrameMaxPush catch low-res blur risk an
           cameraMove: 'static',
           transitionIn: 'hard-cut',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-stage',
             props: {
-              mediaSrc: 'assets/large.png',
-              stops: [{ x: 10, y: 20, w: 30, h: 15, scale: 1.9 }],
+              media: 'assets/large.png',
+              focus: [{ x: 10, y: 20, w: 30, h: 15, scale: 1.9 }],
             },
             motionRationale: '安全倍数推近高清图',
           },

@@ -16,6 +16,7 @@ import {
   analyzeFrameRateHealth,
   buildLoudnormFilterExpr,
   buildPageCleanupScript,
+  emitPrimitivesJs,
   buildProjectComponentCandidates,
   buildSelectorMeasureScript,
   compileStoryboardToTimeline,
@@ -306,7 +307,7 @@ test('P0-2: storyboard-lint catches tail-guard, rotation, face collision, light-
         layoutRationale: '测试',
         cameraMove: 'static',
         transitionIn: 'hard-cut',
-        bRoll: { mode: 'media-frame', props: { mediaSrc: 'assets/missing.png' }, motionRationale: '测试' },
+        bRoll: { mode: 'library', componentId: 'media-stage', props: { media: 'assets/missing.png' }, motionRationale: '测试' },
         subtitleEmphasisWords: [],
         requiredUserInputs: [],
       },
@@ -380,7 +381,10 @@ test('P1-6: semantic component catalog has 1:1 parity with all ui-lib components
   for (const comp of uiLibComps) {
     assert.ok(catalogIds.has(comp), `ui-lib component "${comp}" is missing from COMPONENT_SEMANTIC_CATALOG`);
   }
-  assert.ok(catalogIds.has('media-frame'));
+  assert.ok(catalogIds.has('media-stage'));
+  assert.ok(catalogIds.has('media-crash-zoom'));
+  assert.ok(catalogIds.has('media-grid-hero'));
+  assert.ok(catalogIds.has('media-live-bento'));
 
   const introHint = detectSemanticHints('大家好我是小明，专注 AI 工程效率', 'opening');
   assert.ok(introHint.tags.includes('intro-self'));
@@ -403,7 +407,14 @@ test('P1-6: semantic component catalog has 1:1 parity with all ui-lib components
     suggestions[1]!.candidates.some((c) => c.id === 'myth-vs-fact' || c.id === 'error-retype'),
     'turn-myth copy should surface myth-vs-fact or error-retype',
   );
-  assert.equal(suggestions[2]!.candidates[0]!.id, 'cta-endcard');
+  assert.ok(
+    suggestions[2]!.candidates[0]!.id === 'platform-cta' || suggestions[2]!.candidates[0]!.id === 'cta-endcard',
+    'closing triple-action copy should rank platform-cta or cta-endcard first',
+  );
+  assert.ok(
+    suggestions[2]!.candidates.some((c) => c.id === 'cta-endcard'),
+    'cta-endcard should remain in top closing candidates',
+  );
 
   const md = formatComponentCandidatesMarkdown('sem-test', suggestions);
   assert.ok(md.includes('lower-third') && md.includes('cta-endcard'));
@@ -446,7 +457,7 @@ test('P1-5 & P1-8: media-frame new modes compile cleanly and G5 createSchematicS
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   vm.runInNewContext(fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-timeline.js'), 'utf8'), sandbox);
-  vm.runInNewContext(fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-primitives.js'), 'utf8'), sandbox);
+  vm.runInNewContext(emitPrimitivesJs(), sandbox);
 
   const KFP = sandbox.KFPrimitives;
   assert.match(KFP.version, /^1\.[3-9]\./);
@@ -525,17 +536,15 @@ test('P1-5 & P1-8: media-frame new modes compile cleanly and G5 createSchematicS
           cameraMove: 'static',
           transitionIn: 'hard-cut',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-stage',
+            variant: 'tilt-reveal',
             props: {
-              mediaSrc: 'assets/page.png',
-              frameStyle: 'magazine',
-              scrollTour: {
-                startY: 0,
-                endY: 50,
-                stops: [{ yPct: 24, arriveAt: 1.0, holdSec: 1.2, highlightBox: { x: 10, y: 24, w: 70, h: 12 }, label: '关键条款' }],
-              },
+              media: 'assets/page.png',
+              sourceTag: 'DOCS',
+              focus: [{ x: 10, y: 24, w: 70, h: 20, scale: 1.45, label: '关键条款' }],
             },
-            motionRationale: '验证 scrollTour',
+            motionRationale: '验证 media-stage tilt-reveal + focus',
           },
           subtitleEmphasisWords: [],
           requiredUserInputs: [],
@@ -551,14 +560,15 @@ test('P1-5 & P1-8: media-frame new modes compile cleanly and G5 createSchematicS
           cameraMove: 'static',
           transitionIn: 'reframe-slide',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-crash-zoom',
+            variant: 'rebound',
             props: {
-              mediaSrc: 'assets/page.png',
-              frameStyle: 'blueprint',
-              echoBlur: true,
-              magnifier: { x: 42, y: 35, zoom: 2.2, label: '核心数据' },
+              media: 'assets/page.png',
+              target: { x: 42, y: 35, w: 28, h: 24, label: '核心数据' },
+              scale: 2.2,
             },
-            motionRationale: '验证 echoBlur + magnifier',
+            motionRationale: '验证 media-crash-zoom',
           },
           subtitleEmphasisWords: [],
           requiredUserInputs: [],
@@ -574,13 +584,17 @@ test('P1-5 & P1-8: media-frame new modes compile cleanly and G5 createSchematicS
           cameraMove: 'static',
           transitionIn: 'reframe-slide',
           bRoll: {
-            mode: 'media-frame',
+            mode: 'library',
+            componentId: 'media-grid-hero',
+            variant: 'morph',
             props: {
-              mediaSrc: 'assets/page.png',
-              frameStyle: 'hairline',
-              splitSlider: { compareMediaSrc: 'assets/after.png', beforeLabel: '改前', afterLabel: '改后' },
+              items: [
+                { src: 'assets/page.png', title: '改前' },
+                { src: 'assets/after.png', title: '改后' },
+              ],
+              heroIndex: 1,
             },
-            motionRationale: '验证 splitSlider',
+            motionRationale: '验证 media-grid-hero',
           },
           subtitleEmphasisWords: [],
           requiredUserInputs: [],
@@ -633,12 +647,9 @@ test('P1-5 & P1-8: media-frame new modes compile cleanly and G5 createSchematicS
     const res = compileTimelineToHyperFrames({ studioRoot: STUDIO_ROOT, projectDir: tmpProj, timeline: tl });
     const html = fs.readFileSync(res.indexHtmlPath, 'utf8');
     const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');
-    const stylesCss = fs.readFileSync(path.join(res.outDir, 'styles.css'), 'utf8');
-    assert.ok(stageJs.includes('mountMediaScrollTour'));
-    assert.ok(stageJs.includes('mountMediaSplitSlider'));
-    assert.ok(stylesCss.includes('studio-media-mag-loupe'));
-    assert.ok(stylesCss.includes('studio-media-echo-bed'));
-    assert.ok(stylesCss.includes('is-frame-magazine'));
+    assert.ok(html.includes('ui-lib/components/media-stage.js'));
+    assert.ok(html.includes('ui-lib/components/media-crash-zoom.js'));
+    assert.ok(html.includes('ui-lib/components/media-grid-hero.js'));
     assert.ok(html.includes('ui-lib/components/word-slot-cycle.js'));
     assert.ok(html.includes('ui-lib/components/danmu-praise.js'));
 

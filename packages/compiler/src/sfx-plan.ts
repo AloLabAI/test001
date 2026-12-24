@@ -7,6 +7,8 @@ import type {
   Storyboard,
 } from '@studio/schema';
 import type { SfxIndex, SfxIndexItem } from './sfx-lib.ts';
+import { mulberry32 } from './prng.ts';
+import { isMediaRequiredComponent } from './media-slots.ts';
 
 export const TIER_DB: Record<SfxTier, number> = {
   main: 0,
@@ -49,16 +51,6 @@ const JITTER: Record<SfxTier, { db: number; pitch: number }> = {
   support: { db: 2, pitch: 0.05 },
   ambient: { db: 2, pitch: 0.05 },
 };
-
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function filterBySize(items: SfxIndexItem[], size?: SfxSize): SfxIndexItem[] {
   if (!size || items.length < 3) {
@@ -207,7 +199,6 @@ export function deriveStructuralSfxCues(storyboard: Storyboard): SfxCue[] {
       });
     } else if (
       prev &&
-      seg.bRoll.mode !== 'continue' &&
       (seg.bRoll.enterEffect === 'carousel-left' ||
         seg.bRoll.enterEffect === 'carousel-right' ||
         seg.bRoll.enterEffect === 'carousel-up' ||
@@ -229,31 +220,139 @@ export function deriveStructuralSfxCues(storyboard: Storyboard): SfxCue[] {
       });
     }
 
-    // 3. Support cues for media-frame shutter / cursor clicks
-    if (seg.bRoll.mode === 'media-frame') {
+    // 2b. Crash-zoom-punch emphatic push + landing hit
+    if (
+      seg.cameraMove === 'crash-zoom-punch' ||
+      seg.bRoll.enterEffect === 'crash-zoom-punch'
+    ) {
+      const crashHitAt = Number((seg.startSec + 0.20).toFixed(2));
+      const crashLanding =
+        (seg.bRoll.props as Record<string, unknown> | undefined)?.crashLanding === 'slam'
+          ? 'slam'
+          : 'rebound';
+      pushMain({
+        at: crashHitAt,
+        cat: 'whoosh',
+        tier: 'main',
+        align: 'peak',
+        size: 's',
+        note: `${seg.id} crash-zoom-punch 急推加速`,
+        segmentId: seg.id,
+      });
+      cues.push({
+        at: crashHitAt,
+        cat: 'impact',
+        tier: 'support',
+        size: crashLanding === 'slam' ? 'm' : 's',
+        note: `${seg.id} crash-zoom-punch ${crashLanding === 'slam' ? '撞停落点' : '回弹到位'}`,
+        segmentId: seg.id,
+      });
+    }
+
+    // 2c. Slot choreography match-cut SFX (both single-slot cross-segment & intra-segment sequence[])
+    const emitSharedSfx = (st: NonNullable<typeof seg.bRoll.sharedTransition>, atEndSec: number, labelPrefix: string) => {
+      if (st.role === 'enter') return;
+      const stDur = st.durSec ?? 0.48;
+      if (st.mode === 'flip-to-next') {
+        pushMain({
+          at: Number((atEndSec + stDur * 0.46).toFixed(2)),
+          cat: 'flip',
+          tier: 'main',
+          size: 'm',
+          note: `${labelPrefix} 整卡 3D 翻面切镜`,
+          segmentId: seg.id,
+        });
+      } else if (st.mode === 'zoom-into-target' || st.mode === 'swap' || st.mode === 'absorb') {
+        pushMain({
+          at: Number((atEndSec + stDur * 0.36).toFixed(2)),
+          cat: 'whoosh',
+          tier: 'main',
+          align: 'peak',
+          size: st.mode === 'zoom-into-target' ? 'm' : 's',
+          note: `${labelPrefix} 卡槽编排 (${st.mode})`,
+          segmentId: seg.id,
+        });
+      } else if (st.mode === 'extract-box') {
+        pushMain({
+          at: Number((atEndSec + 0.14).toFixed(2)),
+          cat: 'whoosh',
+          tier: 'main',
+          align: 'peak',
+          size: 's',
+          note: `${labelPrefix} 焦点框抽离切镜`,
+          segmentId: seg.id,
+        });
+        cues.push({
+          at: Number((atEndSec + 0.06).toFixed(2)),
+          cat: 'pop',
+          tier: 'support',
+          size: 's',
+          note: `${labelPrefix} 焦点框抬起脱离`,
+          segmentId: seg.id,
+        });
+      }
+    };
+    if (seg.bRoll.sharedTransition) {
+      emitSharedSfx(seg.bRoll.sharedTransition, seg.endSec, seg.id);
+    }
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      const seq = seg.bRoll.sequence;
+      for (let k = 0; k < seq.length; k += 1) {
+        const act = seq[k]!;
+        const actEnd =
+          typeof act.endOffsetSec === 'number'
+            ? seg.startSec + act.endOffsetSec
+            : k < seq.length - 1
+              ? seg.startSec + seq[k + 1]!.startOffsetSec
+              : seg.endSec;
+        if (act.sharedTransition) {
+          emitSharedSfx(act.sharedTransition, actEnd, `${seg.id}.seq${k + 1}`);
+        }
+      }
+    }
+
+    // 3. Support cues for media-* components (media-crash-zoom whoosh+impact / media-stage shutter)
+    const primaryCompId = seg.bRoll.componentId;
+    if (primaryCompId === 'media-crash-zoom') {
+      const p = (seg.bRoll.props ?? {}) as Record<string, unknown>;
+      const segDur = Math.max(0.6, seg.endSec - seg.startSec);
+      const defPushAt = Math.min(Math.max(0.45, segDur * 0.28), Math.max(0.45, Math.min(1.30, segDur - 0.9)));
+      const pushAt =
+        typeof p.pushAt === 'number' && Number.isFinite(p.pushAt)
+          ? Math.max(0.18, Math.min(Math.max(0.24, segDur - 0.45), p.pushAt))
+          : defPushAt;
+      const pushDur =
+        typeof p.pushDur === 'number' && Number.isFinite(p.pushDur)
+          ? Math.max(0.12, Math.min(0.36, p.pushDur))
+          : 0.20;
+      const hitAt = Number((seg.startSec + pushAt + pushDur).toFixed(2));
+      const isSlam = seg.bRoll.variant === 'slam';
+      pushMain({
+        at: hitAt,
+        cat: 'whoosh',
+        tier: 'main',
+        align: 'peak',
+        size: 'm',
+        note: `${seg.id} media-crash-zoom 急推到位`,
+        segmentId: seg.id,
+      });
+      cues.push({
+        at: hitAt,
+        cat: 'impact',
+        tier: 'support',
+        size: isSlam ? 'm' : 's',
+        note: `${seg.id} media-crash-zoom ${isSlam ? '撞停震屏冲击' : '过冲回弹落位'}`,
+        segmentId: seg.id,
+      });
+    } else if (isMediaRequiredComponent(primaryCompId)) {
       cues.push({
         at: Number((seg.startSec + 0.1).toFixed(2)),
         cat: 'camera',
         tier: 'support',
         size: 's',
-        note: `${seg.id} 证据截图出现`,
+        note: `${seg.id} 实拍素材 ${primaryCompId} 出现`,
         segmentId: seg.id,
       });
-      const cursor = seg.bRoll.props?.cursor as { clicks?: unknown } | undefined;
-      if (cursor && Array.isArray(cursor.clicks)) {
-        for (const c of cursor.clicks) {
-          if (typeof c === 'number' && Number.isFinite(c) && c >= 0) {
-            cues.push({
-              at: Number((seg.startSec + c).toFixed(2)),
-              cat: 'click',
-              tier: 'support',
-              size: 's',
-              note: `${seg.id} 光标点击`,
-              segmentId: seg.id,
-            });
-          }
-        }
-      }
     }
 
     // 4. Support cues for multi-beat spoken lists (`props.cues`)
@@ -289,16 +388,39 @@ export function deriveStructuralSfxCues(storyboard: Storyboard): SfxCue[] {
       }
     }
 
-    // 5b. Support cues for persistent multi-segment scene continuations (`mode === 'continue'`)
-    if (seg.bRoll.mode === 'continue' && seg.bRoll.sceneRef) {
-      cues.push({
-        at: Number((seg.startSec + 0.08).toFixed(2)),
-        cat: seg.bRoll.sceneCamera ? 'whoosh' : 'pop',
-        tier: 'support',
-        size: 's',
-        note: `${seg.id} 持续舞台推进 (${seg.bRoll.sceneRef}${seg.bRoll.sceneState ? ':' + seg.bRoll.sceneState : ''})`,
-        segmentId: seg.id,
-      });
+    // 5b. Support cues for stage-level zero-code annotations (`bRoll.annotations`)
+    if (seg.bRoll.annotations) {
+      const annClicks = seg.bRoll.annotations.cursor?.clicks ?? [];
+      for (const c of annClicks) {
+        cues.push({
+          at: Number((seg.startSec + c).toFixed(2)),
+          cat: 'click',
+          tier: 'support',
+          size: 's',
+          note: `${seg.id} 标注光标点击`,
+          segmentId: seg.id,
+        });
+      }
+      for (const co of seg.bRoll.annotations.callouts ?? []) {
+        cues.push({
+          at: Number((seg.startSec + co.at).toFixed(2)),
+          cat: 'pop',
+          tier: 'support',
+          size: 's',
+          note: `${seg.id} 标注便签弹出`,
+          segmentId: seg.id,
+        });
+        if (typeof co.strikeAt === 'number') {
+          cues.push({
+            at: Number((seg.startSec + co.strikeAt).toFixed(2)),
+            cat: 'whoosh',
+            tier: 'support',
+            size: 's',
+            note: `${seg.id} 标注便签划掉`,
+            segmentId: seg.id,
+          });
+        }
+      }
     }
   }
 

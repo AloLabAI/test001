@@ -1,0 +1,165 @@
+/*
+  kf-number-arc-hook：圆弧数字滚落锁入标题钩子（如“5 分钟搭好 AI 剪辑系统”）。
+  独立语义组件，全量消费 --kf-* 语义令牌，兼容 16:9 / 9:16。
+*/
+
+.kf-number-arc-hook {
+  --kf-number-arc-hook-w: 82cqw;
+  --kf-number-arc-hook-pad-y: 3.2cqw;
+  --kf-number-arc-hook-pad-x: 4.0cqw;
+  --kf-number-arc-hook-radius: 2.2cqw;
+  --kf-number-arc-hook-arc-r: 13cqw;
+  --kf-number-arc-hook-num: 7.4cqw;
+  --kf-number-arc-hook-title: 3.5cqw;
+  --kf-number-arc-hook-sub: 1.35cqw;
+}
+
+.kf-number-arc-hook[data-kf-ratio="9:16"] {
+  --kf-number-arc-hook-w: 94cqw;
+  --kf-number-arc-hook-pad-y: 6.4cqw;
+  --kf-number-arc-hook-pad-x: 5.2cqw;
+  --kf-number-arc-hook-radius: 4.2cqw;
+  --kf-number-arc-hook-arc-r: 24cqw;
+  --kf-number-arc-hook-num: 15cqw;
+  --kf-number-arc-hook-title: 6.2cqw;
+  --kf-number-arc-hook-sub: 3.0cqw;
+}
+
+.kf-number-arc-hook-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-number-arc-hook-card {
+  position: relative;
+  width: var(--kf-number-arc-hook-w);
+  max-width: 100%;
+  min-height: 52%;
+  padding: var(--kf-number-arc-hook-pad-y) var(--kf-number-arc-hook-pad-x);
+  border-radius: var(--kf-number-arc-hook-radius);
+  background: color-mix(in srgb, var(--kf-color-surface) 94%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 52px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1em;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-number-arc-hook[data-kf-variant="transparent"] .kf-number-arc-hook-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-number-arc-hook-kicker {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-number-arc-hook-sub) * 0.85);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-number-arc-hook-stage {
+  position: relative;
+  width: 100%;
+  min-height: calc(var(--kf-number-arc-hook-num) * 1.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-number-arc-hook-arc {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kf-number-arc-hook-ghost {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-family: var(--kf-font-num);
+  font-weight: var(--kf-weight-black);
+  font-size: calc(var(--kf-number-arc-hook-num) * 0.64);
+  line-height: 1;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-number-arc-hook-headline-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.28em;
+  text-align: center;
+}
+
+.kf-number-arc-hook-hero-num {
+  display: inline-block;
+  font-family: var(--kf-font-num);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-number-arc-hook-num);
+  line-height: 0.94;
+  color: var(--kf-color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-number-arc-hook-unit {
+  display: inline-block;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-number-arc-hook-title);
+  line-height: 1.15;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-number-arc-hook-text {
+  display: inline;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-number-arc-hook-title);
+  line-height: 1.24;
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-number-arc-hook-em {
+  position: relative;
+  display: inline-block;
+}
+
+.kf-number-arc-hook-em-base {
+  color: var(--kf-color-text);
+}
+
+.kf-number-arc-hook-em-hot {
+  position: absolute;
+  inset: 0;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-number-arc-hook-sub {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-regular);
+  font-size: var(--kf-number-arc-hook-sub);
+  line-height: 1.45;
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  opacity: 0;
+}

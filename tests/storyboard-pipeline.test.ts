@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  isLightThemeId,
   ProjectConfigSchema,
   StoryboardSchema,
+  THEME_CATALOG,
+  ThemeIdSchema,
   TranscriptFileSchema,
 } from '../packages/schema/src/index.ts';
 import {
@@ -97,7 +100,7 @@ test('compileStoryboardToTimeline compiles valid storyboard & transcript into ca
         visualSubject: '左人右数分屏展示效率数据',
         speakerLayout: 'split-primary',
         layoutRationale: '数据量化用左人右图最直观',
-        cameraMove: 'reframe-slide',
+        cameraMove: 'static',
         transitionIn: 'reframe-slide',
         bRoll: {
           mode: 'library',
@@ -222,14 +225,18 @@ test('pip-corner transition guards: split exits cleanly (no holdBehindExpand), f
         cameraMove: 'static',
         transitionIn: 'hard-cut',
         bRoll: {
-          mode: 'media-frame',
+          mode: 'library',
+          componentId: 'media-stage',
+          variant: 'clean',
           props: {
-            mediaSrc: 'assets/tweet.png',
-            aspectRatio: 2.24,
-            kicker: 'X.COM',
-            stops: [
-              { x: 30, y: 86, w: 15, h: 8, label: '500 万浏览', arriveAt: 0.2, highlightAt: 0.45 },
-              { x: 2, y: 44, w: 32, h: 8, label: '让它快 100 倍', arriveAt: 1.5, highlightAt: 1.85 },
+            media: 'assets/tweet.png',
+            sourceTag: 'X.COM',
+            focus: [
+              { x: 30, y: 76, w: 20, h: 12, label: '500 万浏览', at: 0.4, scale: 1.5 },
+              { x: 4, y: 44, w: 32, h: 12, label: '让它快 100 倍', at: 1.8, scale: 1.6 },
+            ],
+            marks: [
+              { type: 'highlight', x: 30, y: 76, w: 20, h: 8, at: 0.65, tone: 'warning' },
             ],
           },
           motionRationale: '多点聚焦划线高亮',
@@ -345,12 +352,13 @@ test('pip-corner transition guards: split exits cleanly (no holdBehindExpand), f
 
     assert.equal(clip4.effectiveStartSec, 11.86);
 
-    // Verify upgraded media-frame multi-stop spotlight runtime & CSS emitted cleanly
-    assert.ok(stageJs.includes('function mountMediaSpotlight(opts)'));
-    assert.ok(stylesCss.includes('.studio-media-spotlight-badge'));
+    // Verify unified media-stage component runtime & CSS emitted cleanly
+    const indexHtml = fs.readFileSync(path.join(res.outDir, 'index.html'), 'utf8');
+    const mediaStageCss = fs.readFileSync(path.join(res.outDir, 'ui-lib', 'components', 'media-stage.css'), 'utf8');
+    assert.ok(indexHtml.includes('ui-lib/components/media-stage.js'));
+    assert.ok(mediaStageCss.includes('.kf-media-stage-focus-hud'));
 
     // Verify Batch 1 upgrades: measured MIT curves, film texture layer, and 48px landscape subtitle readability
-    const indexHtml = fs.readFileSync(path.join(res.outDir, 'index.html'), 'utf8');
     assert.ok(stageJs.includes("ease: 'snapSettle'"));
     assert.ok(stageJs.includes("ease: 'accelExit'"));
     assert.ok(stageJs.includes('function setupFilmTexture('));
@@ -443,6 +451,127 @@ test('cueLeadSec shifts component cues earlier cleanly and filmTexture=false omi
     });
     const indexHtml = fs.readFileSync(path.join(res.outDir, 'index.html'), 'utf8');
     assert.equal(indexHtml.includes('id="layer-film-texture"'), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Phase 2: wordsPath externalization, conditional runtime bundling, THEME_CATALOG parity, and ui-lib standalone boundary', () => {
+  // 1. THEME_CATALOG covers every ThemeIdSchema option with deterministic polarity
+  assert.deepEqual(
+    THEME_CATALOG.map((t) => t.id),
+    ThemeIdSchema.options,
+  );
+  assert.equal(isLightThemeId('warm-cream'), true);
+  assert.equal(isLightThemeId('espresso-amber'), false);
+  assert.equal(isLightThemeId('studio-obsidian'), false);
+  assert.equal(isLightThemeId('matte-charcoal'), false);
+  assert.equal(isLightThemeId('smoked-ember'), false);
+
+  // 2. ui-lib/preview.html stays strictly self-contained (no ../packages/ parent dependency)
+  const previewHtml = fs.readFileSync(path.join(process.cwd(), 'ui-lib', 'preview.html'), 'utf8');
+  assert.equal(previewHtml.includes('../packages/'), false);
+
+  // 3. wordsPath externalization + conditional bundling (library-only + buildProxies=false omits media-frame, kf-primitives & kf-sprite-player)
+  const project = ProjectConfigSchema.parse({
+    projectId: 'phase2-lean',
+    title: 'Phase 2 按需打包与外置词级测试',
+    aspectRatio: '16:9',
+    aRollPath: 'assets/a-roll.mp4',
+    srtPath: 'assets/subtitles.srt',
+    durationSec: 6,
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+  });
+
+  const transcript = TranscriptFileSchema.parse({
+    projectId: 'phase2-lean',
+    sourceSrt: 'assets/subtitles.srt',
+    durationSec: 6,
+    cues: [{ index: 1, startSec: 0.2, endSec: 5.5, text: '测试按需打包与外置词级时间戳。' }],
+    wordsPath: 'assets/words.json',
+  });
+
+  const storyboard = StoryboardSchema.parse({
+    version: '1.0',
+    projectId: 'phase2-lean',
+    title: 'Phase 2 测试',
+    aspectRatio: '16:9',
+    durationSec: 6,
+    approvedByUser: true,
+    directorNotes: ['验证按需打包'],
+    segments: [
+      {
+        id: 'seg-01',
+        startSec: 0,
+        endSec: 6,
+        transcriptExcerpt: '测试按需打包与外置词级时间戳',
+        visualSubject: '纯库组件卡',
+        speakerLayout: 'split-primary',
+        layoutRationale: '验证零 media-frame / 零 custom 精简产物',
+        cameraMove: 'static',
+        transitionIn: 'hard-cut',
+        bRoll: {
+          mode: 'library',
+          componentId: 'number-roll',
+          props: { from: 0, to: 75, unit: '%' },
+          motionRationale: '标准库组件',
+        },
+        subtitleEmphasisWords: ['按需打包'],
+        requiredUserInputs: [],
+      },
+    ],
+  });
+
+  const timeline = compileStoryboardToTimeline({ project, storyboard, transcript });
+  assert.equal(timeline.words, undefined);
+  assert.equal(timeline.wordsPath, 'assets/words.json');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-phase2-'));
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'assets', 'a-roll.mp4'), 'stub');
+    fs.writeFileSync(
+      path.join(tmpDir, 'assets', 'words.json'),
+      JSON.stringify({
+        segments: [
+          {
+            words: [
+              { word: '按需', start: 0.4, end: 0.9 },
+              { word: '打包', start: 0.9, end: 1.4 },
+            ],
+          },
+        ],
+      }),
+      'utf8',
+    );
+
+    const res = compileTimelineToHyperFrames({
+      studioRoot: process.cwd(),
+      projectDir: tmpDir,
+      timeline,
+      buildProxies: false,
+    });
+
+    const html = fs.readFileSync(res.indexHtmlPath, 'utf8');
+    const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');
+    const stylesCss = fs.readFileSync(path.join(res.outDir, 'styles.css'), 'utf8');
+
+    // External words.json resolved into STAGE_DATA.words while skipped from dist-hf/assets/
+    assert.ok(stageJs.includes('"word": "按需"'));
+    assert.ok(stageJs.includes('"word": "打包"'));
+    assert.equal(fs.existsSync(path.join(res.outDir, 'assets', 'words.json')), false);
+
+    // Unused runtimes cleanly omitted
+    assert.equal(stageJs.includes('function mountMediaSpotlight'), false);
+    assert.equal(stylesCss.includes('.mf-stage'), false);
+    assert.equal(fs.existsSync(path.join(res.outDir, 'runtime', 'kf-primitives.js')), false);
+    assert.equal(fs.existsSync(path.join(res.outDir, 'runtime', 'kf-sprite-player.js')), false);
+    assert.equal(html.includes('runtime/kf-primitives.js'), false);
+    assert.equal(html.includes('runtime/kf-sprite-player.js'), false);
+    // Bundle size dramatically smaller than unconditional ~140KB stage.js / ~55KB styles.css (saves ~85KB JS + ~42KB CSS)
+    assert.ok(stageJs.length < 65_000, `expected lean stage.js (<65KB), got ${stageJs.length}B`);
+    assert.ok(stylesCss.length < 22_000, `expected lean styles.css (<22KB), got ${stylesCss.length}B`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

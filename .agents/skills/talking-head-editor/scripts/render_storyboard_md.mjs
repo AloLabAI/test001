@@ -8,6 +8,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { StoryboardSchema } from '../../../../packages/schema/src/index.ts';
 import { auditMediaFrameMaxPush } from '../../../../packages/compiler/src/image-probe.ts';
+import { loadChannelProfile } from '../../../../packages/compiler/src/channel-brain.ts';
+
+const RECIPE_NAMES = {
+  'hero-type': 'R1 巨字宣言',
+  'speaker-sidebar': 'R2 真人侧栏',
+  'text-window': 'R3 左文右窗',
+  'tutorial-console': 'R4 教程控制台',
+  triptych: 'R5 三联',
+  'chapter-page': 'R6 章节页',
+};
+
+const STUDIO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../..');
 
 const projectDir = process.argv[2];
 if (!projectDir) {
@@ -110,29 +122,38 @@ const avgDur = sb.durationSec / Math.max(1, totalSegs);
 let pureARollSec = 0;
 const warnings = [];
 
+const channelProfile = loadChannelProfile(STUDIO_ROOT);
+const disabledLayouts = channelProfile.disabledLayouts ?? [];
+const disabledLayoutSet = new Set(disabledLayouts);
+
 for (let i = 0; i < sb.segments.length; i += 1) {
   const seg = sb.segments[i];
   const prevSeg = i > 0 ? sb.segments[i - 1] : null;
   const dur = seg.endSec - seg.startSec;
 
-  if (seg.bRoll.mode === 'none') {
-    const ownerSpan = findOwnerSpan(seg);
-    const bareDur = ownerSpan ? 0 : uncoveredDuration(seg);
+  if (disabledLayoutSet.has(seg.speakerLayout)) {
+    warnings.push(
+      `⛔ ${seg.id} 使用了当前已禁用的站位 \`${seg.speakerLayout}\`（校验与编译将直接拦截；请改用启用站位，或执行 \`npm run studio -- layouts enable ${seg.speakerLayout}\` 恢复）`,
+    );
+  }
+
+  if (seg.bRoll.mode === 'none' && !(Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0)) {
+    const bareDur = uncoveredDuration(seg);
     pureARollSec += bareDur;
     if (bareDur > 6.0) {
       warnings.push(
-        `⚠️ ${seg.id} 纯人像无动效时长 ${bareDur.toFixed(1)}s (>6s)，容易显得单调，建议加侧边负空间叠层、分屏或切 full-punch-in / slow-push`,
+        `⚠️ ${seg.id} 纯人像无动效时长 ${bareDur.toFixed(1)}s (>6s)，容易显得单调，建议加侧边负空间叠层、分屏或切 full-punch-in / cameraBeats[]`,
       );
     }
   } else {
-    if (dur < 1.2) {
-      warnings.push(`⚠️ ${seg.id} 动效停留仅 ${dur.toFixed(1)}s (<1.2s)，容易闪现看不清`);
+    const minFlashSec = sb.pacingProfile === 'fast-tech' ? 0.9 : 1.2;
+    if (dur < minFlashSec) {
+      warnings.push(`⚠️ ${seg.id} 动效停留仅 ${dur.toFixed(1)}s (<${minFlashSec}s)，容易闪现看不清`);
     }
-    const spanEnd = Math.min(sb.durationSec, Math.max(seg.endSec, seg.bRoll.spanEndSec ?? seg.endSec));
-    const spanDur = spanEnd - seg.startSec;
-    if (typeof seg.bRoll.durSec === 'number' && spanDur - seg.bRoll.durSec > 1.2) {
+    const spanDur = dur;
+    if (!Array.isArray(seg.bRoll.sequence) && typeof seg.bRoll.durSec === 'number' && spanDur - seg.bRoll.durSec > 1.2) {
       warnings.push(
-        `⚠️ ${seg.id} 动效时长 (${seg.bRoll.durSec.toFixed(1)}s) 短于片段跨度 (${spanDur.toFixed(1)}s)，播完后将静止 ${(spanDur - seg.bRoll.durSec).toFixed(1)}s，建议拉齐 durSec 或增加多节拍推进`,
+        `⚠️ ${seg.id} 动效时长 (${seg.bRoll.durSec.toFixed(1)}s) 短于片段跨度 (${spanDur.toFixed(1)}s)，播完后将静止 ${(spanDur - seg.bRoll.durSec).toFixed(1)}s，建议拉齐 durSec 或改用 sequence[] 多幕推进`,
       );
     }
     if (seg.bRoll.enterEffect === 'fade' || seg.bRoll.exitEffect === 'fade') {
@@ -199,14 +220,37 @@ lines.push(`# 分镜审核表 · ${sb.title}`);
 lines.push('');
 lines.push('> **🛑 审核门禁 1**：请审阅以下分镜方案与待补充信息清单；确认通过（或给出修改意见）后，AI 才会开始制作动效并启动浏览器预览。');
 lines.push('');
+const tasteRules = channelProfile.tasteRules ?? [];
+if (tasteRules.length > 0 || disabledLayouts.length > 0) {
+  lines.push('## 0. 生效频道审美规则与站位开关');
+  lines.push('');
+  if (disabledLayouts.length > 0) {
+    lines.push(
+      `- [\`layout\`] **当前禁用站位（严禁使用，可随时在 \`channel-profile.json\` 恢复）**：${disabledLayouts.map((id) => `\`${id}\``).join('、')}`,
+    );
+  }
+  for (const r of tasteRules) {
+    lines.push(`- [\`${r.category}\`] ${escapeCell(r.rule)} (${r.date})`);
+  }
+  lines.push('');
+}
 lines.push('## 1. 全局参数与节奏体检');
 lines.push('');
 lines.push(`| 项目 ID | 画幅 | 总时长 | 全局皮肤 | 镜头数 | 平均镜头时长 | 视觉动效覆盖率 | 审核状态 |`);
 lines.push(`| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |`);
 lines.push(
-  `| \`${sb.projectId}\` | \`${sb.aspectRatio}\` | ${sb.durationSec.toFixed(1)}s | \`${resolvedThemeId}\` | ${totalSegs} | ${avgDur.toFixed(1)}s | ${visualCoveragePct}% (纯人像 ${pureRatioPct}%) | ${sb.approvedByUser ? '✅ 已批准' : '⏳ 待审核'} |`,
+  `| \`${sb.projectId}\` | \`${sb.aspectRatio}\` | ${sb.durationSec.toFixed(1)}s | \`${resolvedThemeId}\`${sb.subtitleStyle ? ` (${sb.subtitleStyle})` : ''} | ${totalSegs} | ${avgDur.toFixed(1)}s | ${visualCoveragePct}% (纯人像 ${pureRatioPct}%) | ${sb.approvedByUser ? '✅ 已批准' : '⏳ 待审核'} |`,
 );
 lines.push('');
+if (sb.motif || sb.pacingProfile) {
+  const metaParts = [];
+  if (sb.pacingProfile) metaParts.push(`节奏档位：\`${sb.pacingProfile}\``);
+  if (sb.motif) {
+    metaParts.push(`全片贯穿母题：**${escapeCell(sb.motif.label)}**（${sb.motif.items.map((x) => `\`${escapeCell(x)}\``).join(' · ')}）`);
+  }
+  lines.push(`> ${metaParts.join(' ｜ ')}`);
+  lines.push('');
+}
 
 if (warnings.length > 0) {
   lines.push('**自动节奏体检提示：**');
@@ -215,6 +259,27 @@ if (warnings.length > 0) {
   }
   lines.push('');
 }
+
+// Continuous spatial stage summary (Gate 1 explicit check against monotonous library-only plans)
+const bentoSegs = sb.segments.filter((s) => s.bRoll.componentId === 'media-live-bento');
+const sharedSegs = sb.segments.filter((s) => Boolean(s.bRoll.sharedTransition));
+lines.push('### 连续空间与多视窗规划');
+lines.push('');
+if (bentoSegs.length === 0 && sharedSegs.length === 0) {
+  if (sb.durationSec > 20) {
+    lines.push('> ℹ️ 当前分镜未启用多视窗（`media-live-bento`）或跨镜共享转场（`sharedTransition`）。');
+  } else {
+    lines.push('> 当前为轻量短片，未启用多视窗或跨镜变形转场。');
+  }
+} else {
+  if (bentoSegs.length > 0) {
+    lines.push(`- **活体多视窗 (\`media-live-bento\`)**：${bentoSegs.map((s) => `\`${s.id}\``).join('、')}`);
+  }
+  if (sharedSegs.length > 0) {
+    lines.push(`- **跨镜变形衔接 (\`sharedTransition\`)**：${sharedSegs.map((s) => `\`${s.id}\` (${s.bRoll.sharedTransition.mode || 'dock'})`).join('、')}`);
+  }
+}
+lines.push('');
 
 lines.push('## 2. 待你补充的信息与素材清单（请优先确认）');
 lines.push('');
@@ -247,18 +312,20 @@ lines.push('');
 
 lines.push('## 3. 逐镜头分镜表');
 lines.push('');
-lines.push('| 镜头 | 时间段 | 口播摘录 | 画面主体 | 人物站位 & 选取理由 | 运镜 / 转场 | 组件与动效方案 & 合理性说明 |');
-lines.push('| :--- | :--- | :--- | :--- | :--- | :--- | :--- |');
+lines.push('| 镜头 | 时间段 | 口播摘录 | 画面主体 | 配方 | 人物站位 & 选取理由 | 运镜 / 转场 | 组件与动效方案 & 合理性说明 |');
+lines.push('| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |');
 
 for (const seg of sb.segments) {
   let brollLabel;
-  if (seg.bRoll.mode === 'none') {
-    const ownerSpan = findOwnerSpan(seg);
-    brollLabel = ownerSpan
-      ? `**承接上镜连续动效** \`${ownerSpan.componentId}\`（来自 \`${ownerSpan.ownerId}\`）`
-      : '**无 B-roll（纯人像留白）**';
-  } else if (seg.bRoll.mode === 'media-frame') {
-    brollLabel = `**上层媒体框** \`media-frame\``;
+  if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+    const seqParts = seg.bRoll.sequence.map((act, idx) => {
+      const cid = act.componentId;
+      const st = act.sharedTransition ? `→[${act.sharedTransition.mode}]` : '';
+      return `#${idx + 1} \`${cid}\`(+${act.startOffsetSec.toFixed(1)}s)${st}`;
+    });
+    brollLabel = `**镜内主队列** ${seqParts.join(' ')}`;
+  } else if (seg.bRoll.mode === 'none') {
+    brollLabel = '**无 B-roll（纯人像留白）**';
   } else if (seg.bRoll.mode === 'custom') {
     brollLabel = `**AI 自绘** \`${seg.bRoll.componentId || 'custom'}\``;
   } else {
@@ -267,13 +334,24 @@ for (const seg of sb.segments) {
 
   const metaBadges = [];
   if (seg.chapter) metaBadges.push(`章节: \`${escapeCell(seg.chapter)}\``);
+  if (seg.themeOverride) metaBadges.push(`极性/皮肤: \`${seg.themeOverride}\``);
+  if (seg.accentOverride) metaBadges.push(`色标: \`${seg.accentOverride}\``);
+  if (seg.backdropMedia) metaBadges.push(`底床: \`${escapeCell(path.basename(seg.backdropMedia.src))}\``);
+  if (seg.sectionHeader) {
+    metaBadges.push(`路标: \`${escapeCell((seg.sectionHeader.index ? seg.sectionHeader.index + ' ' : '') + seg.sectionHeader.title)}\``);
+  }
   if (seg.subTabs) {
     const activeTab = seg.subTabs.items[seg.subTabs.activeIndex] ?? '';
     metaBadges.push(`子Tab: \`${escapeCell(activeTab)}\``);
   }
-  if (seg.bRoll.mode !== 'none') {
-    if (seg.bRoll.spanEndSec) metaBadges.push(`延续至 ${fmtTime(seg.bRoll.spanEndSec)}`);
+  if (Array.isArray(seg.cameraBeats) && seg.cameraBeats.length > 0) {
+    metaBadges.push(`镜内推拉: ${seg.cameraBeats.map((b) => `+${b.atSec.toFixed(1)}s ${b.move}`).join(' → ')}`);
+  }
+  if (seg.bRoll.mode !== 'none' || (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0)) {
     if (seg.bRoll.slotPlacement) metaBadges.push(`槽位: \`${seg.bRoll.slotPlacement}\``);
+    if (seg.bRoll.sharedTransition) {
+      metaBadges.push(`卡槽编排: \`${seg.bRoll.sharedTransition.mode || 'dock'}\``);
+    }
     if (seg.bRoll.enterEffect || seg.bRoll.exitEffect) {
       metaBadges.push(`出入场: \`${seg.bRoll.enterEffect ?? 'auto'}\` → \`${seg.bRoll.exitEffect ?? 'auto'}\``);
     }
@@ -283,15 +361,27 @@ for (const seg of sb.segments) {
         .join(' → ');
       metaBadges.push(`演进节拍: ${beatSummary}`);
     }
+    if (seg.bRoll.annotations) {
+      const annParts = [];
+      if (seg.bRoll.annotations.cursor) annParts.push('光标');
+      if (seg.bRoll.annotations.callouts?.length) annParts.push(`便签/弯箭×${seg.bRoll.annotations.callouts.length}`);
+      if (annParts.length > 0) metaBadges.push(`镜级标注: ${annParts.join('+')}`);
+    }
   }
   const metaLine = metaBadges.length > 0 ? `<br>${metaBadges.join(' · ')}` : '';
 
-  const secLabel = seg.bRoll.secondaryOverlay
-    ? `<br>+ 叠层 \`${seg.bRoll.secondaryOverlay.componentId}\``
-    : '';
+  const overlayLabels = [];
+  if (Array.isArray(seg.bRoll.overlays)) {
+    for (const ov of seg.bRoll.overlays) {
+      const slotHint = ov.slotPlacement ? ` @${ov.slotPlacement}` : '';
+      const shHint = ov.sharedTransition ? ` →[${ov.sharedTransition.mode}]` : '';
+      overlayLabels.push(`<br>+ 叠层 \`${ov.componentId}\`${slotHint}${shHint}`);
+    }
+  }
+  const secLabel = overlayLabels.join('');
 
   lines.push(
-    `| \`${seg.id}\` | ${fmtTime(seg.startSec)}–${fmtTime(seg.endSec)} | ${escapeCell(seg.transcriptExcerpt)} | ${escapeCell(seg.visualSubject)} | \`${seg.speakerLayout}\`<br>${escapeCell(seg.layoutRationale)} | \`${seg.cameraMove}\` / \`${seg.transitionIn}\` | ${brollLabel}${metaLine}${secLabel}<br>${escapeCell(seg.bRoll.motionRationale)} |`,
+    `| \`${seg.id}\` | ${fmtTime(seg.startSec)}–${fmtTime(seg.endSec)} | ${escapeCell(seg.transcriptExcerpt)} | ${escapeCell(seg.visualSubject)} | ${seg.recipe ? `${RECIPE_NAMES[seg.recipe] ?? seg.recipe}` : '—'} | \`${seg.speakerLayout}\`<br>${escapeCell(seg.layoutRationale)} | \`${seg.cameraMove}\` / \`${seg.transitionIn}\` | ${brollLabel}${metaLine}${secLabel}<br>${escapeCell(seg.bRoll.motionRationale)} |`,
   );
 }
 lines.push('');

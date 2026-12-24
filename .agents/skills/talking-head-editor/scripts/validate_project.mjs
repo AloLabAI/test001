@@ -10,6 +10,8 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import {
   ProjectConfigSchema,
+  RoughCutMapSchema,
+  RoughCutPlanSchema,
   StoryboardSchema,
   TimelineSchema,
   TranscriptFileSchema,
@@ -20,6 +22,7 @@ import {
   resolveProjectsDir,
 } from '../../../../packages/compiler/src/fs-utils.ts';
 import { auditMediaFrameMaxPush } from '../../../../packages/compiler/src/image-probe.ts';
+import { loadChannelProfile } from '../../../../packages/compiler/src/channel-brain.ts';
 import { lintStoryboard } from '../../../../packages/compiler/src/storyboard-lint.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -149,10 +152,30 @@ function validateUiLib() {
   }
 }
 
-function validateProject(projectId) {
+const skippedLegacyProjects = [];
+
+function isLegacyMediaFrameProject(pDir) {
+  for (const name of ['storyboard.json', 'timeline.json']) {
+    const full = path.join(pDir, name);
+    if (!fs.existsSync(full)) continue;
+    try {
+      const raw = fs.readFileSync(full, 'utf8');
+      if (/"mode"\s*:\s*"media-frame"/.test(raw)) return true;
+    } catch {
+      // let normal schema check surface read errors
+    }
+  }
+  return false;
+}
+
+function validateProject(projectId, options = {}) {
   const pDir = resolveProjectDir(STUDIO_ROOT, projectId);
   if (!fs.existsSync(pDir)) {
     errors.push(`[project] 不存在项目目录：${formatDisplayPath(STUDIO_ROOT, pDir)}`);
+    return;
+  }
+  if (options.skipLegacyArchived && isLegacyMediaFrameProject(pDir)) {
+    skippedLegacyProjects.push(projectId);
     return;
   }
 
@@ -170,10 +193,17 @@ function validateProject(projectId) {
     }
   };
 
-  const proj = checkJson('project.json', ProjectConfigSchema, true);
+  const hasRoughCutPlan = fs.existsSync(path.join(pDir, 'rough-cut', 'cut-plan.json'));
+  const hasProjectJson = fs.existsSync(path.join(pDir, 'project.json'));
+  const proj = checkJson('project.json', ProjectConfigSchema, !hasRoughCutPlan);
   const tr = checkJson('transcript.json', TranscriptFileSchema, false);
   const sb = checkJson('storyboard.json', StoryboardSchema, false);
   const tl = checkJson('timeline.json', TimelineSchema, false);
+  checkJson(path.join('rough-cut', 'cut-plan.json'), RoughCutPlanSchema, false);
+  checkJson(path.join('rough-cut', 'cut-map.json'), RoughCutMapSchema, false);
+  if (!hasProjectJson && hasRoughCutPlan) {
+    return;
+  }
 
   if (sb) {
     for (const pushWarn of auditMediaFrameMaxPush(pDir, sb)) {
@@ -183,6 +213,10 @@ function validateProject(projectId) {
       project: proj,
       projectDir: pDir,
       transcript: tr,
+      disabledLayouts: options.disabledLayouts,
+      disabledLayoutLevel: options.disabledLayoutLevel ?? 'error',
+      componentTiers: options.componentTiers,
+      bannedComponentLevel: options.disabledLayoutLevel ?? 'error',
     });
     for (const err of sbLint.errors) {
       errors.push(`[storyboard-lint:${projectId}:${err.kind}] ${err.message}`);
@@ -217,38 +251,80 @@ const argv = process.argv.slice(2);
 const projectIdx = argv.indexOf('--project');
 const targetProject = projectIdx >= 0 ? argv[projectIdx + 1] : null;
 
-checkLicenseGuard();
-validateUiLib();
-for (const runtimeCss of ['kf-primitives.css', 'media-frame.css']) {
-  const cssPath = path.join(STUDIO_ROOT, 'packages', 'runtime', runtimeCss);
-  if (fs.existsSync(cssPath)) {
-    checkCssTokens(cssPath);
+function validateRuntimeDir(dirPath) {
+  if (!fs.existsSync(dirPath)) return;
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      validateRuntimeDir(full);
+    } else if (entry.name.endsWith('.css')) {
+      checkCssTokens(full);
+    } else if (entry.name.endsWith('.js')) {
+      checkRuntimeScriptSyntax(full);
+    }
   }
 }
-for (const runtimeJs of ['kf-timeline.js', 'kf-primitives.js', 'media-frame.js']) {
-  checkRuntimeScriptSyntax(path.join(STUDIO_ROOT, 'packages', 'runtime', runtimeJs));
-}
+
+checkLicenseGuard();
+validateUiLib();
+validateRuntimeDir(path.join(STUDIO_ROOT, 'packages', 'runtime'));
+
+const channelProfile = loadChannelProfile(STUDIO_ROOT);
+const disabledLayouts = channelProfile.disabledLayouts ?? [];
+const componentTiers = channelProfile.componentTiers;
 
 if (targetProject) {
-  validateProject(targetProject);
+  validateProject(targetProject, {
+    disabledLayouts,
+    disabledLayoutLevel: 'error',
+    componentTiers,
+  });
 } else {
   const projectsRoot = resolveProjectsDir(STUDIO_ROOT);
   if (fs.existsSync(projectsRoot)) {
     for (const entry of fs.readdirSync(projectsRoot, { withFileTypes: true })) {
       if (entry.isDirectory() && !entry.name.startsWith('.') && !entry.name.startsWith('_')) {
-        validateProject(entry.name);
+        validateProject(entry.name, {
+          disabledLayouts,
+          disabledLayoutLevel: 'warning',
+          componentTiers,
+          skipLegacyArchived: true,
+        });
       }
     }
   }
 }
 
-for (const w of warnings) {
-  console.warn(w);
+const verboseWarnings = argv.includes('--verbose');
+if (targetProject || verboseWarnings || warnings.length <= 8) {
+  for (const w of warnings) {
+    console.warn(w);
+  }
+} else {
+  const byProj = new Map();
+  for (const w of warnings) {
+    const m = /^\[[^:\]]+:([^:\]]+)/.exec(w);
+    const key = m ? m[1] : 'global';
+    byProj.set(key, (byProj.get(key) ?? 0) + 1);
+  }
+  const summary = Array.from(byProj.entries())
+    .map(([k, n]) => `${k}(${n})`)
+    .join(', ');
+  console.warn(
+    `⚠️ 全仓共 ${warnings.length} 条非阻断告警（${summary}）；单项目排查请用 npm run validate -- <projectId>，查看明细加 --verbose`,
+  );
 }
 
 const strictMode = argv.includes('--strict');
 if (strictMode && warnings.length > 0) {
   errors.push(...warnings.map((w) => `[strict] ${w}`));
+}
+
+if (skippedLegacyProjects.length > 0) {
+  console.log(
+    `ℹ️ 已跳过 ${skippedLegacyProjects.length} 个历史归档项目（含已移除的旧 mode:"media-frame"）：${skippedLegacyProjects.join(', ')}`,
+  );
 }
 
 if (errors.length > 0) {

@@ -1,0 +1,120 @@
+/*
+  kf-audio-wave-overlay：确定性人声频谱与关键词标签条叠层。
+*/
+
+.kf-audio-wave-overlay {
+  --kf-audio-wave-overlay-pad-x: 4cqw;
+  --kf-audio-wave-overlay-pad-y: 5cqh;
+  --kf-audio-wave-overlay-kicker-size: 2.6cqw;
+  --kf-audio-wave-overlay-title-size: 7.4cqw;
+  --kf-audio-wave-overlay-tag-size: 2.5cqw;
+  --kf-audio-wave-overlay-wave-h: 12cqh;
+  --kf-audio-wave-overlay-bar-gap: 1cqw;
+}
+
+.kf-audio-wave-overlay[data-kf-ratio="9:16"] {
+  --kf-audio-wave-overlay-pad-x: 6cqw;
+  --kf-audio-wave-overlay-pad-y: 5cqh;
+  --kf-audio-wave-overlay-kicker-size: 3.6cqw;
+  --kf-audio-wave-overlay-title-size: 9.8cqw;
+  --kf-audio-wave-overlay-tag-size: 3.2cqw;
+  --kf-audio-wave-overlay-wave-h: 10cqh;
+  --kf-audio-wave-overlay-bar-gap: 1.4cqw;
+}
+
+.kf-audio-wave-overlay-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--kf-audio-wave-overlay-pad-y) var(--kf-audio-wave-overlay-pad-x);
+}
+
+.kf-audio-wave-overlay-box {
+  width: 96%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqh;
+  opacity: 0;
+}
+
+.kf-audio-wave-overlay[data-kf-variant="card"] .kf-audio-wave-overlay-box {
+  padding: 4.5cqw 5cqw;
+  border-radius: 3.2cqw;
+  background: var(--kf-color-surface);
+  border: 0.2cqw solid var(--kf-color-line);
+  box-shadow: 0 1.4cqw 3.8cqw var(--kf-color-shadow);
+}
+
+.kf-audio-wave-overlay-kicker {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-audio-wave-overlay-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-audio-wave-overlay-kicker[hidden] {
+  display: none;
+}
+
+.kf-audio-wave-overlay-title {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-audio-wave-overlay-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  text-shadow: 0 0.6cqw 2cqw var(--kf-color-shadow);
+}
+
+.kf-audio-wave-overlay-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4cqw;
+}
+
+.kf-audio-wave-overlay-tags[hidden] {
+  display: none;
+}
+
+.kf-audio-wave-overlay-tag {
+  padding: 0.8cqw 2.2cqw;
+  border-radius: 1.2cqw;
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  border: 0.16cqw solid var(--kf-color-line);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-audio-wave-overlay-tag-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-audio-wave-overlay-tag.is-lit {
+  background: var(--kf-color-accent);
+  border-color: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-audio-wave-overlay-bars {
+  width: 100%;
+  height: var(--kf-audio-wave-overlay-wave-h);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--kf-audio-wave-overlay-bar-gap);
+}
+
+.kf-audio-wave-overlay-bar {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: bottom center;
+  transform: scaleY(0.12);
+}
+
+.kf-audio-wave-overlay-bar.is-soft {
+  background: color-mix(in srgb, var(--kf-color-accent) 48%, var(--kf-color-text-soft));
+}

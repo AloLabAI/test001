@@ -3,13 +3,14 @@
 本工作区包含两类任务，请按用户意图自动分流以保持上下文精简：
 
 ## 1. 日常剪辑出片模式（默认）
-当用户提供口播视频、`.srt` 字幕或讨论单期分镜/动效/预览/渲染时：
-- **直接激活 `.agents/skills/talking-head-editor/SKILL.md`** 并严格遵守 4 阶段 SOP 与 2 道强制门禁（门禁 1 审分镜、门禁 2 审预览）。
-- **上下文节流**：不要读取 `packages/`、`tests/` 或 `cli/` 源码，只需读取当期 `projects/<episodeId>/` 文件与 `ui-lib/INDEX.md` 薄索引。
+当用户提供口播视频（未粗剪原片或已粗剪视频）、`.srt` 字幕或讨论单期粗剪/分镜/动效/预览/渲染时：
+- **直接激活 `.agents/skills/talking-head-editor/SKILL.md`**（若仅需独立前置粗剪也可激活 `.agents/skills/rough-cut-director/SKILL.md`），并严格遵守可选阶段 0（粗剪前置 + 门禁 0 听审）+ 4 阶段精剪 SOP 与强制门禁（门禁 0 审粗剪纯音频、门禁 1 审分镜、门禁 2 审交互预览）。
+- **频道审美先行**：开新视频时按根目录 `channel-brief-template.md` 收集信息；阶段 2 策划前先读 `channel-style-guide.md`（构图配方 R1–R6、底床、一主一辅）与 `.agents/skills/talking-head-editor/references/composition-recipes.md`，每镜填 `recipe`；组件优先频道「招牌 / 常用」分级（`npm run tier -- list`），慎用组件须写理由。
+- **上下文节流**：不要读取 `packages/`、`tests/` 或 `cli/` 源码，只需读取当期 `projects/<episodeId>/` 文件、`ui-lib/INDEX.md` 与 `.agents/skills/talking-head-editor/references/`（按需渐进加载 `rough-cut.md`、`camera-and-transitions.md` 与 `rhetoric-routing.md`）。
 - **自绘组件隔离**：按需自绘的动效组件一律只写入当期 `projects/<episodeId>/custom-components/`，未经用户明确许可，严禁写入、修改或沉淀进 `ui-lib/`。
 - **频道视觉与强调色克制铁律**：
-  - 若用户未另行指定，默认优先使用专属皮肤 `espresso-amber`（胶片夜灯暖咖风 V1：暖琥珀台灯柔光晕 + 细腻手账星点）。
-  - **单一签名强调色克制原则**：全片仅消费当前皮肤的 `--kf-color-accent`（在 `espresso-amber` 下为暖灯琥珀橘 `#eb8c4a`），**只允许用在关键数字、当前激活标签、核心高亮卡与字幕重点词**；严禁在自绘组件中新增第二强调色、霓虹描边或彩虹渐变；每句字幕最多高亮 1 处核心词，禁止大段标色。
+  - 若用户未另行指定，默认优先使用专属全局皮肤 `matte-charcoal`（阳极氧化炭黑工作台：中性磨砂炭黑 `#161617` 零点阵底床 + 顶光 1px 微高光倒角与物理凹凸层差 + 暖象牙高对比主文 `#f3f2ee` + 陶土暖橙单强调色 `#e0824c` + `cinema-clean` 极轻无框字幕）；如需更通透的暗调焦散与玻璃层次，可选搭档皮肤 `smoked-ember`（烟熏玻璃暖光：`#141416` 单源暖琥珀柔光 + 半透明烟熏磨砂层 + 暖铜折射边 + `#e6864e`）；另保留 `espresso-amber` 与 `studio-obsidian`。
+  - **单镜单强调色克制原则**：单镜头内仅消费当前 `--kf-color-accent`（`matte-charcoal` 下为 `#e0824c`，`smoked-ember` 下为 `#e6864e`），**只允许用在关键数字、当前激活标签、核心高亮卡与字幕重点词**；严禁在同一画面堆砌多强调色、霓虹描边或彩虹渐变；每句字幕最多高亮 1 处核心词。仅在多工具横评类专题中，允许通过分镜级 `accentOverride`（`purple` / `coral` / `amber` / `emerald` / `sky` / `rose`）按章节主角切换局部色标。
 - 8GB 内存设备本地渲染一律使用 `--workers 1`。
 
 ## 2. 引擎与组件开发模式

@@ -250,3 +250,66 @@
     0 0 0 0.1cqw var(--kf-color-line),
     0 0.9cqw 2.2cqw var(--kf-color-shadow);
 }
+
+/* live-flow：正在输入三点气泡 + 底部输入框打字 + 表情贴纸反应 */
+.kf-chat-thread-reaction {
+  align-self: flex-end;
+  margin-top: -0.45em;
+  margin-right: 0.4em;
+  padding: 0.14em 0.5em;
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 4px 12px var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: 0.85em;
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-chat-thread-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.55em 0.9em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, var(--kf-color-surface));
+  border: 1px solid var(--kf-color-line);
+  align-self: flex-start;
+  opacity: 0;
+}
+
+.kf-chat-thread-typing-dot {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 999px;
+  background: var(--kf-color-text-soft);
+}
+
+.kf-chat-thread-composer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  margin-top: 0.7em;
+  padding: 0.62em 1.05em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 5%, var(--kf-color-backdrop));
+  border: 1px solid var(--kf-color-line);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-regular);
+  font-size: 0.86em;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-chat-thread-composer-send {
+  flex: 0 0 auto;
+  padding: 0.25em 0.75em;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: 0.85em;
+}

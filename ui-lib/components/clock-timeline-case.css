@@ -1,0 +1,305 @@
+/*
+  kf-clock-timeline-case：跳动电子钟 + 图文时间轴 / 24h 环形排队模型。
+  全部色彩/字体严格来自 skin/tokens.css（无裸色值、无 @keyframes）。
+*/
+
+.kf-clock-timeline-case-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.8cqh;
+  padding: 4% 4.5%;
+}
+
+.kf-clock-timeline-case-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqh;
+}
+
+.kf-clock-timeline-case-digits {
+  font-family: var(--kf-font-num);
+  font-size: clamp(44px, 8.2cqw, 118px);
+  font-weight: var(--kf-weight-black);
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--kf-color-text);
+}
+
+.kf-clock-timeline-case-clocksub {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.55cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-clock-timeline-case-trackwrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqh;
+}
+
+.kf-clock-timeline-case-cards {
+  display: grid;
+  gap: 1.2cqw;
+  width: 100%;
+}
+
+.kf-clock-timeline-case[data-kf-ratio="9:16"] .kf-clock-timeline-case-cards {
+  grid-template-columns: 1fr;
+}
+
+.kf-clock-timeline-case-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqh;
+  opacity: 0;
+}
+
+.kf-clock-timeline-case-card {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 2px solid var(--kf-color-line);
+  box-shadow: 0 12px 28px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8%;
+  text-align: center;
+}
+
+.kf-clock-timeline-case-step.is-active .kf-clock-timeline-case-card {
+  border-color: var(--kf-color-accent);
+}
+
+.kf-clock-timeline-case-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kf-clock-timeline-case-card-badge {
+  position: relative;
+  z-index: 2;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.1cqw, 15px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-clock-timeline-case-card-sub {
+  position: relative;
+  z-index: 2;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.2cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  margin-top: 0.4cqh;
+}
+
+.kf-clock-timeline-case-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3cqh;
+}
+
+.kf-clock-timeline-case-steplabel {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.45cqw, 20px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kf-clock-timeline-case-steptime {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 1.05cqw, 14px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-clock-timeline-case-rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--kf-color-line);
+  overflow: hidden;
+}
+
+.kf-clock-timeline-case-railfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+}
+
+.kf-clock-timeline-case-summary {
+  padding: 0.9cqh 2cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, var(--kf-color-surface));
+  border: 1.5px solid var(--kf-color-accent);
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.9cqw, 28px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+/* === Radial 24h variant === */
+.kf-clock-timeline-case-radial-layout {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+}
+
+.kf-clock-timeline-case[data-kf-ratio="9:16"] .kf-clock-timeline-case-radial-layout {
+  flex-direction: column;
+  gap: 3cqh;
+}
+
+.kf-clock-timeline-case-dialwrap {
+  position: relative;
+  width: 34cqw;
+  max-width: 380px;
+  aspect-ratio: 1 / 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-clock-timeline-case[data-kf-ratio="9:16"] .kf-clock-timeline-case-dialwrap {
+  width: 56cqw;
+}
+
+.kf-clock-timeline-case-dialsvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kf-clock-timeline-case-dial-bg {
+  fill: none;
+  stroke: var(--kf-color-line);
+  stroke-width: 18;
+}
+
+.kf-clock-timeline-case-dial-ai {
+  fill: none;
+  stroke: var(--kf-color-text);
+  stroke-width: 18;
+  stroke-linecap: butt;
+}
+
+.kf-clock-timeline-case-dial-human {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 22;
+  stroke-linecap: butt;
+}
+
+.kf-clock-timeline-case-dial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.4cqh;
+}
+
+.kf-clock-timeline-case-dial-big {
+  font-family: var(--kf-font-num);
+  font-size: clamp(32px, 4.8cqw, 68px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1;
+}
+
+.kf-clock-timeline-case-dial-sub {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.2cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-clock-timeline-case-outputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2cqw;
+  flex: 1;
+  max-width: 48cqw;
+}
+
+.kf-clock-timeline-case[data-kf-ratio="9:16"] .kf-clock-timeline-case-outputs {
+  max-width: 100%;
+  width: 100%;
+}
+
+.kf-clock-timeline-case-outcard {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 1.2cqh 1.2cqw;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 12px 28px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  opacity: 0;
+}
+
+.kf-clock-timeline-case-outimg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kf-clock-timeline-case-outtag {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 0.95cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  margin-bottom: 0.4cqh;
+}
+
+.kf-clock-timeline-case-outtitle {
+  position: relative;
+  z-index: 2;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.35cqw, 19px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}

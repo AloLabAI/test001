@@ -16,6 +16,7 @@ import {
   analyzeAudioProsodyFromPcm,
   buildProjectComponentCandidates,
   compileStoryboardToTimeline,
+  emitPrimitivesJs,
   compileTimelineToHyperFrames,
   deriveStructuralSfxCues,
   getCrossEpisodeCooldownComponents,
@@ -59,7 +60,7 @@ function makeMockTranscript(overrides?: Partial<TranscriptFile>): TranscriptFile
   });
 }
 
-test('Persistent multi-segment scene (sceneId + mode:continue) compiles ordered sceneCues, extends span, derives SFX, and passes lint', () => {
+test('Intra-segment sequence[] + overlays[] + media-frame compile cleanly, derive SFX, and pass lint', () => {
   const project = makeMockProject();
   const transcript = makeMockTranscript();
   const storyboard: Storyboard = StoryboardSchema.parse({
@@ -70,57 +71,50 @@ test('Persistent multi-segment scene (sceneId + mode:continue) compiles ordered 
     themeId: 'espresso-amber',
     durationSec: 18,
     approvedByUser: true,
-    directorNotes: ['验证跨段持久化世界舞台 + 可组合多叠层 + 废弃字段归一化'],
+    directorNotes: ['验证长镜头 sequence[] 镜内卡槽编排 + 可组合多叠层 + media-frame 组合'],
     segments: [
       {
         id: 'seg-01',
         startSec: 0,
-        endSec: 5,
-        transcriptExcerpt: '先鸟瞰整个系统的三大核心架构',
-        visualSubject: '无限画布全景鸟瞰',
+        endSec: 10,
+        transcriptExcerpt: '先鸟瞰整个系统的三大核心架构，再切换拆解核心转化引擎',
+        visualSubject: '无限画布鸟瞰 → 镜内切换核心引擎卡',
         speakerLayout: 'pip-canvas',
-        layoutRationale: '全画布世界舞台',
-        cameraMove: 'reframe-slide', // deprecated -> should normalize to static & emit warning
+        layoutRationale: '全画布世界舞台单镜双幕编排',
+        cameraMove: 'static',
         transitionIn: 'hard-cut',
         bRoll: {
           mode: 'library',
-          componentId: 'world-canvas',
-          sceneId: 'arch-world',
-          sceneState: 'overview',
-          sceneCamera: { x: 50, y: 50, scale: 0.9 },
-          props: { title: '架构全景' },
-          motionRationale: '建立跨段持久世界舞台',
-        },
-      },
-      {
-        id: 'seg-02',
-        startSec: 5,
-        endSec: 10,
-        transcriptExcerpt: '再把镜头推近到第一层核心转化引擎',
-        visualSubject: '俯冲聚焦节点 A',
-        speakerLayout: 'pip-canvas-right',
-        layoutRationale: '真人切右下圆头避开左侧焦点',
-        cameraMove: 'static',
-        transitionIn: 'reframe-slide',
-        bRoll: {
-          mode: 'continue',
-          sceneRef: 'arch-world',
-          sceneState: 'focus-node-a',
-          sceneCamera: { x: 25, y: 40, scale: 1.45 },
-          sceneData: { activeStep: 1 },
-          motionRationale: '不销毁 DOM，沿同一世界舞台推进镜头',
+          motionRationale: '镜内 sequence[] 先全景后聚焦，保持唯一主卡槽',
+          sequence: [
+            {
+              startOffsetSec: 0,
+              endOffsetSec: 5,
+              mode: 'library',
+              componentId: 'world-canvas',
+              props: { title: '架构全景' },
+              sharedTransition: { mode: 'swap', durSec: 0.42 },
+            },
+            {
+              startOffsetSec: 5,
+              mode: 'library',
+              componentId: 'kpi-row',
+              props: { items: [{ value: '3.2×', label: '核心转化' }] },
+            },
+          ],
           overlays: [
             {
               componentId: 'keyword-callout',
               slotPlacement: 'overlay-top',
-              startOffsetSec: 1.0,
+              startOffsetSec: 6.0,
+              endOffsetSec: 9.5,
               props: { keyword: '核心转化 ×3.2' },
             },
           ],
         },
       },
       {
-        id: 'seg-03',
+        id: 'seg-02',
         startSec: 10,
         endSec: 18,
         transcriptExcerpt: '紧接着拉出原图证据并叠加结论角标',
@@ -130,9 +124,10 @@ test('Persistent multi-segment scene (sceneId + mode:continue) compiles ordered 
         cameraMove: 'push-pan-left',
         transitionIn: 'reframe-slide',
         bRoll: {
-          mode: 'media-frame',
-          props: { mediaSrc: 'assets/proof.png' },
-          motionRationale: '真实素材摄影机配原生轻叠层组合',
+          mode: 'library',
+          componentId: 'media-stage',
+          props: { media: 'assets/proof.png' },
+          motionRationale: '真实素材舞台配原生轻叠层组合',
           overlays: [
             {
               componentId: 'lower-third',
@@ -152,46 +147,44 @@ test('Persistent multi-segment scene (sceneId + mode:continue) compiles ordered 
     ],
   });
 
-  // 1. Lint: valid sceneRef passes with 0 errors, catches deprecated cameraMove warning
+  // 1. Lint passes with 0 errors
   const lint = lintStoryboard(storyboard, { project, transcript });
   assert.equal(lint.pass, true);
-  assert.ok(lint.warnings.some((w) => w.kind === 'deprecated-field'));
 
   // 2. Compile storyboard -> timeline
   const timeline = compileStoryboardToTimeline({ project, storyboard, transcript });
 
-  // Deprecated cameraMove normalized to 'static'
-  assert.equal(timeline.aRoll.segments[0]?.cameraMove, 'static');
+  // seg-01 expanded into 2 sequential primary clips + 1 overlay with endOffsetSec
+  const seqClips = timeline.bRollTrack.filter((c) => c.segmentId === 'seg-01' && c.role === 'primary');
+  assert.equal(seqClips.length, 2);
+  assert.equal(seqClips[0]?.componentId, 'world-canvas');
+  assert.equal(seqClips[0]?.startSec, 0);
+  assert.equal(seqClips[0]?.endSec, 5);
+  assert.equal(seqClips[0]?.sharedTransition?.mode, 'swap');
+  assert.equal(seqClips[1]?.componentId, 'kpi-row');
+  assert.equal(seqClips[1]?.startSec, 5);
+  assert.equal(seqClips[1]?.endSec, 10);
+  assert.equal(seqClips[1]?.sharedTransitionIn?.mode, 'swap');
 
-  // Persistent scene clip spans seg-01 + seg-02 (0..10s) and carries 2 ordered sceneCues
-  const worldClip = timeline.bRollTrack.find((c) => c.sceneId === 'arch-world');
-  assert.ok(worldClip);
-  assert.equal(worldClip.startSec, 0);
-  assert.equal(worldClip.endSec, 10);
-  assert.equal(worldClip.sceneCues?.length, 2);
-  assert.equal(worldClip.sceneCues?.[0]?.state, 'overview');
-  assert.equal(worldClip.sceneCues?.[1]?.state, 'focus-node-a');
-  assert.equal(worldClip.sceneCues?.[1]?.camera?.scale, 1.45);
+  const seg1Overlay = timeline.bRollTrack.find((c) => c.segmentId === 'seg-01' && c.componentId === 'keyword-callout');
+  assert.ok(seg1Overlay);
+  assert.equal(seg1Overlay.startSec, 6);
+  assert.equal(seg1Overlay.endSec, 9.5);
+  assert.equal(seg1Overlay.slotPlacement, 'overlay-top');
 
-  // Continuation segment did NOT create duplicate primary clip, but DID mount its overlay at startSec + 1.0 = 6.0s
-  const contOverlay = timeline.bRollTrack.find((c) => c.segmentId === 'seg-02' && c.componentId === 'keyword-callout');
-  assert.ok(contOverlay);
-  assert.equal(contOverlay.startSec, 6);
-  assert.equal(contOverlay.slotPlacement, 'overlay-top');
+  // seg-02 mounted primary media-stage + 2 staggered composable overlays
+  const seg2Clips = timeline.bRollTrack.filter((c) => c.segmentId === 'seg-02');
+  assert.equal(seg2Clips.length, 3);
+  assert.ok(seg2Clips.some((c) => c.componentId === 'media-stage'));
+  assert.ok(seg2Clips.some((c) => c.componentId === 'lower-third' && c.startSec === 10.8));
+  assert.ok(seg2Clips.some((c) => c.componentId === 'clean-heading' && c.startSec === 11.5));
 
-  // seg-03 mounted primary media-frame + 2 staggered composable overlays
-  const seg3Clips = timeline.bRollTrack.filter((c) => c.segmentId === 'seg-03');
-  assert.equal(seg3Clips.length, 3);
-  assert.ok(seg3Clips.some((c) => c.mode === 'media-frame'));
-  assert.ok(seg3Clips.some((c) => c.componentId === 'lower-third' && c.startSec === 10.8));
-  assert.ok(seg3Clips.some((c) => c.componentId === 'clean-heading' && c.startSec === 11.5));
-
-  // Auto-SFX derives continuation transition cue
+  // Auto-SFX derives intra-segment swap cue
   const sfxCues = deriveStructuralSfxCues(storyboard);
-  assert.ok(sfxCues.some((c) => c.segmentId === 'seg-02' && c.note?.includes('持续舞台推进')));
+  assert.ok(sfxCues.some((c) => c.segmentId === 'seg-01' && c.cat === 'whoosh'));
 });
 
-test('Storyboard lint catches orphan continue sceneRef, overlay clutter (>2), and missing depth-sandwich matte', () => {
+test('Storyboard lint catches short sequence pacing, overlay clutter (>2), and missing depth-sandwich matte', () => {
   const project = makeMockProject(); // no aRollMattePath
   const storyboard = StoryboardSchema.parse({
     version: '1.0',
@@ -206,14 +199,17 @@ test('Storyboard lint catches orphan continue sceneRef, overlay clutter (>2), an
         id: 'seg-01',
         startSec: 0,
         endSec: 6,
-        transcriptExcerpt: '测试孤立续接与三明治告警',
-        visualSubject: '孤立 continue',
-        speakerLayout: 'full-center',
+        transcriptExcerpt: '测试过短幕间切换告警',
+        visualSubject: 'sequence 闪屏测试',
+        speakerLayout: 'pip-canvas',
         layoutRationale: '测试',
         bRoll: {
-          mode: 'continue',
-          sceneRef: 'missing-scene',
-          motionRationale: '应报 scene-continuity error',
+          mode: 'library',
+          motionRationale: '测试 sequence-pacing 告警',
+          sequence: [
+            { startOffsetSec: 0, endOffsetSec: 0.5, mode: 'library', componentId: 'clean-heading', props: { title: '太短' } },
+            { startOffsetSec: 0.5, mode: 'library', componentId: 'kpi-row', props: {} },
+          ],
         },
       },
       {
@@ -241,8 +237,7 @@ test('Storyboard lint catches orphan continue sceneRef, overlay clutter (>2), an
   });
 
   const lint = lintStoryboard(storyboard, { project });
-  assert.equal(lint.pass, false);
-  assert.ok(lint.errors.some((e) => e.kind === 'scene-continuity'));
+  assert.ok(lint.warnings.some((w) => w.kind === 'sequence-pacing'));
   assert.ok(lint.warnings.some((w) => w.kind === 'overlay-density'));
   assert.ok(lint.warnings.some((w) => w.kind === 'depth-sandwich'));
 });
@@ -426,15 +421,15 @@ test('Channel Director Brain persists episode history, audits visual weight budg
           visualSubject: '重截图',
           speakerLayout: 'pip-canvas',
           layoutRationale: '白板',
-          bRoll: { mode: 'media-frame', props: { mediaSrc: 'assets/a.png' }, motionRationale: '证据' },
+          bRoll: { mode: 'library', componentId: 'media-stage', props: { media: 'assets/a.png' }, motionRationale: '证据' },
         },
       ],
     });
 
     const rec = recordEpisodeToChannel(tmpRoot, sb1);
     assert.equal(rec.entry.openingComponent, 'rank-bars');
-    // 50% media-frame > default 35% budget -> triggers budget warning
-    assert.ok(rec.budgetWarnings.some((w) => w.includes('media-frame')));
+    // 50% media-* > default 35% budget -> triggers budget warning
+    assert.ok(rec.budgetWarnings.some((w) => w.includes('media-*')));
 
     const loaded = loadChannelProfile(tmpRoot);
     assert.equal(loaded.recentEpisodes.length, 1);
@@ -474,10 +469,7 @@ test('KFPrimitives v1.5.0 exposes sharedProps and deterministic bindSceneCues ca
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(
-    fs.readFileSync(path.join(STUDIO_ROOT, 'packages/runtime/kf-primitives.js'), 'utf8'),
-    sandbox,
-  );
+  vm.runInContext(emitPrimitivesJs(), sandbox);
 
   const KFP = (sandbox.window as { KFPrimitives: Record<string, unknown> }).KFPrimitives as {
     version: string;
@@ -491,7 +483,7 @@ test('KFPrimitives v1.5.0 exposes sharedProps and deterministic bindSceneCues ca
     };
   };
 
-  assert.equal(KFP.version, '1.5.0');
+  assert.ok(/^1\.[5-9]\.\d+$/.test(KFP.version), `expected KFPrimitives >= 1.5.0, got ${KFP.version}`);
   assert.ok(KFP.sharedProps.cursorArrowPath.length > 20);
   assert.ok(KFP.sharedProps.cursorHandPath.length > 20);
 

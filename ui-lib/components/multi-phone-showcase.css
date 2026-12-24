@@ -1,0 +1,179 @@
+/*
+  kf-multi-phone-showcase：2–4 台竖屏真机并排或扇形展示多赛道/多案例预览。
+  全部色彩/字体严格来自 skin/tokens.css（无裸色值、无 @keyframes）。
+*/
+
+.kf-multi-phone-showcase-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqh;
+  padding: 4% 4%;
+}
+
+.kf-multi-phone-showcase-title {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(20px, 2.8cqw, 38px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  text-align: center;
+}
+
+.kf-multi-phone-showcase-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4cqw;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.kf-multi-phone-showcase[data-kf-ratio="9:16"] .kf-multi-phone-showcase-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.2cqw;
+  align-content: center;
+}
+
+.kf-multi-phone-showcase-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1cqh;
+  width: 21%;
+  max-width: 260px;
+  opacity: 0;
+}
+
+.kf-multi-phone-showcase[data-kf-ratio="9:16"] .kf-multi-phone-showcase-item {
+  width: 100%;
+  max-width: none;
+}
+
+.kf-multi-phone-showcase-phone {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 17.5;
+  border-radius: 26px;
+  padding: 9px 7px 11px;
+  background: var(--kf-color-surface);
+  border: 2.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 44px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-multi-phone-showcase-item.is-active .kf-multi-phone-showcase-phone {
+  border-color: var(--kf-color-accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--kf-color-accent) 42%, transparent),
+    0 24px 52px var(--kf-color-shadow);
+}
+
+.kf-multi-phone-showcase-notch {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--kf-color-text);
+  opacity: 0.8;
+  z-index: 4;
+}
+
+.kf-multi-phone-showcase-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-backdrop) 84%, var(--kf-color-surface));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12% 10%;
+  gap: 0.7cqh;
+}
+
+.kf-multi-phone-showcase-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kf-multi-phone-showcase-tag {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 0.95cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-multi-phone-showcase-metric {
+  position: relative;
+  z-index: 2;
+  font-family: var(--kf-font-num);
+  font-size: clamp(20px, 2.5cqw, 36px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1;
+}
+
+.kf-multi-phone-showcase-cap {
+  position: relative;
+  z-index: 2;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.05cqw, 15px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-multi-phone-showcase-bar {
+  width: 36%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--kf-color-line);
+  margin: 7px auto 0;
+}
+
+.kf-multi-phone-showcase-label {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.55cqw, 22px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kf-multi-phone-showcase-wire {
+  position: absolute;
+  top: 18%;
+  left: 10%;
+  right: 10%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kf-multi-phone-showcase-wline {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--kf-color-line);
+}
+
+.kf-multi-phone-showcase-wline.is-short {
+  width: 60%;
+  background: color-mix(in srgb, var(--kf-color-accent) 45%, var(--kf-color-line));
+}

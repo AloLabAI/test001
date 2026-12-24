@@ -1,0 +1,7 @@
+# Search & AI indexing ignores (regenerable build copies, snapshots, proxies, raw ASR intermediates, procedural SFX)
+projects/*/dist-hf/
+projects/*/snapshots/
+projects/*/.proxy-cache/
+projects/*/raw/
+assets/sfx-lib/
+.hyperframes/

@@ -1,0 +1,225 @@
+/*
+  kf-daw-waveform-editor：macOS 音频波形编辑器 + 同步字幕轨 + 错词修正脉冲。
+  全部色彩/字体严格来自 skin/tokens.css（无裸色值、无 @keyframes）。
+*/
+
+.kf-daw-waveform-editor {
+  --kf-daw-pad: 2.8cqw;
+  --kf-daw-radius: 1.4cqw;
+}
+
+.kf-daw-waveform-editor-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5% 4%;
+}
+
+.kf-daw-waveform-editor-win {
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+  border-radius: var(--kf-daw-radius);
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 1px solid var(--kf-color-line);
+  box-shadow: 0 2cqw 5cqw var(--kf-color-shadow);
+}
+
+.kf-daw-waveform-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 1.2cqh 1.8cqw;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 72%, var(--kf-color-surface));
+  border-bottom: 1px solid var(--kf-color-line);
+}
+
+.kf-daw-waveform-editor-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+}
+
+.kf-daw-waveform-editor-dot {
+  width: 0.85cqw;
+  height: 0.85cqw;
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 50%;
+  background: var(--kf-color-line);
+}
+
+.kf-daw-waveform-editor-dot.is-accent {
+  background: var(--kf-color-accent);
+}
+
+.kf-daw-waveform-editor-title {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.25cqw, 17px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-daw-waveform-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8cqh;
+  padding: 1.4cqh 2.2cqw 2.2cqh;
+}
+
+.kf-daw-waveform-editor-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9cqw;
+}
+
+.kf-daw-waveform-editor-badge {
+  padding: 0.5cqh 1.2cqw;
+  border-radius: 999px;
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.2cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  background: color-mix(in srgb, var(--kf-color-accent) 18%, var(--kf-color-surface));
+  color: var(--kf-color-accent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 42%, transparent);
+}
+
+.kf-daw-waveform-editor-badge.is-primary {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  border-color: var(--kf-color-accent);
+}
+
+.kf-daw-waveform-editor-wavebox {
+  position: relative;
+  height: 19cqh;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 1.2cqw;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 84%, transparent);
+  border: 1px solid var(--kf-color-line);
+  overflow: hidden;
+}
+
+.kf-daw-waveform-editor-wbar {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text-soft) 36%, transparent);
+}
+
+.kf-daw-waveform-editor-wbar.is-played {
+  background: var(--kf-color-accent);
+}
+
+.kf-daw-waveform-editor-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0%;
+  width: 2.5px;
+  background: var(--kf-color-text);
+  box-shadow: 0 0 12px var(--kf-color-accent);
+  pointer-events: none;
+}
+
+.kf-daw-waveform-editor-clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.9cqw;
+}
+
+.kf-daw-waveform-editor[data-kf-ratio="9:16"] .kf-daw-waveform-editor-clips {
+  grid-template-columns: 1fr;
+}
+
+.kf-daw-waveform-editor-clip {
+  padding: 1cqh 1cqw;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 62%, transparent);
+  border: 1px solid var(--kf-color-line);
+  opacity: 0.45;
+}
+
+.kf-daw-waveform-editor-clip.is-active {
+  opacity: 1;
+  border-color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, var(--kf-color-surface));
+}
+
+.kf-daw-waveform-editor-tc {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 0.95cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  margin-bottom: 0.4cqh;
+}
+
+.kf-daw-waveform-editor-ctxt {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.2cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.32;
+  color: var(--kf-color-text);
+}
+
+.kf-daw-waveform-editor-fix {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1cqw;
+  padding: 1cqh 1.4cqw;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-color-accent) 10%, var(--kf-color-surface));
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(12px, 1.3cqw, 18px);
+  font-weight: var(--kf-weight-bold);
+  opacity: 0;
+}
+
+.kf-daw-waveform-editor-fix-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8cqw;
+}
+
+.kf-daw-waveform-editor-wrong {
+  color: var(--kf-color-danger, var(--kf-color-text-soft));
+  text-decoration: line-through;
+}
+
+.kf-daw-waveform-editor-arrow {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-daw-waveform-editor-right {
+  color: var(--kf-color-success, var(--kf-color-accent));
+}
+
+.kf-daw-waveform-editor-note {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(11px, 1.2cqw, 16px);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-daw-waveform-editor[data-kf-variant="compact"] .kf-daw-waveform-editor-clips {
+  display: none;
+}
+
+.kf-daw-waveform-editor[data-kf-variant="compact"] .kf-daw-waveform-editor-wavebox {
+  height: 24cqh;
+}

@@ -236,7 +236,7 @@ test('storyboard audio compilation + auditProjectSfx + mixProjectAudio run end-t
           visualSubject: '三点要点',
           speakerLayout: 'side-feather-right',
           layoutRationale: '融底切入',
-          cameraMove: 'reframe-slide',
+          cameraMove: 'static',
           transitionIn: 'chapter-wipe',
           bRoll: {
             mode: 'library',

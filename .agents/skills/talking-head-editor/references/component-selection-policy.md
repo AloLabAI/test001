@@ -1,80 +1,59 @@
 # 组件 3 级选取与动效合理性守则
 
-## 1. 3 级选取优先级（严格按序）
+## 1. 先定配方与宏观，再按 3 档选载体 + 通用卡槽编排
 
-1. **Tier 1 · 优先复用 `ui-lib` 官方组件库**（`bRoll.mode = "library"`）：
-   - 先读 `ui-lib/INDEX.md` 薄索引；锁定候选后，再读对应 `ui-lib/components/<name>.js` 中的 `doc` 与 `demo`，严格满足其 `props` 字段限制和建议 `dur`。
-2. **Tier 2 · 合法双槽组合 / 上层 `media-frame`（含多点运镜聚焦 `stops`）**（`mode = "media-frame"` 或使用 `secondaryOverlay`）：
-   - 当口播提到真实推文、网页、研报、产品界面、案例照片或实拍 B-roll 时，首选上层 `media-frame`，并**必须在 `requiredUserInputs` 中提示用户补充素材**！
-   - **多点运镜与真镂空聚光模式（`props.stops` + `spotlightMode: "cutout"`）**：当同一张截图或**真实录屏视频**需要依次聚焦 2–4 个关键区域（或做左右双窗 Diff 对比）时，**直接复用 `mode: "media-frame"` 并传入 `props.stops` 数组，无需从零自绘自定义组件**：
-     - `props`：`{ mediaSrc, mediaType?: "image"|"video", videoStartSec?, playbackRate?, spotlightMode?: "cutout"|"tint", dimOpacity?, motionBlur?, reflection?, tiltDeg?, cornerTicks?, aspectRatio?, kicker?, chrome?, clampToViewport?, exitDur?, cursor?: { path: [{ at, x, y, shape?: "arrow"|"pointer" }], clicks?, autoPointer?, exitAt?, size?, arc? }, callouts?: [{ at, endAt?, x, y, text, tone?, tiltDeg?, strikeAt?, arrowTo?: { x, y }, bend? }], stops: [{ x, y, w, h, radius?, secondaryBox?: { x, y, w, h, radius? }, scale?, ox?, oy?, label, tag?, stepText?, badgePos?: "top"|"bottom", arriveAt?, moveDur?, highlightAt?, highlightDur? }] }`
-     - **推荐优先使用 `spotlightMode: "cutout"`**：全屏压暗 64% + 对焦区精准圆角真镂空与发光细框，聚焦像素 100% 保持原色清晰（并支持 `secondaryBox` 双窗同屏 Diff 对比）；镜头急移时默认自动施加确定性速度方向模糊（静止帧 0 模糊）。
-     - **真实录屏视频支持**：传入 `.mp4`/`.webm`（或设 `mediaType: "video"`）即可按时间轴确定性逐帧同步播放录屏，可配 `reflection: true`（底部镜面反光）与 `callouts[]`（悬浮倾斜便签纸 + 红笔划掉线 + 单弧弯箭标注）。
-     - **坐标采集优先用 `npm run capture-page`**（自动 2× 全页长图 + 清场懒加载/粘性头 + 同会话 DOM 实测 `targets.json` 直接输出 `stops` 百分比坐标）；仅本地静态图再退回 `ffmpeg drawgrid` 10×10 网格校准。
-     - **进阶网页与多素材拍摄模式（`media-frame` 原生支持，无需自绘）**：
-       - `scrollTour`: `{ startY?, endY?, stops?: [{ yPct, arriveAt?, holdSec?, highlightBox?: { x, y, w, h }, label?, tag? }] }` —— 长网页匀速滚动拍摄 + 关键段减速停靠 + 内容坐标系绑定高亮；
-       - `magnifier`: `{ x, y, r?, zoom?, popAt?, exitAt?, anchorX?, anchorY?, label? }` —— 圆形局部放大镜 + 指向原位连接线 + 周边轻压暗；
-       - `echoBlur: true` —— 同源模糊底床（竖图/单图进横屏救星，清晰前景卡 + 同源放大高斯模糊压暗底床）；
-       - `splitSlider`: `{ compareMediaSrc, beforeLabel?, afterLabel?, startPct?, endPct?, sweepAt?, sweepDur? }` —— 同构图前后滑动对比分割线；
-       - `gallery`: `{ items: [{ src, label?, tag? }], layout?: 'fan' | 'grid', focusSequence?: number[] }` —— 2–5 张案例截图扇形/卡片墙铺开并依次抽出放大聚焦；
-       - `highlights`: `[{ x, y, w, h, at?, dur?, tone?: 'warning' | 'accent' | 'success', skewDeg? }]` —— 真实荧光笔色带顺文字行手绘涂抹高亮；
-       - `deviceMockup`: `'phone' | 'laptop'` —— 纯 `--kf-*` Token 极简真机模型容器（可配 `tiltDeg` 与 `reflection`，适合竖屏 App 演示进横屏）；
-       - `frameStyle`: `'default' | 'frameless' | 'hairline' | 'magazine' | 'blueprint' | 'polaroid'` —— 纯 `--kf-*` Token 极简边框（一片一式，严禁假播放器进度条）。
-     - **无壳悬浮与清晰度红线（`maxPush`）**：界面演示推荐 `chrome: false` 去掉多余浏览器外壳；`validate` 与 `storyboard-md` 会自动校验 `源图宽 / 显示宽`，若推近倍数超 `maxPush` 将在门禁 1 预警，提醒换高清原图或调低 `scale`。
-     - **拟真光标（`props.cursor`）**：弧线移动、速度倾角、到点按压，并默认在点击窗自动切换为清晰白底黑边**小手（`pointer`）**配轻涟漪反馈。
-   - 可在同一分镜内合法组合主视觉 + 轻量角标（如 `media-frame` + `secondaryOverlay: lower-third`），禁止两个重信息卡同时出现。
-3. **Tier 3 · AI 按契约现编多态场景（Macro-Scene / State Machine）**（`bRoll.mode = "custom"`）：
-   - **分层双轨原则**：常规快节奏数据/清单/反转仍优先走 Tier 1 `ui-lib` 提速；但遇到 **① 开篇黄金钩子（8–15s 连续演进）、② 核心底层机制拆解、③ 多产品同维横评、④ 宏大趋势总结长卷** 时，应**主动启用 Tier 3 Macro-Scene（搭配 `pip-canvas` 全出血白板 + `spanEndSec` + `bRoll.beats`）**，让同一批核心共享元素在单舞台内平滑经历 3–6 个形态跃迁（例如：斜排封面 → 归组对照 → 居中聚焦 → 变形为对比表头），彻底消除 4 秒一换陌生卡片的 PPT 割裂感。
-   - 在 `storyboard.json` 阶段先写明 `customSpec` 与 `beats: [{ atSec, label }]` 供用户门禁 1 审核；获批后再按 [custom-component-contract.md](./custom-component-contract.md) 调用 `KFTimeline.motion` 状态机原语与 `KFPrimitives` 视觉原语编写。
-   - **严格隔离红线**：自绘组件只允许写入当期 `projects/<projectId>/custom-components/`，**未经用户明确允许严禁写入或沉淀进 `ui-lib/`**。
+> **防偷懒路由锁**：写逐镜前先扫 `component-candidates.md` 的《宏结构编排建议》，为全片挑出 1–2 处高光连续段（优先用长镜头 **`bRoll.sequence[]` + 通用卡槽编排 `sharedTransition` + `bRoll.annotations` + `cameraBeats[]`**），再为每镜选定构图配方（`recipe` R1–R6，见 [composition-recipes.md](./composition-recipes.md)）和频道分级（`npm run tier -- list`：招牌优先且豁免冷却 / 常用按语义 / 慎用须在 `motionRationale` 写「慎用理由：……」 / 禁用硬报错）。字阶由引擎自动放大，严禁手写字号补偿。
 
-## 1.5 隐喻与微观情景剧优先检查（Metaphor & Micro-Sim Gate，阶段 2 必做）
+1. **Tier 1 · `ui-lib` 官方统一组件库（`mode: "library"`）**：全量 91 个可用官方组件（另含 `sample` 验证桩），按 `mediaPolicy` 分为三类：
+   - **纯生成组件（78 个，`mediaPolicy: "none"`）**：零外部素材直接驱动排印/图表/流程/拟物 UI；
+   - **混血组件（9 个，`mediaPolicy: "optional"`）**：`card-stack` / `multi-phone-showcase` / `entity-card` / `clock-timeline-case` / `social-card` / `creator-follow-card` / `app-dock-hub` / `logo-reveal` / `rank-bars`——有真图或 `.mp4` 录屏就贴图播放，缺省自动降级为组件自带卡片/线框/首字母；
+   - **实拍素材组件（4 个，`mediaPolicy: "required"`）**：`media-stage`（单图/录屏 + `clean` / `tilt-reveal` / `phone` + 正交 `focus` 放大聚焦与 `marks` 荧光划线/圈重点）、`media-crash-zoom`（6 帧急推点名 `rebound` / `slam`，全片 ≤ 2 次）、`media-grid-hero`（2×2 网格变形 1 主 3 辅）、`media-live-bento`（2–4 路画面同屏 Bento 同播）。统一使用组件原生外框 `frame: "card"`（贴边+1px光边）或 `"bleed"`（全屏槽位自动脱框），必写 `requiredUserInputs` 提示补图/录屏。
+   - **空间唯一 × 时间串行（一主多副）**：同一时刻最多 1 个主卡槽 + 最多 4 个轻副槽（`overlays[]`，支持 `endOffsetSec` 提前离场与 `sharedTransition: absorb` 飞入主槽）；长镜头内允许通过 `bRoll.sequence[]` 按时间串行接力多个主槽，并用 `sharedTransition`（`flip-to-next` / `swap` / `absorb` / `expand-from` / `dock` / `demote-backdrop`）和 `bRoll.annotations`（光标/弯箭头/划红杠便签）完成零代码多幕编排。
+   - 薄索引见 [ui-lib/INDEX.md](../../../../ui-lib/INDEX.md)，选中后运行 `npm run inspect -- <id1> <id2> [--compact]` 查精确参数。
+2. **Tier 2 · AI 自绘多态场景（`mode: "custom"`）**：仅限 ~5% **穿透卡槽操作内部子元素**的极端共享变形场景启用，先在 `storyboard.json` 写 `customSpec` + `beats` 走门禁 1；获批后按 [custom-component-contract.md](./references/custom-component-contract.md) 只写入当期 `projects/<projectId>/custom-components/`，严禁修改 `ui-lib/`。
 
-禁止把“机制原理、痛点反差、多产品横评、工具自动化、时代演进”懒惰地全塞进 `num-list` / `vs-table` 纯文字卡片！策划上述段落前，必须在 `storyboard.md` 的 `motionRationale` 或 `customSpec` 中先明确：
-1. **微型 UI 情景剧优先（Playable Micro-Simulations）**：优先把抽象卖点/痛点演成 5–8 秒可感知哑剧——例如用 `KFPrimitives.createFormRecordSim` 演示“操作一次 → 自动录制 1-2-3 步骤学会”、用 `createLiveChatSync` 演示“右侧手机实况省钱对话 → 左侧清单同步打勾”、用 `createSharedBaseline` 让多款产品在同一虚线地平线上靠跨栏/砖墙直接比出高低、用 `createFlipCalendar` 演示倒计时主动提醒、用 `createGhostWatermark` 搭配纯 2D 水平轨道做时代演进长卷；
-2. **核心物理 / 生活隐喻**：例如用跨栏高度代表价格门槛（`KFPrimitives.createHurdleSvg`）、红砖墙砌起/坍塌代表网络阻隔（`createBrickWallSvg`）、电池掉电代表配额告急（`createBatterySvg`）、昼夜天空盒代表 7×24 云端运行、道路分岔口代表产品定位分化；
-3. **跨拍共享元素 & 单焦点退暗**：标明哪些对象（产品卡、拟人角色、目录卡）会保持对象恒常性持续演进；多列总结表（2–3 列）必须采用**单列聚焦、非活跃列退暗（Active-Focus Dimming）**，绝不所有列同时 100% 满亮轰炸；
-4. **具象案例颗粒度（Micro-Specificity）**：情景剧与示例卡严禁写空洞占位词（如“任务 A / 方案 B / 数据指标 1”），必须使用与口播语义贴合的真实颗粒度文案（如 `报表.xlsx`、`订单 #2452`、`¥499 → ¥459`、`厦门 → 香港`）。
+## 2. 隐喻与微观情景剧优先检查（阶段 2 必做）
 
-## 2. 动效编排五大导演法则（必守）
+禁止把“机制原理、痛点反差、多产品横评、自动化流程、时代演进”全塞进 `num-list` / `vs-table` 纯文字卡：
+1. **高表现力组件 + 卡槽编排优先**：功能→成果反差用 `card-flip-reveal`；模板库建立用 `card-stack`；AI 校验解析用 `scan-verify`；一位多角色用 `avatar-slot-cycle`；长卷急刹用 `scroll-brake`；版本演进用 `timeline-travel`；多步 CLI 巡航用 `terminal-3d`；多幕流程串联用长镜头 `bRoll.sequence[]` + `sharedTransition` + `bRoll.annotations` 光标/弯箭头。
+2. **单焦点退暗 & 具象颗粒度**：多列对比必须当前列高亮、余列退暗；禁止写“任务 A / 方案 B / 指标 1”，必须写贴合口播的真实颗粒度文案（如 `报表.xlsx`、`¥499 → ¥459`）。
 
-1. **体量匹配法则（Hero-Scale Matching）**：
-   - 凡是**核心产品、主角工具、重磅概念**的首次揭晓，**严禁用角落小号 `lower-third` 敷衍**！必须升格为主舞台分屏（`split-primary` / `split-secondary`）或居中大舞台（`pip-corner`）呈现。
-   - `lower-third` 仅限人物头衔、嘉宾姓名、数据出处等次要轻注脚，且单次不宜独自撑场超过 `3.5s`。
-2. **口播节拍同步与多阶段推进法则（Speech-Driven Multi-Beat）**：
-   - 严禁让一张单薄静态卡片撑满一整段包含多个信息点的口播！
-   - 当口播在单镜内连续列举 2–4 个要素、步骤或因果推演（如“字幕、动效、BGM”或“转文字 → 当导演 → 抓重点”）时，组件必须拆成对应的多节拍/多阶段内部演进，每个视觉动作严格对齐 `.srt` 对应词语的时间戳。
-3. **零死等法则（Zero Frozen Card）**：
-   - `bRoll.durSec` 必须覆盖至片段（或 `spanEndSec`）结束前 `0.3–0.5s`，杜绝前 2 秒播完动画后画面死寂不动；若需较长停留，必须辅以持续微动态（如播放头扫描、均衡器跳动、斜向扫光、后续节点展开）。
-4. **跨镜头视觉连续性法则（Cross-Segment Continuity via `spanEndSec`）**：
-   - 当相邻 2 个（或多个）镜头在讲述同一流程的连续动作（例如镜头 A“准备好口播原片” → 镜头 B“直接丢给工具”）时，**严禁切镜后销毁旧卡片、重建一套割裂的新卡片**！
-   - 正确做法：在前镜头设置 `bRoll.spanEndSec = 后镜头.endSec`，后镜头设 `bRoll.mode = "none"`，让已有卡片稳稳锚定在原位，并在后镜头时间段内直接在原图上拉出连线、展开新模块完成对接。
-5. **负空间优先与透明融合法则**：
-   - 全屏口播配叠层优先利用人物另一侧负空间（`overlay-left` / `overlay-right`），绝不压在人物头顶；所有子槽位组件保持外框通透，不加多余黑色不透明底盒遮盖画布网格。
+## 3. 动效编排五大导演法则
 
-## 3. 口播语义选型流程与类别停留基线
+1. **体量匹配**：主角产品/核心概念首次揭晓禁用角落小号 `lower-third`，必须升格为主舞台分屏或 `pip-canvas`/`pip-corner`；`lower-third` 仅限人物头衔/出处注脚（≤3.5s）。
+2. **口播节拍同步**：单镜连举 2–4 个要点时必须拆内部多节拍（`cues` / `beats`），严格对齐 `.srt` 词语时间戳。
+3. **零死等**：`bRoll.durSec` 覆盖至镜尾前 `0.3–0.5s`（`fast-tech` 镜尾保护带 ≥0.35s），杜绝播完死等。
+4. **视觉连续性优先靠「长镜头 `sequence[]` + 通用卡槽编排」**：人物站位不变的多幕推进优先合并为长单镜（全屏时配 `cameraBeats[]` 推拉），人物站位变化时拆镜并在交界处配 `sharedTransition`（如 `flip-to-next` 跨槽反转、`absorb` / `expand-from`、`demote-backdrop`）。
+5. **负空间优先与容器通透**：全屏叠层优先落人物另一侧负空间（`overlay-left`/`right`），禁压头顶；子槽位组件外框通透，不套多余黑底大盒。
 
-**禁止靠记忆盲选组件**：全量 61 个官方组件的“何时用”以 [ui-lib/INDEX.md](../../../../ui-lib/INDEX.md) 为唯一薄索引，语义匹配由 `npm run suggest -- <projectId>`（`component-semantics.ts`）结合前 2 镜轮换扣分自动推荐。下表仅规定各类组件的**站位模式与最小停留时间基线**：
+## 4. 类别停留基线与最小时长
 
-| 组件类别 / 特殊件 | 代表组件（完整清单查 `ui-lib/INDEX.md`） | 推荐站位 | 最小停留 |
+| 载体类别 | 典型代表 | 推荐站位 | 最小停留 |
 | :--- | :--- | :--- | :--- |
-| 标题与开场/章节 | `title-card`、`clean-heading`、`chapter-toc`、`title-demote` | `cutaway-full-broll` / `pip-canvas` / `split-primary`（`clean-heading` 支持 `overlay-top`） | 2.2–3.4s |
-| 轻叠层 / 金句 / 批注 / 节拍词 | `keyword-callout`、`beat-stack`、`alert-banner`、`annotation-cue`、`icon-pop`、`word-slot-cycle`、`danmu-praise` | `full-center` / `full-punch-in`（自动落侧边负空间）或 `secondaryOverlay` | 1.8–3.0s |
-| 人物头衔与出处轻注脚（**非主角产品**） | `lower-third`（`card` / `transparent`） | `full-center`（默认 `overlay-bottom`） | 2.0–3.5s |
-| 片尾转化卡 | `cta-endcard`（`card` / `transparent`） | `cutaway-full-broll` / `pip-corner` / `split-primary` | 2.6s |
-| 数据指标与图表 | `number-roll`、`split-flap`、`kpi-row`、`ring-gauge`、`bar-chart-grow`、`line-chart`、`donut-breakdown`、`rank-bars`、`cell-grid`、`gauge-meter` | `split-primary` / `pip-corner` / `cutaway-full-broll` | 2.4–3.4s（`stack-count` ≥ 4.0s） |
-| 对比 / 反转 / 矩阵 / 分层 | `comparison-split`、`myth-vs-fact`、`error-retype`、`vs-table`、`tier-compare`、`quadrant-matrix`、`venn-overlap`、`spectrum-scale`、`pyramid-layers`、`layer-stack`、`nested-rings`、`rack-focus-pair` | `cutaway-full-broll` / `pip-corner` / `split-primary` | 2.8–3.4s |
-| 流程 / 清单 / 因果 / 拆解 | `three-step-flow`、`timeline-scan`、`cause-chain`、`iteration-loop`、`io-pipeline`、`branch-tree`、`checklist-pop`、`num-list`、`spec-fill`、`bento-grid`、`big-left`、`equation-card` | `pip-corner` / `cutaway-full-broll` / `split-primary` | 3.0–3.4s |
-| 文本 / 终端 / 代码 / 对话 / 社媒 | `concept-spotlight`、`quote-card`、`text-highlight`、`code-diff`、`terminal-window`、`chat-thread`、`social-card`、`countdown-cue` | `split-primary` / `pip-corner` / `cutaway-full-broll` | 2.6–3.4s |
-| 长时多段结构特例 | `skeleton-fill`（6 块骨架填装）、`line-swap`（3 组逐行切换）、`world-canvas`（2–6 站空间导览） | `pip-corner` / `cutaway-full-broll` | `skeleton-fill` ≥ 4.8s；`line-swap` ≥ 7.5s；`world-canvas` 8.0–14s |
-| 真实截图 / 网页 / 实拍录屏 | `media-frame`（**必提示用户补图**；网页优先 `npm run capture-page`） | `pip-corner` / `split-primary` / `pip-canvas` | 2.5s |
-| 跨镜连续流 / 极短停顿 | `none`（承接上镜 `spanEndSec` 或短微推） | `full-center` / `full-punch-in` | 1.5–4.0s |
+| 标题 / 章节 / 母题 | `title-card`、`clean-heading`、`brace-expand`、`avatar-slot-cycle`、`title-demote`、`app-dock-hub` | `cutaway-full-broll` / `pip-canvas` / `pip-corner` | 1.6–4.4s |
+| 轻叠层 / 负空间短语 | `kinetic-phrase`、`beat-stack`、`slider-pill`、`audio-wave-overlay`、`keyword-callout`、`word-slot-cycle`、`alert-banner` | `full-center` / `full-punch-in` 侧边或 `sidecar` | 1.0–3.0s |
+| 身份/出处角标 | `lower-third` | `full-center` (`overlay-bottom`) | 2.0–3.5s |
+| 数据 / 对比 / 流程 / 终端 | `kpi-row`、`bar-chart-grow`、`comparison-split`、`card-flip-reveal`、`card-stack`、`three-step-flow`、`scan-verify`、`scroll-brake`、`timeline-travel`、`terminal-3d` | `split-*` / `pip-corner` / `pip-canvas` / `cutaway-full-broll` | 常规 2.4–3.6s；`card-flip-reveal`≥4.2s、`card-stack`≥4.6s、`scroll-brake`/`timeline-travel`≥4.0s、`scan-verify`≥3.8s、`terminal-3d`≥6.0s |
+| 长时多段结构 | `skeleton-fill`、`line-swap`、`world-canvas` | `pip-corner` / `cutaway-full-broll` | `skeleton-fill`≥4.8s、`line-swap`≥7.5s、`world-canvas` 8–14s |
+| 实拍素材组件 | `media-stage`、`media-crash-zoom`、`media-grid-hero`、`media-live-bento` | `pip-canvas` / `pip-corner` / `cutaway-full-broll` | ≥2.4s |
 
-## 4. 「待用户补充信息」强制触发规则（`requiredUserInputs`）
+## 5. 高频易混群一句话拍板矩阵（8 大撞车家族）
 
-遇到以下任何情况，必须在分镜 `requiredUserInputs` 中显式列出：
-1. 选用 `media-frame` 时 → 必问 `mediaSrc`（截图/图片路径）与可选 `focusBox` 高亮区域，并给出「若跳过则回退为纯矢量卡片或抽象占位」的默认降级方案。
-2. 口播出现模糊数量（如“涨了好几倍”、“省了很多时间”）且计划使用 `number-roll` / `split-flap` / `stack-count` → 必向用户确认精确数字，或建议降级为 `keyword-callout`。
-3. 出现 `lower-third` 人物介绍但 `.srt` 未说全头衔/公司 → 必向用户确认头衔文案。
-4. 引用外部报告/名言但 `.srt` 未提来源 → 必提示用户确认出处或选择留空隐藏。
-5. 口播提到多个真实产品/AI 工具/品牌（如豆包、Cursor、OpenAI、Claude 等）或频道专属吉祥物 → 必在 `requiredUserInputs` 中以 `kind: "brand-asset"` 汇总 Logo / 吉祥物透明 PNG 收集清单，并注明跳过时降级为规范几何首字母徽章。
+| 易混家族 | 一句话分流决策 |
+| :--- | :--- |
+| **1. 时间线与演进** | 简洁节点 → `timeline-scan`；变速弹簧+末刻度推近（≥4s） → `timeline-travel`；电子钟/24h 实战（支持插图/视频） → `clock-timeline-case` |
+| **2. 对比、定价与反转** | 双栏文字 → `comparison-split`；多维打勾表 → `vs-table`；档位定价 → `tier-compare`；功能→成果 3D 翻面 → `card-flip-reveal`；误区反转 → `myth-vs-fact` / `error-retype`；拉焦切主 → `rack-focus-pair`；多路实拍视频同屏对比 → `media-live-bento` |
+| **3. 实证聚焦与体检** | 截图平缓放大聚焦+荧光划线/圈重点 → `media-stage`（`focus` + `marks`）；单目标一拍 6 帧急推（全片≤2次，crashZoom） → `media-crash-zoom`（`rebound`\|`slam`）；无外图扫光解析 → `scan-verify` |
+| **4. 列表、长卷与接力** | 编号原则 → `num-list`；打勾验收 → `checklist-pop`；侧边速弹 → `beat-stack`；长日志急刹钉一条 → `scroll-brake`；短词句尾轮换 → `word-slot-cycle`；同位多角色轮换 → `avatar-slot-cycle` |
+| **5. 多图与多作品空间** | 3–9 张叠摞展扇抽主卡（支持可选 `media`） → `card-stack`；2×2 网格切 1 主 3 辅 → `media-grid-hero`；2–4 路视频/图同播 → `media-live-bento`；多台竖屏手机（支持图/录屏） → `multi-phone-showcase` |
+| **6. 原文、文档与代码** | 书摘大引号 → `quote-card`；纯文荧光划重点 → `text-highlight`；真原图荧光划线/圈重点 → `media-stage`（`marks`）；代码 Diff → `code-diff`；代码滑焦走读 → `code-walk`；单窗 CLI → `terminal-window`；多窗 3D CLI（≥6s） → `terminal-3d` |
+| **7. 数据与量级冲击** | 单数滚动 → `number-roll`；翻牌强记忆 → `split-flap`；并列 KPI → `kpi-row`；单指标+迷你折线 → `metric-sparkline`；柱状对比 → `bar-chart-grow`；大数结论+归因 → `big-left`；占比 → `donut-breakdown`/`cell-grid`；走势拐点 → `line-chart` |
+| **8. 开场定调与轻叠层** | 不透明幕布 → `title-card`；无框双色标题 → `clean-heading`；花/方括号拉幕 → `brace-expand`；圆弧数字钩子 → `number-arc-hook`；极简无框短语 → `kinetic-phrase`；侧边速弹 → `beat-stack` |
+
+## 6. 「待用户补充信息」强制触发规则（`requiredUserInputs`）
+
+遇到以下任一情况必须在分镜 `requiredUserInputs` 显式列出并写清默认降级方案：
+1. 选用 4 个实拍素材组件（`media-stage` / `media-crash-zoom` / `media-grid-hero` / `media-live-bento`）→ 索要图片/录屏路径与关注区；
+2. 口播数字模糊（“涨了好几倍”）却拟用数值组件 → 确认精确数字或降级 `keyword-callout`；
+3. `lower-third` 头衔/公司或引用来源未在 `.srt` 完整提及 → 确认文案或留空隐藏；
+4. 提及多个真实品牌/工具或吉祥物 → 以 `kind: "brand-asset"` 汇总透明 PNG Logo 清单，跳过降级几何徽章。

@@ -12,6 +12,7 @@ import {
 import {
   compileStoryboardToTimeline,
   compileTimelineToHyperFrames,
+  emitPrimitivesJs,
 } from '../packages/compiler/src/index.ts';
 
 function loadMitRuntimeWithMockDom() {
@@ -91,7 +92,7 @@ function loadMitRuntimeWithMockDom() {
   sandbox.globalThis = sandbox;
 
   const tlSrc = fs.readFileSync(path.join(process.cwd(), 'packages/runtime/kf-timeline.js'), 'utf8');
-  const primSrc = fs.readFileSync(path.join(process.cwd(), 'packages/runtime/kf-primitives.js'), 'utf8');
+  const primSrc = emitPrimitivesJs();
   vm.runInNewContext(tlSrc, sandbox);
   vm.runInNewContext(primSrc, sandbox);
   return {
@@ -297,33 +298,28 @@ test('warm-cream theme, soft-paper subtitles, mascotAsset, media-frame cutout/vi
         cameraMove: 'static',
         transitionIn: 'hard-cut',
         bRoll: {
-          mode: 'media-frame',
+          mode: 'library',
+          componentId: 'media-stage',
+          variant: 'clean',
           props: {
-            mediaSrc: 'assets/demo-screen.mp4',
-            mediaType: 'video',
-            spotlightMode: 'cutout',
+            media: { src: 'assets/demo-screen.mp4', kind: 'video' },
             reflection: true,
-            chrome: false,
-            stops: [
+            focus: [
               {
                 x: 12,
                 y: 18,
                 w: 32,
                 h: 26,
                 scale: 1.5,
-                secondaryBox: { x: 56, y: 18, w: 32, h: 26 },
+                tag: '01',
                 label: '换图前后对比',
               },
             ],
-            callouts: [
-              { at: 1.2, x: 76, y: 24, text: '无需配环境', tiltDeg: -2.5, strikeAt: 2.0, arrowTo: { x: 46, y: 34 } },
+            marks: [
+              { type: 'highlight', x: 14, y: 24, w: 28, h: 8, at: 1.2, tone: 'warning' },
             ],
-            cursor: {
-              path: [{ at: 0.6, x: 24, y: 30, shape: 'pointer' }],
-              clicks: [1.0],
-            },
           },
-          motionRationale: '真实录屏配真镂空聚光灯与悬浮便签',
+          motionRationale: '真实录屏配真镂空聚光灯与随图高亮标注',
         },
         subtitleEmphasisWords: ['真镂空'],
         requiredUserInputs: [],
@@ -376,21 +372,23 @@ test('warm-cream theme, soft-paper subtitles, mascotAsset, media-frame cutout/vi
     const html = fs.readFileSync(res.indexHtmlPath, 'utf8');
     const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');
     const stylesCss = fs.readFileSync(path.join(res.outDir, 'styles.css'), 'utf8');
+    const mediaStageCss = fs.readFileSync(path.join(res.outDir, 'ui-lib', 'components', 'media-stage.css'), 'utf8');
+    const mediaStageJs = fs.readFileSync(path.join(res.outDir, 'ui-lib', 'components', 'media-stage.js'), 'utf8');
 
     // Ensure emitted stage.js parses cleanly with zero JS/regex syntax errors
     new vm.Script(stageJs);
 
     assert.ok(html.includes('data-kf-theme="warm-cream"'));
     assert.ok(html.includes('data-subtitle-style="soft-paper"'));
+    assert.ok(html.includes('ui-lib/components/media-stage.js'));
     assert.ok(fs.existsSync(path.join(res.outDir, 'assets', 'mascot.svg')));
     assert.ok(stageJs.includes('window.__STUDIO_MASCOT_SRC__'));
     assert.ok(stageJs.includes('attachHorizontalSwipeBlur'));
-    assert.ok(stageJs.includes('studio-media-cutout-svg'));
-    assert.ok(stageJs.includes('studio-media-callout-tag'));
-    assert.ok(stageJs.includes('isVideoMediaSrc'));
+    assert.ok(mediaStageJs.includes('KF.mountMedia'));
+    assert.ok(mediaStageCss.includes('.kf-media-stage-cutout'));
+    assert.ok(mediaStageCss.includes('.kf-media-stage-reflection'));
     assert.ok(stylesCss.includes('[data-subtitle-style="soft-paper"]'));
     assert.ok(stylesCss.includes('[data-subtitle-style="float-clean"]'));
-    assert.ok(stylesCss.includes('.studio-media-reflection'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

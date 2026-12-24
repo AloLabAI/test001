@@ -30,6 +30,7 @@
 - 大标题 / 主数字：`--kf-font-sans` 900 或 `--kf-font-num` 900；正文 / 说明：`--kf-font-sans` 400。
 - 引用 / 文化类标题：`--kf-font-serif` 700；毛笔点缀：`--kf-font-brush` 400。
 - 英文微标签 / 数据注释：`--kf-font-mono` 700；数字滚动不要用 mono，优先 sans 或 num。
+- **字阶由宿主编译器自动放大（槽位感知字阶）**：studio 编译时会把组件里的 `font-size`（及只用于字号的 `--kf-<name>-*-size` 变量）改写为乘以 `var(--kf-type-scale, 1)`、像素上下限乘以 `var(--kf-px-scale, 1)`，并以 `--kf-type-cap` 封顶超大标题。组件作者照常用 `cqw` 写字号、不要预先放大；字号变量不要与宽高等几何共用；若文字固定在 SVG / 绝对定位几何里、放大会撞位，在 CSS 注释里写 `kf-type-scale: off` 整文件跳过。新增或修改组件后用 `npm run studio -- slot-gallery --only <name>` 目检。
 
 语义色（8 个，禁止写裸色值；透明派生用 `color-mix(in srgb, var(--kf-color-*) N%, transparent)`）：
 - `--kf-color-backdrop`（舞台底）、`--kf-color-text`（主文字）、`--kf-color-text-soft`（弱文字）、`--kf-color-surface`（面板表面）

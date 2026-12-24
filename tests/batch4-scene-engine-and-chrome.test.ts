@@ -14,6 +14,7 @@ import {
   compileStoryboardToTimeline,
   compileTimelineToHyperFrames,
   deriveStructuralSfxCues,
+  emitPrimitivesJs,
 } from '../packages/compiler/src/index.ts';
 
 function loadMitRuntimeWithMockDom() {
@@ -64,7 +65,7 @@ function loadMitRuntimeWithMockDom() {
   sandbox.globalThis = sandbox;
 
   const tlSrc = fs.readFileSync(path.join(process.cwd(), 'packages/runtime/kf-timeline.js'), 'utf8');
-  const primSrc = fs.readFileSync(path.join(process.cwd(), 'packages/runtime/kf-primitives.js'), 'utf8');
+  const primSrc = emitPrimitivesJs();
   vm.runInNewContext(tlSrc, sandbox);
   vm.runInNewContext(primSrc, sandbox);
   return {
@@ -374,6 +375,7 @@ test('tech-light theme, pip-canvas, carousel-left zero-gap handoff, directional 
       studioRoot: process.cwd(),
       projectDir: tmpDir,
       timeline,
+      omitUnusedPrimitives: false,
     });
     const html = fs.readFileSync(res.indexHtmlPath, 'utf8');
     const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');

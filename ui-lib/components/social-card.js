@@ -57,6 +57,8 @@
   KF.define('social-card', {
     variants: ['card', 'notification', 'transparent'],
     defaults: { dur: 2.8, variant: 'card' },
+    mediaPolicy: 'optional',
+    mediaSlots: ['media', 'avatarSrc'],
 
     doc: [
       '适用：口播展示评论区高赞留言、热搜新闻头条或模拟手机推送通知弹窗，提供强社会认同与真实感，约 2.8s。',
@@ -108,7 +110,7 @@
       var time = optionalText(props.time, 'time');
       var badge = optionalText(props.badge, 'badge');
       var metric = optionalText(props.metric, 'metric');
-      var avatarSrc = optionalText(props.avatarSrc, 'avatarSrc');
+      var avatarInput = props.media !== undefined ? props.media : optionalText(props.avatarSrc, 'avatarSrc');
 
       var frame = el('div', 'frame');
       var box = el('div', 'box');
@@ -121,16 +123,19 @@
       var head = el('div', 'head');
       var avatar = el('div', 'avatar');
       avatar.setAttribute('aria-hidden', 'true');
-      if (avatarSrc) {
-        var avatarImg = el('img', 'avatar-img');
-        avatarImg.src = avatarSrc;
-        avatarImg.alt = '';
-        avatar.appendChild(avatarImg);
-      } else if (kind === 'comment') {
-        avatar.textContent = author.slice(0, 1).toUpperCase();
-      } else {
-        avatar.appendChild(createKindIcon(kind));
-      }
+      KF.mountMedia(avatar, avatarInput, {
+        className: 'kf-social-card-avatar-img',
+        fit: 'cover',
+        alt: '',
+        fallback: function (container) {
+          if (kind === 'comment') {
+            container.textContent = author.slice(0, 1).toUpperCase();
+          } else {
+            container.appendChild(createKindIcon(kind));
+          }
+          return container;
+        }
+      });
       head.appendChild(avatar);
 
       var identity = el('div', 'identity');

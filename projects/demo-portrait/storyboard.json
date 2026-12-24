@@ -44,7 +44,7 @@
       "visualSubject": "上图下人分屏：上区数字滚动 + 下区真人",
       "speakerLayout": "split-primary",
       "layoutRationale": "9:16 黄金上图下人构图，将 number-roll 放在上半安全区，下半保持真人讲述。",
-      "cameraMove": "reframe-slide",
+      "cameraMove": "static",
       "transitionIn": "reframe-slide",
       "bRoll": {
         "mode": "library",
@@ -70,7 +70,7 @@
       "visualSubject": "左上圆角画中画 + 中心上下对比卡",
       "speakerLayout": "pip-corner",
       "layoutRationale": "9:16 画中画自动停靠左上避开右侧点赞栏，字幕自动上抬避让。",
-      "cameraMove": "reframe-slide",
+      "cameraMove": "static",
       "transitionIn": "reframe-slide",
       "bRoll": {
         "mode": "library",
@@ -93,7 +93,7 @@
         },
         "motionRationale": "验证 comparison-split 在 9:16 自动纵向重排为上下双栏。"
       },
-      "subtitleEmphasisWords": ["画中画", "右侧点赞栏"],
+      "subtitleEmphasisWords": ["右侧点赞栏"],
       "requiredUserInputs": []
     }
   ]

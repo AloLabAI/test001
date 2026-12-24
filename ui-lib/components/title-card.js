@@ -32,15 +32,15 @@
   }
 
   KF.define('title-card', {
-    variants: ['hook', 'chapter'],
+    variants: ['hook', 'chapter', 'scramble-decode'],
     defaults: { dur: 2.2, variant: 'hook' },
 
     doc: [
-      '适用：开场前 3 秒抛出核心主题钩子（hook），或大章节切换时定调转场（chapter）；约 2.2s 窗口。',
+      '适用：开场前 3 秒抛出核心主题钩子（hook），大章节切换定调（chapter），或极简无框科技感乱码解码章节卡（scramble-decode）；约 2.2s 窗口。',
       '不适用：长段落正文、多条目列表。',
       'props：title 必填非空字符串（建议 16:9 ≤ 18 字、9:16 ≤ 14 字）；kicker 可选顶部眉标；subtitle 可选副标题；index 可选大号背景编号（如 01 / 02）；留空均自动隐藏。',
       '默认 dur：2.2。',
-      '节奏：卡片浮现 → 强调条扫开 → 主标题遮罩升起 → 副标题与背景编号依次落位，止于清晰终态，不含退场。'
+      '节奏：卡片浮现 → 强调条扫开 → 主标题遮罩升起（或 scramble-decode 逐字锁定解码）→ 副标题与背景编号依次落位，止于清晰终态，不含退场。'
     ].join('\n'),
 
     demo: {
@@ -110,6 +110,7 @@
         bar: bar,
         kicker: kickerEl,
         title: titleEl,
+        titleText: title,
         sub: subEl,
         bgIndex: bgIndex,
         hasKicker: kicker !== '',
@@ -122,6 +123,57 @@
       var n = ctx.nodes;
       var t = function (ratio) { return at + dur * ratio; };
       var s = function (ratio) { return dur * ratio; };
+
+      if (ctx.variant === 'scramble-decode') {
+        var POOL = '图画动件线素水剪辑流控帧数编排码标轨点核';
+        var chars = Array.from(n.titleText);
+        var spans = [];
+        n.title.textContent = '';
+        for (var ci = 0; ci < chars.length; ci += 1) {
+          var sp = document.createElement('span');
+          sp.className = 'kf-title-card-glyph';
+          sp.textContent = chars[ci];
+          n.title.appendChild(sp);
+          spans.push(sp);
+        }
+        var decClock = { p: 0 };
+        var renderScramble = function () {
+          var p = decClock.p;
+          var panelOp = p < 0.08 ? p / 0.08 : 1;
+          n.panel.style.opacity = panelOp.toFixed(3);
+          var step = Math.floor(p * 32);
+          var norm = (p - 0.08) / 0.64;
+          for (var i = 0; i < chars.length; i += 1) {
+            var ch = chars[i];
+            if (ch === ' ' || ch === '\u3000') {
+              spans[i].textContent = ch;
+              spans[i].classList.add('is-locked');
+              continue;
+            }
+            var threshold = chars.length > 1 ? i / chars.length : 0;
+            if (norm >= threshold) {
+              spans[i].textContent = ch;
+              spans[i].classList.add('is-locked');
+            } else {
+              spans[i].textContent = POOL[(i * 17 + step * 31) % POOL.length];
+              spans[i].classList.remove('is-locked');
+            }
+          }
+        };
+        renderScramble();
+        tl.fromTo(decClock, { p: 0 }, { p: 1, duration: dur, ease: 'none', onUpdate: renderScramble }, at);
+        tl.fromTo(n.bar, { scaleX: 0 }, { scaleX: 1, duration: s(0.28), ease: 'expo.out' }, t(0.1));
+        if (n.hasIndex) {
+          tl.fromTo(n.bgIndex, { opacity: 0, yPercent: 18 }, { opacity: 1, yPercent: 0, duration: s(0.26), ease: 'power2.out' }, t(0.05));
+        }
+        if (n.hasKicker) {
+          tl.fromTo(n.kicker, { opacity: 0 }, { opacity: 1, duration: s(0.2), ease: 'power2.out' }, t(0.14));
+        }
+        if (n.hasSub) {
+          tl.fromTo(n.sub, { opacity: 0, yPercent: 16 }, { opacity: 1, yPercent: 0, duration: s(0.26), ease: 'power2.out' }, t(0.55));
+        }
+        return;
+      }
 
       tl.fromTo(
         n.panel,

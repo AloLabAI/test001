@@ -117,3 +117,34 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## video-shotcraft
+
+- **Source**: https://github.com/Vincentwei1021/video-shotcraft
+- **Ported Components**（剥离 Remotion / React，以纯 HTML + CSS `--kf-*` 令牌 + MIT KFTimeline 重构，不含原仓库外部音频/图片/品牌素材）:
+  - `scroll-brake`（长卷急刹两式，重构自 `scroll-brake-moves`：`ChangelogScrollBrake` / `BrakeReticleLock`）
+  - `timeline-travel`（时间轴横移旅行，重构自 `timeline-travel`）
+  - `terminal-3d`（3D 空间终端巡航，重构自 `terminal-3d`）
+  - `brace-expand`（括号拉幕极简定调，重构自 `typography/brace-expand`）
+  - `card-flip-reveal`（功能→成果 3D 翻面揭示，重构自 `transition/card-flip-reveal`）
+  - `card-stack`（发牌叠压→扇面展开→主角卡抽出，重构自 `ui-entrance/card-stack`）
+  - `scan-verify`（四角取景括号扫光校验，重构自 `effects/scan-bracket-sweep`）
+  - `avatar-slot-cycle`（句中四角对焦框角色轮换，重构自 `ui-entrance/avatar-bracket-carousel`）
+  - `crash-zoom-punch`（跨层急推镜头：全景 6 帧急推 + `rebound` 过冲回弹 / `slam` 撞停震屏，重构自 `camera/crash-zoom-punch`：`CrashZoomReal` / `CrashImpactReal`，落位 `ui-lib/components/media-crash-zoom.{css,js}`、`packages/compiler/src/aroll-camera.ts` 与 `packages/compiler/src/slot-effects.ts`）
+- **License**: Apache License 2.0
+
+```text
+Copyright 2026 Vincentwei1021 (video-shotcraft contributors)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```

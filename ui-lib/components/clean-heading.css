@@ -128,6 +128,40 @@
   color: var(--kf-color-accent);
 }
 
+.kf-clean-heading-em-serif {
+  font-family: var(--kf-font-serif);
+  font-weight: var(--kf-weight-bold);
+  font-size: 1.28em;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--kf-color-accent);
+  padding: 0 0.08em;
+}
+
+.kf-clean-heading-char-clip {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.kf-clean-heading-char {
+  display: inline-block;
+}
+
+.kf-clean-heading-baseline {
+  height: 0.28cqw;
+  width: 100%;
+  margin-top: 0.22em;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-clean-heading-baseline[hidden] {
+  display: none;
+}
+
 .kf-clean-heading-line-mask[hidden] {
   display: none;
 }

@@ -115,15 +115,18 @@
   }
 
   KF.define('io-pipeline', {
-    variants: ['card', 'transparent'],
+    variants: ['card', 'transparent', 'converge'],
     defaults: { dur: 3.4, variant: 'card' },
 
     doc: [
-      '适用：表达「多源输入 → 核心引擎/黑盒处理 → 结构化产出」的端到端工作流、AI 流水线或业务转化管道，约 3.4s。',
-      '不适用：线性多步 SOP（改用 timeline-steps / flow-arrow）或 1→N 树形分叉（改用 branch-tree）。',
-      'props：inputs 必填 1~3 项（字符串或 { label, tag? }）；engine 必填（字符串或 { label, sub?, badge? }）；outputs 必填 1~3 项；title 可选；cues 可选长度为 3 的严格递增秒数数组（对应输入 / 引擎 / 输出三阶段）。',
-      '默认 dur：3.4。variants：card（默认完整卡片）/ transparent（无底板叠层）。',
-      '节奏：左侧输入项依次滑入 → 左箭头绘制 → 中央引擎弹性弹出并扫光 → 右箭头绘制 → 右侧产出项顺次落位。'
+      '适用：表达「多源输入 → 核心引擎/黑盒处理 → 结构化产出」的端到端工作流、AI 流水线或“多来源汇聚成一张总表/核心结论”，约 3.4s。',
+      '不适用：线性多步 SOP（改用 three-step-flow / timeline-scan）或 1→N 树形分叉（改用 branch-tree）。',
+      '何时选哪个变体：',
+      '  - card（默认）：三栏经典端到端加工管道（输入列 → 引擎 → 输出列）；',
+      '  - transparent：无外底盒三栏管线，适合叠放暗底或网格底；',
+      '  - converge（多源物理汇聚）：多个来源胶囊沿贝塞尔曲线滑向右侧核心结果并被吸入融合脉冲，最后汇聚结果居中定格（适合“多数据源合一张表 / 多渠道归口”）。',
+      'props：inputs 必填 1~3 项（字符串或 { label, tag? }）；engine 必填（字符串或 { label, sub?, badge? }）；outputs 必填 1~3 项；title / cues(3 项) 可选。',
+      '默认 dur：3.4。节奏：输入入场 → 连线/汇聚滑行 → 引擎或核心结果脉冲锁定 → 产出定格。'
     ].join('\n'),
 
     demo: {
@@ -177,6 +180,71 @@
       if (title) {
         titleEl = el('h3', 'title', title);
         panel.appendChild(titleEl);
+      }
+
+      if (ctx.variant === 'converge') {
+        var convStage = el('div', 'conv-stage');
+        var convSvg = document.createElementNS(SVG_NS, 'svg');
+        convSvg.setAttribute('viewBox', '0 0 640 260');
+        convSvg.setAttribute('fill', 'none');
+        convSvg.setAttribute('aria-hidden', 'true');
+        convSvg.setAttribute('class', 'kf-io-pipeline-conv-svg');
+
+        var hubX = 500;
+        var hubY = 130;
+        var srcCount = inputs.length;
+        var convSources = inputs.map(function (inp, si) {
+          var sy = srcCount === 1 ? 130 : 48 + (si / (srcCount - 1)) * 164;
+          var sx = 104;
+          var cx1 = 260;
+          var cy1 = sy;
+          var cx2 = 340;
+          var cy2 = hubY;
+          var curve = document.createElementNS(SVG_NS, 'path');
+          curve.setAttribute('d', 'M ' + sx + ' ' + sy.toFixed(1) + ' C ' + cx1 + ' ' + cy1.toFixed(1) + ', ' + cx2 + ' ' + cy2 + ', ' + hubX + ' ' + hubY);
+          curve.setAttribute('pathLength', '100');
+          curve.setAttribute('stroke-dasharray', '100');
+          curve.setAttribute('stroke-dashoffset', '100');
+          curve.setAttribute('class', 'kf-io-pipeline-conv-curve');
+          convSvg.appendChild(curve);
+
+          var pkt = document.createElementNS(SVG_NS, 'circle');
+          pkt.setAttribute('cx', String(sx));
+          pkt.setAttribute('cy', sy.toFixed(1));
+          pkt.setAttribute('r', '5.5');
+          pkt.setAttribute('class', 'kf-io-pipeline-conv-packet');
+          convSvg.appendChild(pkt);
+
+          var pill = el('div', 'conv-src', inp.label);
+          pill.style.left = ((sx / 640) * 100).toFixed(2) + '%';
+          pill.style.top = ((sy / 260) * 100).toFixed(2) + '%';
+          convStage.appendChild(pill);
+          return { curve: curve, pkt: pkt, pill: pill, sx: sx, sy: sy, cx1: cx1, cy1: cy1, cx2: cx2, cy2: cy2 };
+        });
+
+        convStage.appendChild(convSvg);
+        var hubEl = el('div', 'conv-hub');
+        hubEl.style.left = ((hubX / 640) * 100).toFixed(2) + '%';
+        hubEl.style.top = ((hubY / 260) * 100).toFixed(2) + '%';
+        hubEl.appendChild(el('span', 'conv-hub-lbl', outputs[0].label || engine.label));
+        var hubSub = engine.sub || engine.label;
+        if (hubSub) {
+          hubEl.appendChild(el('span', 'conv-hub-sub', hubSub));
+        }
+        convStage.appendChild(hubEl);
+        panel.appendChild(convStage);
+        frame.appendChild(panel);
+        ctx.root.appendChild(frame);
+
+        return {
+          mode: 'converge',
+          panel: panel,
+          titleEl: titleEl,
+          convSources: convSources,
+          hubEl: hubEl,
+          hubX: hubX,
+          hubY: hubY
+        };
       }
 
       var grid = el('div', 'grid');
@@ -257,6 +325,61 @@
       var t = function (r) { return at + dur * r; };
       var d = function (r) { return dur * r; };
       var cues = validateCues(ctx.props.cues, dur);
+
+      if (refs.mode === 'converge') {
+        var cClock = { u: 0 };
+        var bez = function (p0, p1, p2, p3, u) {
+          var inv = 1 - u;
+          return inv * inv * inv * p0 + 3 * inv * inv * u * p1 + 3 * inv * u * u * p2 + u * u * u * p3;
+        };
+        var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+        var easeOut = function (x) { var v = clamp(x); return 1 - Math.pow(1 - v, 3); };
+        var easeInOut = function (x) { var v = clamp(x); return v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+
+        var renderConv = function () {
+          var u = clamp(cClock.u);
+          var panelP = easeOut(clamp(u / 0.14));
+          refs.panel.style.opacity = panelP.toFixed(3);
+          if (refs.titleEl) refs.titleEl.style.opacity = panelP.toFixed(3);
+
+          var wipeP = easeInOut(clamp((u - 0.64) / 0.14));
+          for (var si = 0; si < refs.convSources.length; si += 1) {
+            var s = refs.convSources[si];
+            var lineP = easeOut(clamp((u - (0.06 + si * 0.05)) / 0.22));
+            s.curve.setAttribute('stroke-dashoffset', (100 * (1 - lineP)).toFixed(2));
+            s.curve.style.opacity = (1 - wipeP).toFixed(3);
+
+            var travelP = easeInOut(clamp((u - (0.24 + si * 0.04)) / 0.40));
+            var px = bez(s.sx, s.cx1, s.cx2, refs.hubX, travelP);
+            var py = bez(s.sy, s.cy1, s.cy2, refs.hubY, travelP);
+            s.pill.style.left = ((px / 640) * 100).toFixed(2) + '%';
+            s.pill.style.top = ((py / 260) * 100).toFixed(2) + '%';
+            var pillSc = travelP < 0.72 ? (1 - travelP * 0.55) : Math.max(0.15, 0.60 - (travelP - 0.72) * 1.6);
+            var pillOp = clamp(u / 0.14) * (travelP < 0.78 ? 1 : clamp(1 - (travelP - 0.78) / 0.18));
+            s.pill.style.opacity = pillOp.toFixed(3);
+            s.pill.style.transform = 'translate(-50%, -50%) scale(' + pillSc.toFixed(4) + ')';
+
+            var pktU = (u * 2.2 + si * 0.18) % 1;
+            var pkx = bez(s.sx, s.cx1, s.cx2, refs.hubX, pktU);
+            var pky = bez(s.sy, s.cy1, s.cy2, refs.hubY, pktU);
+            s.pkt.setAttribute('cx', pkx.toFixed(1));
+            s.pkt.setAttribute('cy', pky.toFixed(1));
+            s.pkt.style.opacity = (u > 0.16 && u < 0.66 ? (1 - wipeP) * 0.9 : 0).toFixed(3);
+          }
+
+          var centerP = easeInOut(clamp((u - 0.68) / 0.20));
+          var curHubX = refs.hubX + (320 - refs.hubX) * centerP;
+          var pulseDist = Math.abs(u - 0.64);
+          var pulseBoost = pulseDist < 0.08 ? 0.12 * (1 - pulseDist / 0.08) : 0;
+          var hubSc = 0.88 + 0.12 * easeOut(clamp(u / 0.22)) + pulseBoost + 0.08 * centerP;
+          refs.hubEl.style.left = ((curHubX / 640) * 100).toFixed(2) + '%';
+          refs.hubEl.style.opacity = clamp(u / 0.18).toFixed(3);
+          refs.hubEl.style.transform = 'translate(-50%, -50%) scale(' + hubSc.toFixed(4) + ')';
+        };
+        renderConv();
+        tl.fromTo(cClock, { u: 0 }, { u: 1, duration: dur, ease: 'none', onUpdate: renderConv }, at);
+        return;
+      }
 
       var inStart = cues ? at + cues[0] : t(0.12);
       var engStart = cues ? at + cues[1] : t(0.38);

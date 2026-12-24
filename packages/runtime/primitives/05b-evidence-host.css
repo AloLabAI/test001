@@ -1,0 +1,455 @@
+/*
+  KFPrimitives — 05b-evidence-host:
+  1. doc-park-extract (文档全幅亮相 → 左靠驻留慢滚 + 右侧发牌提炼)
+  2. filmstrip-verb-relay (左竖向实图胶片滚动 + 右固定句干动词接力)
+  3. host-parallel-cards (真人不退场 + 3 张实图并列大字标签多版式)
+  全量消费 --kf-* 语义令牌，零硬编码色值，兼容 16:9 / 9:16。
+*/
+
+/* 1. doc-park-extract */
+.kfp-docpark-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5% 4.5%;
+  font-family: var(--kf-font-sans);
+}
+
+.kfp-docpark-doc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  height: 78%;
+  margin-left: -34%;
+  margin-top: -39%;
+  border-radius: 16px;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 24px 56px var(--kf-color-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  will-change: transform, opacity;
+}
+
+.kfp-docpark-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 4%, var(--kf-color-surface));
+}
+
+.kfp-docpark-bar-title {
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kfp-docpark-bar-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 11px;
+  font-weight: var(--kf-weight-bold);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kfp-docpark-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding: 20px 24px;
+}
+
+.kfp-docpark-scroll-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  will-change: transform;
+}
+
+.kfp-docpark-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+}
+
+.kfp-docpark-h1 {
+  margin: 0;
+  font-size: clamp(18px, 2.2cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.25;
+}
+
+.kfp-docpark-p {
+  margin: 0;
+  font-size: clamp(13px, 1.35cqw, 18px);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  line-height: 1.6;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-color-text) 4%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--kf-color-accent) 45%, var(--kf-color-line));
+}
+
+.kfp-docpark-pills {
+  position: relative;
+  z-index: 2;
+  margin-left: 36%;
+  width: 58%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kfp-docpark-pill {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--kf-color-surface) 96%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 14px 36px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-docpark-pill-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kfp-docpark-pill-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 12px;
+  font-weight: var(--kf-weight-bold);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kfp-docpark-pill-title {
+  font-size: clamp(16px, 1.9cqw, 26px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.25;
+}
+
+.kfp-docpark-pill-desc {
+  margin: 0;
+  font-size: clamp(13px, 1.25cqw, 17px);
+  font-weight: var(--kf-weight-regular);
+  color: var(--kf-color-text-soft);
+  line-height: 1.48;
+}
+
+/* 2. filmstrip-verb-relay */
+.kfp-frelay-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 42% 54%;
+  gap: 4%;
+  align-items: center;
+  padding: 5% 6%;
+  font-family: var(--kf-font-sans);
+  overflow: hidden;
+}
+
+.kfp-frelay-viewport {
+  position: relative;
+  width: 100%;
+  height: 82%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 84%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 48px var(--kf-color-shadow);
+}
+
+.kfp-frelay-strip {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  will-change: transform;
+}
+
+.kfp-frelay-card {
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.kfp-frelay-card.is-active {
+  border-color: var(--kf-color-accent);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--kf-color-accent) 26%, transparent);
+}
+
+.kfp-frelay-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kfp-frelay-fallback {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--kf-color-accent) 18%, var(--kf-color-surface)),
+    var(--kf-color-surface)
+  );
+}
+
+.kfp-frelay-tag {
+  align-self: flex-start;
+  position: relative;
+  z-index: 2;
+  margin: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  border: 1px solid var(--kf-color-line);
+  font-family: var(--kf-font-mono);
+  font-size: 12px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kfp-frelay-caption {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--kf-color-surface) 90%, transparent);
+  font-size: 15px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+}
+
+.kfp-frelay-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.kfp-frelay-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kfp-frelay-prefix {
+  margin: 0;
+  font-family: var(--kf-font-serif);
+  font-size: clamp(28px, 3.6cqw, 56px);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.18;
+  color: var(--kf-color-text-soft);
+}
+
+.kfp-frelay-verb-slot {
+  position: relative;
+  min-height: 1.35em;
+  width: 100%;
+  font-size: clamp(36px, 5.0cqw, 78px);
+}
+
+.kfp-frelay-verb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.12;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kfp-frelay-verb.is-final {
+  color: var(--kf-color-accent);
+}
+
+.kfp-frelay-counter {
+  font-family: var(--kf-font-mono);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+/* 3. host-parallel-cards */
+.kfp-hpar-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 5% 5%;
+  display: flex;
+  font-family: var(--kf-font-sans);
+  pointer-events: none;
+}
+
+.kfp-hpar-wrap.is-top-row {
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 6%;
+}
+
+.kfp-hpar-wrap.is-gray-to-color-bars {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.kfp-hpar-wrap.is-side-stack {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.kfp-hpar-wrap.is-vertical-triptych {
+  align-items: center;
+  justify-content: center;
+}
+
+.kfp-hpar-grid {
+  display: flex;
+  gap: 18px;
+  width: 100%;
+}
+
+.kfp-hpar-wrap.is-top-row .kfp-hpar-grid {
+  flex-direction: row;
+  justify-content: center;
+  max-width: 92%;
+}
+
+.kfp-hpar-wrap.is-gray-to-color-bars .kfp-hpar-grid,
+.kfp-hpar-wrap.is-side-stack .kfp-hpar-grid {
+  flex-direction: column;
+  max-width: 44%;
+}
+
+.kfp-hpar-wrap.is-vertical-triptych .kfp-hpar-grid {
+  flex-direction: row;
+  height: 76%;
+  max-width: 90%;
+}
+
+.kfp-hpar-card {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 124px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-surface) 92%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 16px 38px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 18px;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.kfp-hpar-wrap.is-top-row .kfp-hpar-card {
+  min-height: 150px;
+}
+
+.kfp-hpar-wrap.is-gray-to-color-bars .kfp-hpar-card {
+  min-height: 92px;
+  flex: 0 0 auto;
+}
+
+.kfp-hpar-card.is-active {
+  border-color: var(--kf-color-accent);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--kf-color-accent) 26%, var(--kf-color-shadow));
+}
+
+.kfp-hpar-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kfp-hpar-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--kf-color-backdrop) 88%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 30%, transparent) 60%,
+    transparent 100%
+  );
+}
+
+.kfp-hpar-meta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kfp-hpar-tag {
+  align-self: flex-start;
+  font-family: var(--kf-font-mono);
+  font-size: 11px;
+  font-weight: var(--kf-weight-bold);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kfp-hpar-lbl {
+  font-size: clamp(18px, 2.1cqw, 30px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kfp-hpar-sub {
+  font-size: clamp(12px, 1.15cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}

@@ -108,13 +108,70 @@
       };
     }
 
+    var historySplitIndex = null;
+    if (props.historySplitIndex !== undefined && props.historySplitIndex !== null) {
+      if (!Number.isInteger(props.historySplitIndex) || props.historySplitIndex < 1 || props.historySplitIndex >= xLabels.length - 1) {
+        fail('props.historySplitIndex 必须是 1–' + (xLabels.length - 2) + ' 的整数');
+      }
+      historySplitIndex = props.historySplitIndex;
+    }
+
+    var branchSeries = null;
+    if (props.branchSeries !== undefined && props.branchSeries !== null) {
+      var bs = props.branchSeries;
+      if (typeof bs !== 'object' || Array.isArray(bs)) {
+        fail('props.branchSeries 必须是对象 { name, values, startIndex?, label? }');
+      }
+      var bStart = bs.startIndex !== undefined && bs.startIndex !== null ? bs.startIndex : (historySplitIndex !== null ? historySplitIndex : Math.floor(xLabels.length / 2));
+      if (!Number.isInteger(bStart) || bStart < 0 || bStart >= xLabels.length - 1) {
+        fail('props.branchSeries.startIndex 越界');
+      }
+      var expectedLen = xLabels.length - bStart;
+      if (!Array.isArray(bs.values) || (bs.values.length !== expectedLen && bs.values.length !== xLabels.length)) {
+        fail('props.branchSeries.values 长度须为 ' + expectedLen + '（从 startIndex 起）或 ' + xLabels.length);
+      }
+      var bVals = bs.values.length === xLabels.length ? bs.values.slice(bStart) : bs.values.slice();
+      bVals.forEach(function (v, vi) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) {
+          fail('props.branchSeries.values[' + vi + '] 必须是有限数字');
+        }
+      });
+      branchSeries = {
+        name: optionalText(bs.name, 'branchSeries.name') || '对照假设',
+        startIndex: bStart,
+        values: bVals,
+        label: optionalText(bs.label, 'branchSeries.label')
+      };
+    }
+
+    var bands = [];
+    if (props.bands !== undefined && props.bands !== null) {
+      if (!Array.isArray(props.bands) || props.bands.length > 3) {
+        fail('props.bands 若提供，最多包含 3 个区间 [{ fromIndex, toIndex, label? }]');
+      }
+      bands = props.bands.map(function (bd, bi) {
+        if (!bd || typeof bd !== 'object') fail('props.bands[' + bi + '] 必须是对象');
+        if (!Number.isInteger(bd.fromIndex) || !Number.isInteger(bd.toIndex) || bd.fromIndex < 0 || bd.toIndex >= xLabels.length || bd.toIndex <= bd.fromIndex) {
+          fail('props.bands[' + bi + '] 区间索引越界或未递增');
+        }
+        return {
+          fromIndex: bd.fromIndex,
+          toIndex: bd.toIndex,
+          label: optionalText(bd.label, 'bands[' + bi + '].label')
+        };
+      });
+    }
+
     return {
       title: title,
       subtitle: subtitle,
       unit: unit,
       xLabels: xLabels,
       series: series,
-      callout: callout
+      callout: callout,
+      historySplitIndex: historySplitIndex,
+      branchSeries: branchSeries,
+      bands: bands
     };
   }
 
@@ -133,11 +190,15 @@
     defaults: { dur: 3.2, variant: 'card' },
 
     doc: [
-      '适用：展示连续走势、营收/流量增长曲线、指数爆发、拐点突破或双线走势对比（如线性 vs 指数），约 3.2s。',
-      '不适用：离散分类排名对比（改用 bar-chart-grow / rank-bars）或整体构成占比（改用 donut-breakdown）。',
-      'props：title 必填；xLabels 必填 3–8 个非空横轴标签；series 必填 1–2 组 [{ name, values }]（values 长度须等于 xLabels）；subtitle / unit / callout({ index, label }) 可选，callout 缺省自动标注主曲线峰值点。',
+      '适用：展示连续走势、营收/流量增长曲线、指数爆发、拐点分段推演、假设分叉对比或双线走势对比，约 3.2s。',
+      '不适用：离散分类排名对比（改用 bar-chart-grow / rank-bars）或单一指标配迷你趋势（改用 metric-sparkline）。',
+      '何时启用分段推演模式（story-draw）：',
+      '  - 口播先交代历史走势再讲“如果从拐点往后…”时，传入 historySplitIndex（历史段开场即显，仅从拐点起生长新段）；',
+      '  - 口播对比“另一种假设未来”时，传入 branchSeries（从拐点岔出虚线对照未来）；',
+      '  - 口播强调特定阶段区间时，传入 bands（竖向半透区间色带逐个罩住）。',
+      'props：title 必填；xLabels 必填 3–8 个非空横轴标签；series 必填 1–2 组 [{ name, values }]；subtitle / unit / callout({ index, label }) / historySplitIndex / branchSeries({ name, values, startIndex?, label? }) / bands([{ fromIndex, toIndex, label? }]) 可选。',
       '默认 dur：3.2。variants：card（默认）/ transparent。',
-      '节奏：卡片与坐标轴入场 → 曲线自左向右平滑描边生长并同步展开面积渐变 → 关键数据点依次点亮 → 峰值/拐点虚线与标签弹出锁定。'
+      '节奏：卡片与坐标轴入场 → 曲线（或拐点后预测段）描边生长 → 可选虚线假设分叉与区间色带依次展开 → 拐点标签锁定。'
     ].join('\n'),
 
     demo: {
@@ -180,6 +241,9 @@
       data.series.forEach(function (s) {
         s.values.forEach(function (v) { allVals.push(v); });
       });
+      if (data.branchSeries) {
+        data.branchSeries.values.forEach(function (v) { allVals.push(v); });
+      }
       var minRaw = Math.min.apply(null, allVals);
       var maxRaw = Math.max.apply(null, allVals);
       var spanRaw = Math.max(1e-6, maxRaw - minRaw);
@@ -283,6 +347,33 @@
         svg.appendChild(tx);
       });
 
+      // 可选竖向区间色带（先挂在曲线底层）
+      var bandNodes = data.bands.map(function (bd) {
+        var bx1 = xAt(bd.fromIndex);
+        var bx2 = xAt(bd.toIndex);
+        var rect = svgEl('rect', {
+          x: bx1.toFixed(1),
+          y: padT.toFixed(1),
+          width: Math.max(4, bx2 - bx1).toFixed(1),
+          height: plotH.toFixed(1),
+          rx: '4',
+          class: 'kf-line-chart-band'
+        });
+        svg.appendChild(rect);
+        var lblEl = null;
+        if (bd.label) {
+          lblEl = svgEl('text', {
+            x: ((bx1 + bx2) / 2).toFixed(1),
+            y: (padT + 14).toFixed(1),
+            'text-anchor': 'middle',
+            class: 'kf-line-chart-band-lbl'
+          });
+          lblEl.textContent = bd.label;
+          svg.appendChild(lblEl);
+        }
+        return { rect: rect, lbl: lblEl };
+      });
+
       var primaryPts = data.series[0].values.map(function (v, i) { return { x: xAt(i), y: yAt(v), v: v }; });
       var primaryD = buildSmoothPath(primaryPts);
       var areaD = primaryD +
@@ -316,6 +407,32 @@
           svg.appendChild(dot);
           secondaryDots.push(dot);
         });
+      }
+
+      var branchPath = null;
+      var branchLabelEl = null;
+      if (data.branchSeries) {
+        var bs = data.branchSeries;
+        var bPts = bs.values.map(function (v, vi) {
+          return { x: xAt(bs.startIndex + vi), y: yAt(v), v: v };
+        });
+        branchPath = svgEl('path', {
+          d: buildSmoothPath(bPts),
+          pathLength: '100',
+          'stroke-dasharray': '100',
+          'stroke-dashoffset': '100',
+          class: 'kf-line-chart-branch'
+        });
+        svg.appendChild(branchPath);
+        var bEnd = bPts[bPts.length - 1];
+        branchLabelEl = svgEl('text', {
+          x: Math.min(W - padR - 4, bEnd.x - 4).toFixed(1),
+          y: Math.max(padT + 14, bEnd.y - 10).toFixed(1),
+          'text-anchor': 'end',
+          class: 'kf-line-chart-branch-lbl'
+        });
+        branchLabelEl.textContent = bs.label || bs.name;
+        svg.appendChild(branchLabelEl);
       }
 
       var primaryPath = svgEl('path', {
@@ -395,6 +512,10 @@
         plotW: plotW,
         primaryPath: primaryPath,
         secondaryPath: secondaryPath,
+        branchPath: branchPath,
+        branchLabelEl: branchLabelEl,
+        bandNodes: bandNodes,
+        historyStartFrac: data.historySplitIndex !== null ? data.historySplitIndex / Math.max(1, data.xLabels.length - 1) : 0,
         primaryDots: primaryDots,
         secondaryDots: secondaryDots,
         calloutNodes: [calloutLine, calloutRing, calloutBox, calloutLabel]
@@ -437,8 +558,9 @@
         t(0.14)
       );
 
-      // 曲线描边与面积渐变裁剪同步推进（纯确定性 proxy）
-      var clock = { p: 0 };
+      // 曲线描边与面积渐变裁剪同步推进（支持 historySplitIndex 历史段开场即显）
+      var startFrac = n.historyStartFrac || 0;
+      var clock = { p: startFrac };
       function syncCurve() {
         var p = Math.max(0, Math.min(1, clock.p));
         var offset = (100 * (1 - p)).toFixed(2);
@@ -452,8 +574,8 @@
 
       tl.fromTo(
         clock,
-        { p: 0 },
-        { p: 1, duration: d(0.56), ease: 'power2.inOut', onUpdate: syncCurve },
+        { p: startFrac },
+        { p: 1, duration: d(0.50), ease: 'power2.inOut', onUpdate: syncCurve },
         t(0.18)
       );
 
@@ -461,7 +583,7 @@
       var dotCount = n.primaryDots.length;
       n.primaryDots.forEach(function (dot, i) {
         var frac = dotCount > 1 ? i / (dotCount - 1) : 0;
-        var s = 0.2 + frac * 0.5;
+        var s = frac <= startFrac ? 0.14 : 0.2 + ((frac - startFrac) / Math.max(0.05, 1 - startFrac)) * 0.46;
         tl.fromTo(
           dot,
           { opacity: 0 },
@@ -477,6 +599,31 @@
           );
         }
       });
+
+      // 假设分叉虚线（branchSeries）在主曲线到位后岔出
+      if (n.branchPath) {
+        var bClock = { p: 0 };
+        var syncBranch = function () {
+          var p = Math.max(0, Math.min(1, bClock.p));
+          n.branchPath.setAttribute('stroke-dashoffset', (100 * (1 - p)).toFixed(2));
+        };
+        syncBranch();
+        tl.fromTo(bClock, { p: 0 }, { p: 1, duration: d(0.24), ease: 'power2.out', onUpdate: syncBranch }, t(0.58));
+        if (n.branchLabelEl) {
+          tl.fromTo(n.branchLabelEl, { opacity: 0 }, { opacity: 1, duration: d(0.14), ease: 'power2.out' }, t(0.76));
+        }
+      }
+
+      // 竖向区间色带依次罩住
+      if (n.bandNodes && n.bandNodes.length > 0) {
+        n.bandNodes.forEach(function (bn, bi) {
+          var bsAt = Math.min(0.84, 0.66 + bi * 0.08);
+          tl.fromTo(bn.rect, { opacity: 0 }, { opacity: 1, duration: d(0.14), ease: 'power2.out' }, t(bsAt));
+          if (bn.lbl) {
+            tl.fromTo(bn.lbl, { opacity: 0 }, { opacity: 1, duration: d(0.14), ease: 'power2.out' }, t(bsAt + 0.04));
+          }
+        });
+      }
 
       // 拐点/峰值聚焦标注弹出锁定
       tl.fromTo(

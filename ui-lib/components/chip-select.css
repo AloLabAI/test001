@@ -1,0 +1,146 @@
+/*
+  kf-chip-select：N 选 1 反色聚焦决策卡（多候选铺开 → 选中反色退暗余项 → 上移引出结论）。
+  全量消费 --kf-* 语义令牌，兼容 16:9 / 9:16。
+*/
+
+.kf-chip-select {
+  --kf-chip-select-w: 78cqw;
+  --kf-chip-select-pad-y: 2.8cqw;
+  --kf-chip-select-pad-x: 3.4cqw;
+  --kf-chip-select-radius: 2.2cqw;
+  --kf-chip-select-title: 1.55cqw;
+  --kf-chip-select-chip: 1.5cqw;
+  --kf-chip-select-conc: 2.25cqw;
+  --kf-chip-select-sub: 1.25cqw;
+}
+
+.kf-chip-select[data-kf-ratio="9:16"] {
+  --kf-chip-select-w: 94cqw;
+  --kf-chip-select-pad-y: 5.8cqw;
+  --kf-chip-select-pad-x: 5.0cqw;
+  --kf-chip-select-radius: 4.2cqw;
+  --kf-chip-select-title: 3.4cqw;
+  --kf-chip-select-chip: 3.3cqw;
+  --kf-chip-select-conc: 4.8cqw;
+  --kf-chip-select-sub: 2.8cqw;
+}
+
+.kf-chip-select-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-chip-select-card {
+  width: var(--kf-chip-select-w);
+  max-width: 100%;
+  padding: var(--kf-chip-select-pad-y) var(--kf-chip-select-pad-x);
+  border-radius: var(--kf-chip-select-radius);
+  background: color-mix(in srgb, var(--kf-color-surface) 95%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 20px 48px var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.35em;
+  opacity: 0;
+}
+
+.kf-chip-select[data-kf-variant="transparent"] .kf-chip-select-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.kf-chip-select-title {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-chip-select-title);
+  color: var(--kf-color-text-soft);
+  text-align: center;
+}
+
+.kf-chip-select-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.78em;
+  width: 100%;
+}
+
+.kf-chip-select-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.62em 1.25em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 6%, var(--kf-color-surface));
+  border: 1.5px solid var(--kf-color-line);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-chip-select-chip);
+  color: var(--kf-color-text);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.kf-chip-select-chip-hot-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-chip-select-chip-base {
+  position: relative;
+  z-index: 2;
+}
+
+.kf-chip-select-chip-hot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kf-color-on-accent);
+  opacity: 0;
+}
+
+.kf-chip-select-result {
+  width: 100%;
+  padding-top: 1.05em;
+  border-top: 1.5px solid var(--kf-color-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+  text-align: center;
+  opacity: 0;
+}
+
+.kf-chip-select-conc {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: var(--kf-chip-select-conc);
+  line-height: 1.26;
+  color: var(--kf-color-text);
+}
+
+.kf-chip-select-formula {
+  margin: 0;
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-chip-select-sub);
+  padding: 0.28em 0.85em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+}

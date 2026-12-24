@@ -88,17 +88,20 @@
   }
 
   KF.define('terminal-window', {
-    variants: ['card', 'transparent'],
+    variants: ['card', 'transparent', 'macro-follow'],
     defaults: { dur: 3.4, variant: 'card' },
 
     doc: [
       '适用：AI 工具、编程、CLI 工作流或命令执行演示（输入命令、执行回显、Agent 阶段完成与底部状态条），约 3.4s。',
-      '不适用：普通观点清单（改用 checklist-pop）或纯术语定义（改用 concept-spotlight）。',
-      'props：command 必填字符串；title 可选（默认 terminal — ~/project）；prompt 可选（默认 >）；',
+      '不适用：普通观点清单（改用 checklist-pop）或纯多行代码走读（改用 code-walk）。',
+      '何时选哪个变体：',
+      '  - card（默认）：完整终端窗，适合常规命令输入 + 多行执行回显；',
+      '  - transparent：去实体底盒通透终端，适合暗棚或底床叠加；',
+      '  - macro-follow（光标锁定跟拍）：演示长命令逐字敲入时，相机 1.85× 锁死在移动光标上横向喂入字符，打完平滑拉回全景展露执行结果。',
+      'props：command 必填字符串；title / prompt / macroFollow（布尔）可选；',
       '  lines 可选 0–5 项（字符串或 { kind: "info"|"agent"|"done"|"item", text, tag?, active? }）；',
       '  status 可选 0–4 项（{ label, value, bar?: 0..100, accent?: boolean }）。',
-      '默认 dur：3.4。variants：card（默认）/ transparent。',
-      '节奏：窗口浮入 → 命令确定性逐字输入 → 输出行与 Agent 状态逐行落位 → 状态条与进度条填充；止于终态。'
+      '默认 dur：3.4。节奏：窗口浮入 → 命令确定性逐字输入（macro-follow 同步微距跟拍拉回）→ 输出行与状态条填充。'
     ].join('\n'),
 
     demo: {
@@ -268,7 +271,8 @@
         t(0)
       );
 
-      // 2. 命令行确定性逐字输入（支持正向、跳转、倒拖）
+      // 2. 命令行确定性逐字输入（支持正向、跳转、倒拖；macro-follow 时锁光标微距跟拍再拉回全景）
+      var isMacro = ctx.variant === 'macro-follow' || Boolean(ctx.props.macroFollow);
       var typeClock = { progress: 0 };
       var totalChars = n.commandChars.length;
       function syncCommand() {
@@ -280,9 +284,28 @@
       tl.fromTo(
         typeClock,
         { progress: 0 },
-        { progress: 1, duration: d(0.28), ease: 'none', onUpdate: syncCommand },
+        { progress: 1, duration: d(isMacro ? 0.34 : 0.28), ease: 'none', onUpdate: syncCommand },
         t(0.12)
       );
+
+      if (isMacro) {
+        var camClock = { u: 0 };
+        var syncMacroCam = function () {
+          var u = camClock.u < 0 ? 0 : camClock.u > 1 ? 1 : camClock.u;
+          // [0..0.12] zoom into caret, [0.12..0.46] pan left tracking typed chars, [0.54..0.72] pull back to 1x
+          var zIn = Math.min(1, u / 0.12);
+          var zOut = u <= 0.54 ? 0 : Math.min(1, (u - 0.54) / 0.18);
+          var easeOut = function (x) { return 1 - Math.pow(1 - x, 3); };
+          var easeInOut = function (x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+          var activeZ = easeOut(zIn) * (1 - easeInOut(zOut));
+          var typeFrac = u <= 0.12 ? 0 : Math.min(1, (u - 0.12) / 0.34);
+          var sc = 1 + 0.78 * activeZ;
+          var panPct = -Math.min(28, totalChars * 0.9) * typeFrac * activeZ;
+          n.win.style.transform = 'translateX(' + panPct.toFixed(2) + '%) scale(' + sc.toFixed(4) + ')';
+        };
+        syncMacroCam();
+        tl.fromTo(camClock, { u: 0 }, { u: 1, duration: dur, ease: 'none', onUpdate: syncMacroCam }, at);
+      }
 
       tl.fromTo(
         n.cursorEl,

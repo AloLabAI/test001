@@ -6,7 +6,6 @@
   <title>KF · 动效组件库验证台</title>
   <link rel="stylesheet" href="skin/tokens.css">
   <link rel="stylesheet" href="skin/base.css">
-  <link rel="stylesheet" href="../packages/themes/extra-themes.css">
   <link rel="stylesheet" href="components/number-roll.css">
   <link rel="stylesheet" href="components/split-flap.css">
   <link rel="stylesheet" href="components/stack-count.css">
@@ -67,6 +66,37 @@
   <link rel="stylesheet" href="components/error-retype.css">
   <link rel="stylesheet" href="components/danmu-praise.css">
   <link rel="stylesheet" href="components/rack-focus-pair.css">
+  <link rel="stylesheet" href="components/app-dock-hub.css">
+  <link rel="stylesheet" href="components/kinetic-phrase.css">
+  <link rel="stylesheet" href="components/slider-pill.css">
+  <link rel="stylesheet" href="components/audio-wave-overlay.css">
+  <link rel="stylesheet" href="components/daw-waveform-editor.css">
+  <link rel="stylesheet" href="components/clock-timeline-case.css">
+  <link rel="stylesheet" href="components/feedback-to-doc.css">
+  <link rel="stylesheet" href="components/multi-phone-showcase.css">
+  <link rel="stylesheet" href="components/platform-cta.css">
+  <link rel="stylesheet" href="components/creator-follow-card.css">
+  <link rel="stylesheet" href="components/code-walk.css">
+  <link rel="stylesheet" href="components/metric-sparkline.css">
+  <link rel="stylesheet" href="components/archive-stamp.css">
+  <link rel="stylesheet" href="components/number-arc-hook.css">
+  <link rel="stylesheet" href="components/chip-select.css">
+  <link rel="stylesheet" href="components/entity-card.css">
+  <link rel="stylesheet" href="components/logo-reveal.css">
+  <link rel="stylesheet" href="components/map-route.css">
+  <link rel="stylesheet" href="components/scroll-brake.css">
+  <link rel="stylesheet" href="components/timeline-travel.css">
+  <link rel="stylesheet" href="components/terminal-3d.css">
+  <link rel="stylesheet" href="components/brace-expand.css">
+  <link rel="stylesheet" href="components/card-flip-reveal.css">
+  <link rel="stylesheet" href="components/card-stack.css">
+  <link rel="stylesheet" href="components/scan-verify.css">
+  <link rel="stylesheet" href="components/avatar-slot-cycle.css">
+  <link rel="stylesheet" href="components/true-focus.css">
+  <link rel="stylesheet" href="components/media-stage.css">
+  <link rel="stylesheet" href="components/media-crash-zoom.css">
+  <link rel="stylesheet" href="components/media-grid-hero.css">
+  <link rel="stylesheet" href="components/media-live-bento.css">
   <link rel="stylesheet" href="components/sample.css">
   <style>
     :root {
@@ -796,7 +826,6 @@
           <div class="pv-group" role="group" aria-label="主题">
             <button class="pv-seg" type="button" data-pv-control="theme" data-value="light" aria-pressed="true">浅色</button>
             <button class="pv-seg" type="button" data-pv-control="theme" data-value="dark" aria-pressed="false">深色</button>
-            <button class="pv-seg" type="button" data-pv-control="theme" data-value="espresso-amber" aria-pressed="false">胶片暖咖</button>
           </div>
         </div>
       </div>
@@ -913,6 +942,37 @@
   <script src="components/error-retype.js"></script>
   <script src="components/danmu-praise.js"></script>
   <script src="components/rack-focus-pair.js"></script>
+  <script src="components/app-dock-hub.js"></script>
+  <script src="components/kinetic-phrase.js"></script>
+  <script src="components/slider-pill.js"></script>
+  <script src="components/audio-wave-overlay.js"></script>
+  <script src="components/daw-waveform-editor.js"></script>
+  <script src="components/clock-timeline-case.js"></script>
+  <script src="components/feedback-to-doc.js"></script>
+  <script src="components/multi-phone-showcase.js"></script>
+  <script src="components/platform-cta.js"></script>
+  <script src="components/creator-follow-card.js"></script>
+  <script src="components/code-walk.js"></script>
+  <script src="components/metric-sparkline.js"></script>
+  <script src="components/archive-stamp.js"></script>
+  <script src="components/number-arc-hook.js"></script>
+  <script src="components/chip-select.js"></script>
+  <script src="components/entity-card.js"></script>
+  <script src="components/logo-reveal.js"></script>
+  <script src="components/map-route.js"></script>
+  <script src="components/scroll-brake.js"></script>
+  <script src="components/timeline-travel.js"></script>
+  <script src="components/terminal-3d.js"></script>
+  <script src="components/brace-expand.js"></script>
+  <script src="components/card-flip-reveal.js"></script>
+  <script src="components/card-stack.js"></script>
+  <script src="components/scan-verify.js"></script>
+  <script src="components/avatar-slot-cycle.js"></script>
+  <script src="components/true-focus.js"></script>
+  <script src="components/media-stage.js"></script>
+  <script src="components/media-crash-zoom.js"></script>
+  <script src="components/media-grid-hero.js"></script>
+  <script src="components/media-live-bento.js"></script>
   <script src="components/sample.js"></script>
   <script>
     (function () {
@@ -931,6 +991,7 @@
         { id: 'logic', title: '逻辑模型', fullTitle: '逻辑模型与因果道具层' },
         { id: 'evidence', title: '举证 UI', fullTitle: '举证与拟物 UI 层' },
         { id: 'accent', title: '点缀引导', fullTitle: '情绪点缀与视线引导层' },
+        { id: 'media', title: '实拍素材', fullTitle: '实拍与截图素材层' },
         { id: 'other', title: '其他 / 桩', fullTitle: '未归类与验证桩' }
       ];
 
@@ -944,6 +1005,15 @@
         'chapter-toc':       { cat: 'framing',  label: '章节目录导航' },
         'word-slot-cycle':   { cat: 'framing',  label: '词槽滚动轮换' },
         'title-demote':      { cat: 'framing',  label: '标题降格路标' },
+        'app-dock-hub':      { cat: 'framing',  label: '图标中枢导航' },
+        'kinetic-phrase':    { cat: 'framing',  label: '极简动态短语' },
+        'platform-cta':      { cat: 'framing',  label: '多平台互动 CTA' },
+        'archive-stamp':     { cat: 'framing',  label: '打字机档案戳' },
+        'number-arc-hook':   { cat: 'framing',  label: '数字弧落钩子' },
+        'logo-reveal':       { cat: 'framing',  label: '品牌圆标登场' },
+        'brace-expand':      { cat: 'framing',  label: '括号拉幕定调' },
+        'avatar-slot-cycle': { cat: 'framing',  label: '对焦框角色轮换' },
+        'true-focus':        { cat: 'framing',  label: '逐词光学对焦' },
 
         'number-roll':       { cat: 'num',      label: '数字滚动' },
         'split-flap':        { cat: 'num',      label: '翻牌数字' },
@@ -958,6 +1028,8 @@
         'funnel-stages':     { cat: 'num',      label: '转化漏斗' },
         'line-chart':        { cat: 'num',      label: '折线趋势图' },
         'donut-breakdown':   { cat: 'num',      label: '多段环形占比' },
+        'slider-pill':       { cat: 'num',      label: '紧凑滑块仪' },
+        'metric-sparkline':  { cat: 'num',      label: '单数趋势微折线' },
 
         'checklist-pop':     { cat: 'info',     label: '清单核对' },
         'num-list':          { cat: 'info',     label: '编号要点卡' },
@@ -972,6 +1044,10 @@
         'myth-vs-fact':      { cat: 'info',     label: '误区划掉反转' },
         'error-retype':      { cat: 'info',     label: '打错退格重打' },
         'rack-focus-pair':   { cat: 'info',     label: '双卡拉焦切换' },
+        'chip-select':       { cat: 'info',     label: 'N选1反色聚焦' },
+        'entity-card':       { cat: 'info',     label: '实体档案自建卡' },
+        'card-flip-reveal':  { cat: 'info',     label: '3D 翻面揭成果' },
+        'card-stack':        { cat: 'info',     label: '发牌扇面抽卡' },
 
         'three-step-flow':   { cat: 'logic',    label: '三步流程' },
         'timeline-scan':     { cat: 'logic',    label: '时间线推进' },
@@ -987,19 +1063,36 @@
         'branch-tree':       { cat: 'logic',    label: '树形分叉图' },
         'layer-stack':       { cat: 'logic',    label: '架构分层堆叠' },
         'io-pipeline':       { cat: 'logic',    label: '输入输出管线' },
+        'clock-timeline-case':{ cat: 'logic',   label: '时钟实战时间轴' },
+        'map-route':         { cat: 'logic',    label: '地图路线图钉' },
+        'timeline-travel':   { cat: 'logic',    label: '时间轴横移旅行' },
 
         'quote-card':        { cat: 'evidence', label: '金句引用卡' },
         'terminal-window':   { cat: 'evidence', label: '终端演示窗口' },
         'chat-thread':       { cat: 'evidence', label: '对话气泡流' },
         'text-highlight':    { cat: 'evidence', label: '文本荧光重点' },
         'social-card':       { cat: 'evidence', label: '社交评论通知' },
+
+        'media-stage':       { cat: 'media',    label: '单图素材舞台' },
+        'media-crash-zoom':  { cat: 'media',    label: '6帧急推点名' },
+        'media-grid-hero':   { cat: 'media',    label: '网格变形特写' },
+        'media-live-bento':  { cat: 'media',    label: '多视窗活体网格' },
         'code-diff':         { cat: 'evidence', label: '代码改前改后' },
         'danmu-praise':      { cat: 'evidence', label: '评论弹幕气泡' },
+        'daw-waveform-editor':{ cat: 'evidence', label: '声波字幕编辑器' },
+        'feedback-to-doc':   { cat: 'evidence', label: '反馈写入规则表' },
+        'multi-phone-showcase':{ cat: 'evidence', label: '多真机案例墙' },
+        'creator-follow-card':{ cat: 'evidence', label: '创作者主页关注卡' },
+        'code-walk':         { cat: 'evidence', label: '代码跟焦走读窗' },
+        'scroll-brake':      { cat: 'evidence', label: '长卷急刹聚焦' },
+        'terminal-3d':       { cat: 'evidence', label: '3D 空间终端巡航' },
+        'scan-verify':       { cat: 'evidence', label: '取景括号扫光校验' },
 
         'alert-banner':      { cat: 'accent',   label: '语义提醒条' },
         'annotation-cue':    { cat: 'accent',   label: '手绘视线引导' },
         'icon-pop':          { cat: 'accent',   label: '图标弹性弹出' },
         'countdown-cue':     { cat: 'accent',   label: '倒计时节拍卡' },
+        'audio-wave-overlay':{ cat: 'accent',   label: '人声节拍频谱' },
 
         'sample':            { cat: 'other',    label: '验证桩' }
       };

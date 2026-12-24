@@ -1,0 +1,436 @@
+/* kf-card-flip-reveal：功能→成果 3D 翻面揭示卡（row / single / transparent） */
+
+.kf-card-flip-reveal-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-card-flip-reveal-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 3.2cqw 4.8cqw;
+  gap: 2.2cqw;
+  overflow: hidden;
+  transform-origin: 50% 56%;
+}
+
+.kf-card-flip-reveal-header {
+  width: 100%;
+  max-width: 88cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-variant="single"] .kf-card-flip-reveal-header {
+  align-items: center;
+  text-align: center;
+}
+
+.kf-card-flip-reveal-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 1.25cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  line-height: 1.2;
+}
+
+.kf-card-flip-reveal-title {
+  font-size: 3.3cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: var(--kf-color-text);
+}
+
+.kf-card-flip-reveal-grid {
+  width: 100%;
+  max-width: 88cqw;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.4cqw;
+  align-items: stretch;
+}
+
+.kf-card-flip-reveal-grid[data-count="2"] {
+  max-width: 66cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kf-card-flip-reveal-grid[data-count="4"] {
+  max-width: 92cqw;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.8cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-variant="single"] .kf-card-flip-reveal-grid {
+  max-width: 44cqw;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kf-card-flip-reveal-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  perspective: 110cqw;
+}
+
+.kf-card-flip-reveal-card {
+  position: relative;
+  width: 100%;
+  height: 31cqw;
+  transform-style: preserve-3d;
+}
+
+.kf-card-flip-reveal-root[data-kf-variant="single"] .kf-card-flip-reveal-card {
+  height: 34cqw;
+}
+
+.kf-card-flip-reveal-grid[data-count="4"] .kf-card-flip-reveal-card {
+  height: 29cqw;
+}
+
+.kf-card-flip-reveal-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1.8cqw;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.1cqw 2cqw;
+}
+
+/* 正面：功能 / 动作 */
+.kf-card-flip-reveal-front {
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 68%, transparent);
+  box-shadow: 0 1.4cqw 3.2cqw color-mix(in srgb, var(--kf-color-shadow) 82%, transparent);
+}
+
+.kf-card-flip-reveal-root[data-kf-variant="transparent"] .kf-card-flip-reveal-front {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+}
+
+.kf-card-flip-reveal-fhead {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+}
+
+.kf-card-flip-reveal-idx {
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-card-flip-reveal-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25cqw 0.65cqw;
+  border-radius: 999px;
+  color: var(--kf-color-text-soft);
+  background: color-mix(in srgb, var(--kf-color-line) 24%, transparent);
+}
+
+.kf-card-flip-reveal-fbody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85cqw;
+  margin: auto 0;
+  padding: 1.2cqw 0;
+}
+
+.kf-card-flip-reveal-bullet {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+  font-size: 1.32cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  line-height: 1.3;
+}
+
+.kf-card-flip-reveal-bdot {
+  width: 0.45cqw;
+  height: 0.45cqw;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-line) 80%, transparent);
+  flex: none;
+}
+
+.kf-card-flip-reveal-bdot[data-first="1"] {
+  background: var(--kf-color-accent);
+}
+
+.kf-card-flip-reveal-ffoot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+}
+
+.kf-card-flip-reveal-ftitle {
+  font-size: 2.25cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  color: var(--kf-color-text);
+}
+
+.kf-card-flip-reveal-fsub {
+  font-size: 1.28cqw;
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.35;
+  color: var(--kf-color-text-soft);
+}
+
+/* 背面：量化成果反相高光面 */
+.kf-card-flip-reveal-back {
+  transform: rotateY(180deg);
+  background: color-mix(in srgb, var(--kf-color-text) 94%, var(--kf-color-surface));
+  color: var(--kf-color-backdrop);
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 42%, transparent);
+  box-shadow: 0 1.8cqw 3.8cqw color-mix(in srgb, var(--kf-color-shadow) 95%, transparent);
+}
+
+.kf-card-flip-reveal-back[data-hl="1"] {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  border-color: color-mix(in srgb, var(--kf-color-on-accent) 30%, transparent);
+}
+
+.kf-card-flip-reveal-bhead {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+}
+
+.kf-card-flip-reveal-bmarker {
+  width: 0.65cqw;
+  height: 0.65cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  flex: none;
+}
+
+.kf-card-flip-reveal-back[data-hl="1"] .kf-card-flip-reveal-bmarker {
+  background: var(--kf-color-on-accent);
+}
+
+.kf-card-flip-reveal-bname {
+  font-family: var(--kf-font-mono);
+  font-size: 1.12cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.kf-card-flip-reveal-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+}
+
+.kf-card-flip-reveal-barrow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+}
+
+.kf-card-flip-reveal-barhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: var(--kf-weight-bold);
+  opacity: 0.78;
+}
+
+.kf-card-flip-reveal-bartrack {
+  width: 100%;
+  height: 0.68cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  overflow: hidden;
+}
+
+.kf-card-flip-reveal-barfill {
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 38%, transparent);
+}
+
+.kf-card-flip-reveal-barfill[data-after="1"] {
+  background: var(--kf-color-accent);
+}
+
+.kf-card-flip-reveal-back[data-hl="1"] .kf-card-flip-reveal-barfill[data-after="1"] {
+  background: var(--kf-color-on-accent);
+}
+
+.kf-card-flip-reveal-bfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqw;
+}
+
+.kf-card-flip-reveal-valrow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35cqw;
+  transform-origin: left bottom;
+}
+
+.kf-card-flip-reveal-val {
+  font-family: var(--kf-font-num);
+  font-size: 6.6cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  white-space: nowrap;
+}
+
+.kf-card-flip-reveal-grid[data-count="4"] .kf-card-flip-reveal-val {
+  font-size: 5.2cqw;
+}
+
+.kf-card-flip-reveal-unit {
+  font-family: var(--kf-font-sans);
+  font-size: 1.8cqw;
+  font-weight: var(--kf-weight-bold);
+  opacity: 0.84;
+}
+
+.kf-card-flip-reveal-blabel {
+  font-size: 1.48cqw;
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.3;
+  opacity: 0.9;
+}
+
+/* 受光着色与侧棱扫光层 */
+.kf-card-flip-reveal-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--kf-color-shadow);
+  pointer-events: none;
+}
+
+.kf-card-flip-reveal-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 接地动态阴影 */
+.kf-card-flip-reveal-gshadow {
+  width: 82%;
+  height: 1.4cqw;
+  margin-top: 0.55cqw;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    color-mix(in srgb, var(--kf-color-shadow) 90%, transparent) 0%,
+    transparent 74%
+  );
+  transform-origin: 50% 50%;
+}
+
+/* 9:16 竖屏重排 */
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-stage {
+  padding: 6cqw 5cqw;
+  gap: 3.2cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-header {
+  max-width: 92cqw;
+  align-items: center;
+  text-align: center;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-kicker {
+  font-size: 2.3cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-title {
+  font-size: 5.4cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-grid {
+  max-width: 92cqw;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.8cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-grid[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-card {
+  height: 36cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-grid[data-count="4"] .kf-card-flip-reveal-card {
+  height: 44cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-face {
+  padding: 3.4cqw 3.4cqw;
+  border-radius: 3cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-idx,
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-tag,
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-bname,
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-barhead {
+  font-size: 2.1cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-bullet {
+  font-size: 2.4cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-ftitle {
+  font-size: 3.8cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-fsub {
+  font-size: 2.3cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-val {
+  font-size: 10.2cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-unit {
+  font-size: 3cqw;
+}
+
+.kf-card-flip-reveal-root[data-kf-ratio="9:16"] .kf-card-flip-reveal-blabel {
+  font-size: 2.5cqw;
+}

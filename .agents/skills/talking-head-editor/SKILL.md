@@ -2,163 +2,126 @@
 name: talking-head-editor
 description: >-
   AI director and production SOP for editing talking-head (A-roll + B-roll) videos featuring a real speaker on camera.
-  Use when the user provides a rough-cut talking-head A-roll video and an .srt subtitle file to plan storyboards,
-  collect missing visual info/assets, author tokenized motion graphics using ui-lib or custom KF components,
-  preview interactively in HyperFrames before rendering, and export the final MP4 on demand.
+  Supports an optional Stage 0 rough-cut pre-workflow (raw footage retake/filler removal, acoustic seam guard, audio-first
+  Gate 0 review, cached render, and word-level subtitle remapping) seamlessly handing off into Stage 1-4 storyboarding,
+  tokenized motion graphics, interactive HyperFrames preview, offline audio mastering, and final MP4 export.
 ---
 
 # AI 口播剪辑导演 Skill（A-roll + B-roll · 商业合规版）
 
-本 Skill 严格执行 **4 阶段人机协同 SOP** 与 **2 道强制人工审核门禁**。
+执行 **可选前置粗剪（阶段 0 + 门禁 0）+ 4 阶段精剪人机协同 SOP（2 道强制人工门禁）**。
+
 **核心铁律**：
-- **当前边界**：默认直接接收用户已粗剪的 A-roll 与 `.srt`（绝不擅自重剪原片）；仅当用户未提供 `.srt` 或明确要求截取前 N 分钟时，才按阶段 1.2 执行可选自然气口截片与本地词级 Whisper ASR + 人工听校；**支持可选 Phase 2 声音闭环**（事件音效编排、数字替耳体检、离线混音与 BGM 自动闪避，详见 [声音编排与离线混音规范](./references/audio-design.md)）。
-- **风格全局约束**：所有组件与自绘动效必须零硬编码风格，仅消费 `ui-lib/skin/tokens.css` 的 `--kf-*` 语义变量。
-- **严禁越过门禁**：未经用户审核分镜表绝不制作动效；未经用户预览确认绝不执行最终 MP4 渲染。
-- **组件库红线**：按需自绘组件只允许写入 `projects/<projectId>/custom-components/`；未经用户明确允许，严禁修改 `ui-lib/` 或执行 `promote-component`。
+- **阶段 0 分流**：未粗剪原片先读 [rough-cut.md](./references/rough-cut.md) 走完阶段 0 + 门禁 0，再 `npm run init -- <id> --from-rough-cut` 直通阶段 1；已粗剪原片 + `.srt` 直接跳至阶段 1（绝不重剪已粗剪原片）。
+- **零硬编码风格**：所有组件与自绘动效仅消费 `--kf-*` 语义变量。
+- **严禁越过门禁**：门禁 0 未批不渲染粗剪视频；门禁 1 未批不制作动效；门禁 2 未批不导出最终 MP4。
+- **组件库红线**：自绘组件只写当期 `projects/<projectId>/custom-components/`，未经用户明确许可严禁修改 `ui-lib/` 或 `promote-component`。
+
+---
+
+## 阶段 0（可选前置）：AI 口播粗剪与 🛑 门禁 0
+
+仅未粗剪原片执行（先读 [rough-cut.md](./references/rough-cut.md)）：
+1. `npm run rough-cut -- prepare <projectId> --video <raw.mp4> [--enhanced-audio <v.mp3>] [--script <script.md>]`（产出指纹缓存 `whisper-words.json`、12KB `takes-packed.md` 与初始 `cut-plan.json`）。
+2. 大模型审稿编写 `rough-cut/cut-plan.json`（禁脚本代判删留），跑 `npm run rough-cut -- check <projectId> [--seam-asr]` 与只读 `snap`。
+3. `npm run rough-cut -- preview-audio <projectId>` 出纯音频与 `review.html` → **🛑 门禁 0 停止等待用户听审**（反查原片用 `npm run rough-cut -- map <id> <MM:SS>`）。
+4. 获批置 `approvedByUser: true` 后渲染并直通阶段 1：
+   ```bash
+   npm run rough-cut -- render <projectId> [--hw] [--fix-vfr]
+   npm run init -- <projectId> --from-rough-cut --theme <主题>
+   ```
 
 ---
 
 ## 阶段 1：素材接入与探针（Ingest & Probe）
 
-1. 向用户确认以下输入（缺省时询问）：
-   - 粗剪口播原片路径（A-roll `.mp4` / `.mov`）
-   - 对应 `.srt` 字幕文件路径
-   - 目标画幅（默认按原片宽高比自动识别 `16:9` 或 `9:16`）与全局皮肤（`light` | `dark` | `tech-dark` | `creator-warm` | `tech-light` | `warm-cream` | `espresso-amber`，未另行指定时默认优先 `espresso-amber`）；可选确认字幕风格（`dark-pill` | `soft-paper` | `float-clean`，`warm-cream` 默认 `soft-paper`，`espresso-amber` 默认 `dark-pill`）与可选频道吉祥物/头像贴纸（`mascotAsset`）
-   - 项目短英文/数字 ID（`projectId`，小写字母或数字开头 slug，例如 `ep01-ai-workflow` 或 `20261219001`）
-2. **可选前置（仅当用户未提供 `.srt` 或要求仅截取前 N 分钟时）**：
-   - **自然气口截片**：用 `ffmpeg` / 音频 RMS 能量定位目标时长附近完整句尾或章节静音气口精确裁切（末尾加 `0.35s` 音频淡出），严禁硬截在半句中。
-   - **本地词级 ASR + 人工听校**：在 Intel macOS 上使用 `uvx --python 3.11 --with "numpy<2" --with "numba==0.60.0" --with "llvmlite==0.43.0" --from openai-whisper whisper <audio.wav> --model base --language zh --word_timestamps True --output_format json` 提取词级时间戳，并**必须配合音频直接听校**修补 Whisper 漏句与中文同音词，按横屏单行 ≤ 19 字切分生成 `.srt`。
-3. 运行初始化脚本探测视频、体检帧率/人脸安全区并解析 `.srt`：
+1. 若用户按 [`channel-brief-template.md`](../../../channel-brief-template.md) 提供了开片信息直接读取；已由阶段 0 `--from-rough-cut` 初始化的直接跳至第 3 步；否则确认：A-roll 路径、`.srt` 路径、目标画幅（默认自动识别）、皮肤（默认遵 `AGENTS.md` 优先 `matte-charcoal` / `smoked-ember`，另支持 `espresso-amber` / `studio-obsidian` / `warm-cream` / `tech-light` / `tech-dark` / `light` / `dark` / `creator-warm`）与短英文/数字 `projectId`。
+2. 仅当用户要求先截前 N 分钟试水时，按句尾静音气口裁切并加 `0.35s` 淡出。
+3. 运行初始化（自动完成 VFR/重复帧体检、macOS 人脸探针、声学韵律探针并外置 `assets/prosody.json` / `assets/words.json`）：
    ```bash
-   npm run init -- <projectId> --video <a-roll路径> --srt <srt路径> --theme <主题>
+   npm run init -- <projectId> --video <a-roll路径> --srt <srt路径> --theme <主题> [--words-json <词级json>]
    ```
-   产出：`projects/<projectId>/project.json`、`projects/<projectId>/transcript.json` 与首帧校准图 `projects/<projectId>/snapshots/probe-focus.png`（若设置了环境变量 `STUDIO_PROJECTS_DIR`，则所有工程文件与缓存均读写于 `$STUDIO_PROJECTS_DIR/<projectId>/`；视频素材接入与编译默认优先使用 APFS CoW 零拷贝克隆以节省硬盘）。初始化自动执行 **VFR 变帧率检测 + 周期性重复帧签名检测 + macOS Vision 多帧人脸探针 + 声学韵律探针**（自动写入 `speakerFocus`、`faceSafeZone` 与 `transcript.json.prosody` 的重音峰值/停顿呼吸点/语速分布）。
-4. **G0 领域定调与构图/字幕核查（必做）**：
-   - 若用户未指定皮肤，先按全稿主题与口吻从下表推导 **G0 风格档**，写入 `project.json` / `storyboard.json` 顶部 `directorNotes`：
-     | 题材领域 | 推荐皮肤 (`themeId`) | 推荐字幕 (`subtitleStyle`) | 视觉与装饰气质 |
-     | :--- | :--- | :--- | :--- |
-     | AI 工具 / 深度评测 / 效率教程 | `tech-light` 或 `warm-cream` | `soft-paper` / `float-clean` | 冷白/奶油纸感、白卡微阴影、`stageChrome` 章节栏、禁用多余赛博网格 |
-     | 编程 / 系统架构 / 硬核科技 | `tech-dark` 或 `dark` | `dark-pill` | 深底高对比、等宽终端/Diff、克制细坐标线 |
-     | 商业 / 财经 / 知识干货 | `light` 或 `creator-warm` | `soft-paper` / `dark-pill` | 杂志感、数据图表与实证截图优先、单强调色 |
-     | 生活 / 个人成长 / 观点叙事 | `espresso-amber`（频道默认）或 `warm-cream` | `dark-pill` / `soft-paper` | 胶片夜灯暖咖、柔和暗调氛围、关闭点阵网格、严格单强调色克制（仅关键数字/激活标签/单处字幕重点词） |
-   - 若 macOS Vision 未自动检出人脸或需要二次确认，读取 `projects/<projectId>/snapshots/probe-focus.png` 实测并校准 `project.json` 的 `speakerFocus: { x, y }`（严禁盲目保留默认 `{ x: 0.5, y: 0.35 }`）。人物明显偏右（`x >= 0.56`）或偏左（`x <= 0.44`）时，精准的 `speakerFocus` 与 `faceSafeZone` 直接决定圆形画中画居中、分屏防裁切以及侧边负空间叠层（`overlay-left` / `overlay-right`）防撞脸。
-   - 检查 `probe_project.mjs` 输出的 VFR/重复帧告警及原片与 `.srt` 时长偏差提示；发现 VFR 或 25→30fps 重复帧时，先提示用户按告警命令转 CFR 再剪辑。
+4. **G0 棚光定调与人脸核查**：读取 `snapshots/probe-focus.png` 核实棚光明暗（暗棚配暗底舞台、亮棚配浅底舞台）与 `speakerFocus`（仅当自动探针未检出或明显偏移时校准写入 `project.json`）；发现 VFR/重复帧告警先提示转 CFR。
 
 ---
 
-## 阶段 2：AI 导演分镜策划（Directorial Storyboard）
+## 阶段 2：AI 导演分镜策划（按需渐进加载，严控上下文 Token）
 
-按**渐进式披露**原则依次读取：
-1. 读取 `projects/<projectId>/transcript.json` 与 `projects/<projectId>/project.json`。
-2. 读取组件库薄索引：[ui-lib/INDEX.md](../../../../ui-lib/INDEX.md)（**仅先读薄索引**，选中具体组件后再打开对应 `ui-lib/components/<name>.js` 末尾读 `doc` 与 `demo`）。可先运行需求侧语义推荐器，自动结合 `.srt` 语义、邻镜轮换与 `channel-profile.json` 跨期冷却生成组件候选清单（避免漏选 `lower-third` / `cta-endcard` / 数据卡，也避免连续多期重复同一开场组件）：
+1. **先跑全维度 3 轨推荐器（单一策划入口）**：
    ```bash
-   npm run suggest -- <projectId>
+   npm run suggest -- <projectId> [--pacing standard|fast-tech|deep-dive]
    ```
-   产出：`projects/<projectId>/component-candidates.md`。成片定稿后可运行 `npm run channel-sync -- <projectId>` 同步入频道导演记忆。
-3. 严格遵守以下 4 份全局规范：
-   - [人物站位与安全区规范](./references/speaker-staging.md)
-   - [运镜节奏与转场白名单](./references/camera-and-transitions.md)
-   - [字幕排版与防遮挡规则](./references/subtitle-rules.md)
-   - [组件 3 级选取与动效合理性守则](./references/component-selection-policy.md)
-4. 编写 `projects/<projectId>/storyboard.json`（严格满足 `packages/schema/src/storyboard.ts`，`approvedByUser: false`），确保每个片段都明确填写：
-   - `visualSubject`（画面主体）
-   - `speakerLayout` + `layoutRationale`（人物站位及选取理由）
-   - `cameraMove` + `transitionIn`（符合全局白名单；站位变化优先 `reframe-slide`，全屏片头切真人必用 `chapter-wipe`）
-   - `bRoll.mode` / `componentId` / `props` + `motionRationale`（动效选取及合理性说明），并按需精确填写：
-     - `bRoll.slotPlacement`（`primary` / `overlay-left` / `overlay-right` / `overlay-bottom` / `overlay-top` / `behind-speaker` / `fullscreen`；全屏口播叠层优先利用人物另一侧负空间并自动触发单侧柔暗 `Scrim`，绝不压在人物头顶；配置了 `project.aRollMattePath` 人物前景抠像通道时可用 `behind-speaker` 放人物背后 2.5D 巨字）
-     - `bRoll.overlays[]`（可组合多叠层：支持在主槽 `media-frame` 或标准组件上同时声明式挂载 1–2 个轻叠层，如延迟浮出的结论角标或底部人名条，无需手写定制件）
-     - `bRoll.enterEffect` / `bRoll.exitEffect`（使用物理方向出入场，禁止通用廉价 `fade`；真人全屏切入新白板章节自动优先 `page-peel` 斜向翻页，连续 `pip-canvas` 白板间优先 `carousel-left` / `carousel-right` / `carousel-up` / `carousel-down` 无缝整页推页，片尾总结穿镜至评论 CTA 可用 `rack-focus`）
-     - `bRoll.durSec`（紧贴片段总跨度，动画播完后静止留白 ≤ `0.5s`）；可配 `snapToBeat: true` 自动吸附 `transcript.prosody.emphasisPeaks` 重音峰值
-     - **跨段持久化世界舞台**：对需要横跨多镜连续演进的大场景（如无限画布巡游），在首镜设 `bRoll.sceneId`（及可选 `spanToSegmentId` / `sceneState` / `sceneCamera`），后续镜设 `bRoll.mode: "continue"` + `sceneRef` + 新的 `sceneState` / `sceneCamera`，DOM 绝不销毁重启，由编译器自动汇总为 `sceneCues[]` 并在切换点派生轻量音效（旧版 `spanEndSec` + `mode: "none"` 仍兼容）
-     - `bRoll.beats`（当使用多阶段状态机 Macro-Scene 时，显式列出各状态跃迁的 `{ atSec, label }` 供门禁 1 审阅与音效联动）
-   - `chapter` / `subTabs` / 顶层 `stageChrome`（中长深度评测片推荐开启 `stageChrome` 显示顶部章节导航，并在横评多对象段配置 `subTabs` 胶囊切换）
-   - `requiredUserInputs`（凡涉及需要用户提供的截图/品牌 Logo/频道吉祥物/具体数字/头衔/出处，必须在此声明并给出跳过时的默认降级方案）
-   - `subtitleEmphasisWords`（0–2 个需高亮的关键词）
-5. 运行校验（含 Zod Schema + 镜尾 ≥0.5s 保护带 + 站位/呈现组件轮换闸 + 人脸安全区碰撞 + 语义覆盖检查）与分镜审阅表生成脚本：
+   产出 `projects/<projectId>/component-candidates.md`（已整合 `project.json` 机位/偏置/禁用站位、生效频道审美规则、频道组件分级、声学重音、粗剪跳切、宏结构建议、逐窗口播与一键 `npm run inspect` 命令）。
+2. **最小必读集 vs 条件按需加载（禁止把全部文档一次塞进上下文）**：
+   - **必读（核心骨架）**：
+     1. 频道视觉宪法：[`channel-style-guide.md`](../../../channel-style-guide.md)（构图底线、底床与单强调色铁律）
+     2. 当期策划简报：`projects/<projectId>/component-candidates.md`（**无需重复读取 `project.json` 与 `channel-taste-rules.md`**）
+     3. 修辞路由与配方：[rhetoric-routing.md](./references/rhetoric-routing.md) + [composition-recipes.md](./references/composition-recipes.md)
+     4. 需精确单句时间戳（写 `cues[]` / `beats`）时读取紧凑 `projects/<projectId>/transcript.json`；简报候选不够选时再查薄索引 [ui-lib/INDEX.md](../../../../ui-lib/INDEX.md)
+   - **条件按需加载（本片确实涉及对应场景才读）**：
+     - 易混组件拍板 / 停留基线 / 补图规则 → [component-selection-policy.md](./references/component-selection-policy.md)
+     - 需查站位坐标、卡槽编排（`sequence[]` / `sharedTransition` / `annotations` / `cameraBeats`）或字幕细则 → [speaker-staging.md](./references/speaker-staging.md) / [camera-and-transitions.md](./references/camera-and-transitions.md) / [subtitle-rules.md](./references/subtitle-rules.md)
+     - 锁定候选后**统一跑 `npm run inspect -- <id1> <id2> [--compact]`** 一次拉取精确 `variants / durSec / props` 与 JSON 模板（涵盖全量 91 个 `ui-lib` 组件，含 4 个 `media-*` 实拍素材组件与 9 个可插图混血组件）。
+3. **先定全片宏观世界观**（写入 `storyboard.json` 顶层）：`pacingProfile`、多工具/多步贯穿 `motif`（配 `app-dock-hub`）、全期固定 1 种底床、`stageChrome` / `sectionHeader` 与 1–2 处高光连续段（长镜头 `bRoll.sequence[]` + `sharedTransition` / `cameraBeats[]`）。
+4. **编写 `projects/<projectId>/storyboard.json`**（`approvedByUser: false`）：每镜必填 `recipe`、`visualSubject`、`speakerLayout`+`layoutRationale`、`cameraMove`+`transitionIn`、`bRoll`（`mode` / `componentId` / `props` / `motionRationale`）、`subtitleEmphasisWords`（0–1 词）与缺素材时的 `requiredUserInputs`（含默认降级方案）。
+5. **单项目校验与生成门禁 1 审阅表**：
    ```bash
-   npm run studio -- validate <projectId>
+   npm run validate -- <projectId>
    npm run storyboard-md -- <projectId>
    ```
-   产出：`projects/<projectId>/storyboard.md`。
 
 ---
 
 ## 🛑 门禁 1：用户审核分镜与补充信息（Mandatory Pause）
 
-- 将 `projects/<projectId>/storyboard.md` 呈现给用户，重点高亮：
-  1. **待用户补充的信息与素材清单**（请用户直接提供图片路径、确认数据或选择跳过用默认方案）；
-  2. **逐镜头分镜表与 AI 导演建议**。
-- **在此必须停止等待用户回复**。若用户提出调整，修改 `storyboard.json` 并重新运行 `storyboard-md` 复核；只有收到用户明确批准后，才可将 `approvedByUser` 置为 `true` 并进入阶段 3。
+- 呈现 `projects/<projectId>/storyboard.md`，重点高亮**待补充素材清单**与**逐镜头分镜表**。
+- **在此停止等待用户确认**；仅获明确批准后置 `approvedByUser: true` 进入阶段 3。
+- *长片上下文止血提示*：若阶段 2 讨论轮次较多，进入阶段 3 前可提醒用户按需使用 `/compact` 释放策划期上下文。
 
 ---
 
-## 阶段 3：动效制作、AI 自绘与编译质检
+## 阶段 3：素材处理、自绘与编译质检
 
-1. 将用户提供的补充图片/素材复制到 `projects/<projectId>/assets/`（若原文件名含中文/空格，直接重命名或仅存一份短 ASCII 文件名如 `viral-tweet.png` 供模板引用，以规避 URL 编码隐患并避免在 `assets/` 中保留重复副本），并将确认后的文案/路径回填进 `storyboard.json`。
-   - **网页证据优先自动抓 2× 长图 + DOM 实测坐标**（避免肉眼目测坐标偏差，并自动清场懒加载与 `fixed/sticky` 粘性头）：
-     ```bash
-     npm run capture-page -- <projectId> --url <目标网址> --slug <短英文名> --selectors "<CSS选择器1>,<CSS选择器2>"
-     ```
-     产出 `assets/pages/<slug>/page.png`（2× DPR 全页长图）与 `targets.json`（含直接可填进 `media-frame.stops` / `scrollTour` 的百分比坐标 `{ x, y, w, h }`），并自动记账至 `sources.md`。
-   - 仅当素材为用户静态本地图片且无原网页时，再使用 `ffmpeg -y -i <图片> -vf "drawgrid=w=iw/10:h=ih/10:t=2:c=yellow@0.6" projects/<projectId>/snapshots/grid-cal.png` 网格校准图读数。
-   - **长片（≥8 镜）首镜样板先确认（推荐快车道）**：对于中长片或首次试水的频道风格，建议先编写首镜/样板段并编译预览/抽帧给用户确认皮肤、字幕、字号与密度基线，获批后再按同一基线展开制作其余镜头，避免整片返工。
-2. 若分镜中存在 `bRoll.mode: "custom"` 的自绘动效需求：
-   - 先阅读 [AI 自绘组件契约](./references/custom-component-contract.md)；
-   - **仅在当期项目** `projects/<projectId>/custom-components/<name>.{css,js}` 中按需编写符合 `KF.define` 与 `--kf-*` Token 约束的纯确定性组件（严禁裸色值、严禁 GSAP 私有插件、严禁定时器/CSS 动画；**严禁写入或修改 `ui-lib/`**）。
-3. 编译为自包含的 HyperFrames 工程（**默认使用 100% MIT `MiniTimeline` 引擎，不直接渲染 MP4**）：
+1. **素材入库与网页证据抓取**：用户素材放入 `projects/<projectId>/assets/`（用短 ASCII 文件名避编码隐患）；网页证据优先自动抓 2× 长图 + DOM 实测坐标：
    ```bash
-   npm run validate:all
+   npm run capture-page -- <projectId> --url <URL> --slug <短英文名> --selectors "<CSS1>,<CSS2>" [--record-video]
+   ```
+   本地静图无原网页时再用 `ffmpeg drawgrid` 10×10 网格校准；长片（≥8 镜）推荐先编首镜/样板段抽帧确认基线再全片铺开。
+2. **按需自绘（仅存在 `bRoll.mode: "custom"` 时）**：先读 [custom-component-contract.md](./references/custom-component-contract.md)，**仅写入当期 `projects/<projectId>/custom-components/<name>.{css,js}`**，严禁修改 `ui-lib/`。
+3. **单项目校验与编译**（日常出片一律用单项目 `validate`，避免拉入其他历史项目噪音）：
+   ```bash
+   npm run validate -- <projectId>
    npm run compile -- <projectId>
    ```
-4. 执行 HyperFrames 自动质检、关键帧视觉自检与**双盲终检**（**必须同时覆盖「镜头中段节拍帧」与「转场中段帧」**）：
+4. **自动质检与「先拼图、后点查」视觉自检**：
    ```bash
    npm run studio -- check <projectId>
-   npm run studio -- snapshot <projectId> --at 1.5,3.1,7.8,12.5,17.65,21.5
+   npm run studio -- snapshot <projectId> --at <关键中段与转场时间点>
    npm run review-pack -- <projectId> --from-snapshots
    ```
-   除常规镜头中段外，务必抽查：`curtain-up` 揭幕后 `+0.15s~+0.25s`、`reframe-slide` / `push-from-*` 推入中段、`side-feather-*` 羽化边缘、`pip-corner` 展开回全屏中段、以及 `spanEndSec` 跨镜衔接点。逐帧核对以下 **6 项视觉质检清单**：
-   1. **字幕高度零跳动**：16:9 横屏全片所有分镜的字幕底边距绝对一致（`6.5%`）且无组件遮挡；
-   2. **转场无穿帮**：幕布揭开与分屏推入过程无 `z-index` 抢层、无网格未淡完撞上人物淡入的双重叠化；
-   3. **负空间落位干净**：全屏叠层位于人物另一侧留白区，不遮挡头顶与脸部；
-   4. **画中画特写居中**：`pip-corner` 圆形头像聚焦人物头肩特写，杂乱背景已裁切干净；
-   5. **容器通透融入**：子槽位组件外框透明，无多余黑框或径向渐变底盒与点阵网格冲突；
-   6. **元素完整且无死等**：无 `ctx.el` 重复前缀导致的样式丢失，无动画提前播完后长段静止死等。
-   中长片或重要成品在进入门禁 2 前，按 [独立双盲终检规范](./references/blind-review.md) 将 `snapshots/review/` 交给全新干净上下文子代理做 A/B 双向对比与遮字 PPT 测试；发现任何问题修正后重新编译复查。
+   - **视觉读图节流**：先只读 `snapshots/review/overview.jpg` + `mobile-preview.jpg` 核对 6 项清单（① 16:9 字幕高度一致无遮挡；② 幕布/分屏转场无穿帮；③ 负空间不撞脸；④ PiP 头肩完整居中零黑边；⑤ 子槽容器通透；⑥ 样式完整无死等），仅对异常时间点单读 1–2 张 `snapshots/*.png` 原帧。
+   - 中长片或重要成品进入门禁 2 前，按 [blind-review.md](./references/blind-review.md) 派干净上下文子代理做双盲终检（主代理只按 `REVIEW.md` 标出的 `P0/P1` 抽查复核，不重读全部 `pair_*` 对比图）。
 
 ---
 
 ## 🛑 门禁 2：合成前交互预览（绝不直接渲染）
 
-1. 启动 HyperFrames 实时交互预览（内含仅预览态可见的一键换肤与平台安全区参考线开关）：
-   ```bash
-   npm run preview -- <projectId>
-   ```
-2. 告知用户预览地址，等待用户在浏览器拖动时间轴审阅：
-   - 用户可在预览页实时切换 7 套全局皮肤（`light` / `dark` / `tech-dark` / `creator-warm` / `tech-light` / `warm-cream` / `espresso-amber`）并检查平台安全区。
-   - 如用户要求局部微调（改文案、换组件、改站位、换皮肤），修改 `storyboard.json` 或 `timeline.json` 后重新 `compile`，浏览器即时生效。
-   - **未获用户明确指示“渲染 / 导出视频”前，严禁运行 `render`！**
+1. 启动实时预览：`npm run preview -- <projectId>`。
+2. 告知预览地址，等待用户在浏览器拖动时间轴审阅（支持实时换肤、安全区线与切帧/原片模式切换）；有修改改稿后重跑 `validate -- <projectId>` + `compile`。
+3. **未获用户明确指示“渲染 / 导出视频”前，严禁运行 `render`！**
 
 ---
 
-## 阶段 4：按需最终渲染与组件沉淀
+## 阶段 4：按需最终渲染、音频闭环与归档
 
-1. 仅当用户明确同意导出最终视频时执行：
+1. 仅获用户明确指示导出时执行（8GB 内存一律 `--workers 1`；若启用音效/BGM，先读 [audio-design.md](./references/audio-design.md)）：
    ```bash
-   # 若分镜配置了 audio 音效/BGM，导出前先跑一次数字替耳体检确保零红灯：
+   # 如配音效/BGM 先做数字替耳体检：
    npm run audio-audit -- <projectId>
    npm run render -- <projectId> --workers 1
-   # 若含音效/BGM，导出后追加一次母带后残差可听度复检：
-   npm run audio-audit -- <projectId> --post-mix
+   # 导出后复核人像无定格卡帧（含混音时追加 audio-audit --post-mix）：
    npm run motion-check -- <projectId>
    ```
-   输出路径：`projects/<projectId>/output/<projectId>.mp4`（8GB 内存设备推荐 `--workers 1` 保证稳定不爆内存）；若分镜含音效/BGM 配置，`render` 会在导出画面后自动执行离线混音（**2-pass 线性 `-14 LUFS` 母带**，保护短促 SFX 瞬态不被动态压缩 + BGM 说话闪避，可用 `--no-audio-mix` 跳过），完成后运行 `audio-audit --post-mix` 与 `motion-check` 自动复核音效可听度及人像无定格卡帧。
-2. **组件沉淀（仅在用户主动明确许可时执行，默认绝不自动修改 `ui-lib/`）**：如用户明确指示将某个自绘组件沉淀进官方组件库，才可运行：
-   ```bash
-   npm run promote-component -- <projectId> <componentName> "<何时用的一句话索引>"
-   ```
-3. 出片归档后可按需清理可再生缓存（仅删除 `dist-hf/` 与 `snapshots/`，严格保留 `assets/`、`output/`、`custom-components/` 及全部 `.json`/`.md`/`.srt` 工程稿）：
-   ```bash
-   npm run clean -- <projectId>
-   # 或清理全部项目缓存
-   npm run clean -- --all
-   ```
+   成片输出：`projects/<projectId>/output/<projectId>.mp4`。定稿后运行 `npm run channel-sync -- <projectId>` 同步频道记忆。
+2. **组件沉淀红线**：仅在用户明确要求沉淀某个自绘组件进 `ui-lib/` 时才执行 `npm run promote-component`。
+3. **清理可再生缓存**（保留 `assets/`、`output/`、`custom-components/` 及全部工程稿）：`npm run clean -- <projectId>`。

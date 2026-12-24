@@ -1,0 +1,221 @@
+/*
+  kf-kinetic-phrase：真人负空间极简无框动力学短语（2–8 字高对比节奏排印）。
+  零厚重底框，专打 1.0s–2.6s 快切微拍，消费 --kf-* 语义令牌。
+*/
+
+.kf-kinetic-phrase {
+  --kf-kinetic-phrase-pad-x: 4cqw;
+  --kf-kinetic-phrase-pad-y: 6cqh;
+  --kf-kinetic-phrase-kicker-size: 2.3cqw;
+  --kf-kinetic-phrase-lead-size: 8.4cqw;
+  --kf-kinetic-phrase-accent-size: 10.2cqw;
+  --kf-kinetic-phrase-badge-size: 6.2cqw;
+  --kf-kinetic-phrase-gap: 1.4cqh;
+}
+
+.kf-kinetic-phrase[data-kf-ratio="9:16"] {
+  --kf-kinetic-phrase-pad-x: 6cqw;
+  --kf-kinetic-phrase-pad-y: 5cqh;
+  --kf-kinetic-phrase-kicker-size: 3.6cqw;
+  --kf-kinetic-phrase-lead-size: 11cqw;
+  --kf-kinetic-phrase-accent-size: 13cqw;
+  --kf-kinetic-phrase-badge-size: 8.6cqw;
+  --kf-kinetic-phrase-gap: 1.6cqh;
+}
+
+.kf-kinetic-phrase-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--kf-kinetic-phrase-pad-y) var(--kf-kinetic-phrase-pad-x);
+  gap: var(--kf-kinetic-phrase-gap);
+}
+
+.kf-kinetic-phrase-stage.is-center {
+  align-items: center;
+  text-align: center;
+}
+
+.kf-kinetic-phrase-stage.is-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.kf-kinetic-phrase-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-kinetic-phrase-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+  opacity: 0;
+}
+
+.kf-kinetic-phrase-kicker[hidden] {
+  display: none;
+}
+
+.kf-kinetic-phrase-mask {
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.kf-kinetic-phrase-lead {
+  display: inline-block;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-kinetic-phrase-lead-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  text-shadow: 0 0.6cqw 2.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-kinetic-phrase-strike-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2cqw;
+  opacity: 0;
+}
+
+.kf-kinetic-phrase-strike-row[hidden] {
+  display: none;
+}
+
+.kf-kinetic-phrase-dash {
+  width: 16cqw;
+  height: 0.3cqw;
+  background: color-mix(in srgb, var(--kf-color-text-soft) 45%, transparent);
+  transform-origin: left center;
+}
+
+.kf-kinetic-phrase-strike-word {
+  position: relative;
+  font-family: var(--kf-font-sans);
+  font-size: calc(var(--kf-kinetic-phrase-lead-size) * 0.78);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-kinetic-phrase-strike-bar {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 52%;
+  height: 0.5cqw;
+  border-radius: 999px;
+  background: var(--kf-color-danger, var(--kf-color-accent));
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-kinetic-phrase-accent-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.8cqw;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-kinetic-phrase-accent-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-accent);
+  text-shadow: 0 0 2.6cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+  opacity: 0;
+}
+
+.kf-kinetic-phrase-accent-line[hidden] {
+  display: none;
+}
+
+.kf-kinetic-phrase-arrow {
+  display: inline-block;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-accent);
+}
+
+.kf-kinetic-phrase-arrow[hidden] {
+  display: none;
+}
+
+.kf-kinetic-phrase-rule {
+  width: 24cqw;
+  height: 0.45cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.kf-kinetic-phrase-rule[hidden] {
+  display: none;
+}
+
+/* badge 紧凑发光状态胶囊变体（如 [✕ 不顺手] / [💬 有需要，评论区留言]） */
+.kf-kinetic-phrase[data-kf-variant="badge"] .kf-kinetic-phrase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.2cqw;
+  padding: 2.4cqw 4.4cqw;
+  border-radius: 2.6cqw;
+  background: var(--kf-color-surface);
+  border: 0.28cqw solid color-mix(in srgb, var(--kf-color-accent) 62%, var(--kf-color-line));
+  box-shadow:
+    0 0 3.2cqw color-mix(in srgb, var(--kf-color-accent) 26%, transparent),
+    0 1.4cqw 3.4cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-kinetic-phrase-pill-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: calc(var(--kf-kinetic-phrase-badge-size) * 0.7);
+  font-weight: var(--kf-weight-bold);
+  flex: none;
+}
+
+.kf-kinetic-phrase-pill-text {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-kinetic-phrase-badge-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+/* serif-contrast：无衬线轻小字 + 放大衬线重音词（靠字体气质落差而非过冲弹跳制造克制重音） */
+.kf-kinetic-phrase[data-kf-variant="serif-contrast"] .kf-kinetic-phrase-lead {
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-kinetic-phrase-lead-size) * 0.72);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-kinetic-phrase[data-kf-variant="serif-contrast"] .kf-kinetic-phrase-accent-line,
+.kf-kinetic-phrase-serif-em {
+  font-family: var(--kf-font-serif);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-kinetic-phrase-accent-size) * 1.18);
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  color: var(--kf-color-accent);
+  text-shadow: none;
+}
+
+.kf-kinetic-phrase-serif-inline {
+  font-family: var(--kf-font-serif);
+  font-weight: var(--kf-weight-bold);
+  font-size: 1.42em;
+  line-height: 1;
+  color: var(--kf-color-accent);
+  padding: 0 0.08em;
+}

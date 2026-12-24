@@ -1,0 +1,533 @@
+/*
+  kf-scroll-brake：长卷急刹两式（changelog 基本款 + reticle-lock 准星咬合款 + transparent 通透款）。
+  移植并重构自 Vincentwei1021/video-shotcraft (Apache-2.0) scroll-brake-moves。
+  全量消费 --kf-color-* 与 --kf-font-* 令牌，16:9 / 9:16 独立重排，零硬编码色值与字体。
+*/
+
+.kf-scroll-brake {
+  --kf-scroll-brake-col-w: 62cqw;
+  --kf-scroll-brake-pad-x: 2.2cqw;
+  --kf-scroll-brake-radius: 1.25cqw;
+  --kf-scroll-brake-row-radius: 0.95cqw;
+  --kf-scroll-brake-head-h: 7.4cqh;
+  --kf-scroll-brake-title-size: 2.65cqw;
+  --kf-scroll-brake-sub-size: 1.35cqw;
+  --kf-scroll-brake-ver-w: 4.8cqw;
+  --kf-scroll-brake-ver-size: 1.08cqw;
+  --kf-scroll-brake-kind-size: 0.98cqw;
+  --kf-scroll-brake-item-title: 1.48cqw;
+  --kf-scroll-brake-item-title-hot: 1.88cqw;
+  --kf-scroll-brake-item-desc: 1.08cqw;
+  --kf-scroll-brake-item-desc-hot: 1.24cqw;
+  --kf-scroll-brake-date-w: 5.2cqw;
+  --kf-scroll-brake-date-size: 1.04cqw;
+  --kf-scroll-brake-badge-size: 0.88cqw;
+  --kf-scroll-brake-icon-size: 3.1cqw;
+  --kf-scroll-brake-corner-size: 2.5cqw;
+  --kf-scroll-brake-corner-thick: 0.34cqw;
+  --kf-scroll-brake-pill-size: 1.22cqw;
+}
+
+.kf-scroll-brake[data-kf-variant="reticle-lock"] {
+  --kf-scroll-brake-col-w: 60cqw;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] {
+  --kf-scroll-brake-col-w: 86cqw;
+  --kf-scroll-brake-pad-x: 3.8cqw;
+  --kf-scroll-brake-radius: 2.6cqw;
+  --kf-scroll-brake-row-radius: 2.1cqw;
+  --kf-scroll-brake-head-h: 6.4cqh;
+  --kf-scroll-brake-title-size: 5.2cqw;
+  --kf-scroll-brake-sub-size: 2.8cqw;
+  --kf-scroll-brake-ver-w: 11cqw;
+  --kf-scroll-brake-ver-size: 2.35cqw;
+  --kf-scroll-brake-kind-size: 2.1cqw;
+  --kf-scroll-brake-item-title: 3.2cqw;
+  --kf-scroll-brake-item-title-hot: 3.9cqw;
+  --kf-scroll-brake-item-desc: 2.35cqw;
+  --kf-scroll-brake-item-desc-hot: 2.65cqw;
+  --kf-scroll-brake-date-w: 0cqw;
+  --kf-scroll-brake-date-size: 2.2cqw;
+  --kf-scroll-brake-badge-size: 2.0cqw;
+  --kf-scroll-brake-icon-size: 6.4cqw;
+  --kf-scroll-brake-corner-size: 4.8cqw;
+  --kf-scroll-brake-corner-thick: 0.68cqw;
+  --kf-scroll-brake-pill-size: 2.6cqw;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"][data-kf-variant="reticle-lock"] {
+  --kf-scroll-brake-col-w: 84cqw;
+}
+
+.kf-scroll-brake-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kf-scroll-brake-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.kf-scroll-brake-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+}
+
+.kf-scroll-brake[data-kf-variant="reticle-lock"] .kf-scroll-brake-stage {
+  background: transparent;
+}
+
+.kf-scroll-brake[data-kf-variant="transparent"] .kf-scroll-brake-stage {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 顶部固定页眉（changelog / transparent） */
+.kf-scroll-brake-header {
+  position: absolute;
+  left: 50%;
+  top: 5.2cqh;
+  z-index: 5;
+  width: var(--kf-scroll-brake-col-w);
+  height: var(--kf-scroll-brake-head-h);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.1cqw;
+  pointer-events: none;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-header {
+  top: 5.5cqh;
+  gap: 2.2cqw;
+}
+
+/* reticle-lock 真实应用顶栏 */
+.kf-scroll-brake[data-kf-variant="reticle-lock"] .kf-scroll-brake-header {
+  left: 0;
+  top: 0;
+  width: 100%;
+  transform: none;
+  padding: 0 var(--kf-scroll-brake-pad-x);
+  background: color-mix(in srgb, var(--kf-color-surface) 92%, transparent);
+  border-bottom: 0.08cqw solid var(--kf-color-line);
+}
+
+.kf-scroll-brake-mark {
+  flex: none;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  color: var(--kf-color-accent);
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-mark {
+  width: 4.4cqw;
+  height: 4.4cqw;
+}
+
+.kf-scroll-brake-title {
+  font-size: var(--kf-scroll-brake-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+}
+
+.kf-scroll-brake[data-kf-variant="reticle-lock"] .kf-scroll-brake-title {
+  font-size: var(--kf-scroll-brake-sub-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.01em;
+}
+
+.kf-scroll-brake-slash {
+  font-size: var(--kf-scroll-brake-sub-size);
+  color: var(--kf-color-text-soft);
+  opacity: 0.55;
+}
+
+.kf-scroll-brake-sub {
+  font-size: var(--kf-scroll-brake-sub-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scroll-brake-avatar {
+  margin-left: auto;
+  flex: none;
+  width: 2.1cqw;
+  height: 2.1cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+  color: var(--kf-color-text-soft);
+  font-family: var(--kf-font-mono);
+  font-size: 0.78cqw;
+  font-weight: var(--kf-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-avatar {
+  width: 4.8cqw;
+  height: 4.8cqw;
+  font-size: 1.8cqw;
+}
+
+/* 列表上下渐隐遮罩：使用 var(--kf-color-text) 作 alpha=1 蒙版避免硬编码色值 */
+.kf-scroll-brake-viewport {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 12%,
+    var(--kf-color-text) 23%,
+    var(--kf-color-text) 85%,
+    transparent 97%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 12%,
+    var(--kf-color-text) 23%,
+    var(--kf-color-text) 85%,
+    transparent 97%
+  );
+}
+
+.kf-scroll-brake[data-kf-variant="reticle-lock"] .kf-scroll-brake-viewport {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 6.8%,
+    var(--kf-color-text) 16%,
+    var(--kf-color-text) 87%,
+    transparent 98%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 6.8%,
+    var(--kf-color-text) 16%,
+    var(--kf-color-text) 87%,
+    transparent 98%
+  );
+}
+
+.kf-scroll-brake-blur-layer {
+  position: absolute;
+  inset: 0;
+  will-change: filter;
+}
+
+.kf-scroll-brake-track {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--kf-scroll-brake-col-w);
+  margin-left: calc(var(--kf-scroll-brake-col-w) * -0.5);
+  will-change: transform;
+}
+
+/* 单行条目 */
+.kf-scroll-brake-row {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--kf-scroll-brake-row-radius);
+  background: var(--kf-color-surface);
+  border: 0.08cqw solid var(--kf-color-line);
+  box-shadow: 0 0.25cqw 0.9cqw var(--kf-color-shadow);
+  display: flex;
+  align-items: center;
+  gap: 1.25cqw;
+  padding: 0 1.65cqw;
+  z-index: 1;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-row {
+  gap: 2.2cqw;
+  padding: 0 3.2cqw;
+}
+
+.kf-scroll-brake[data-kf-variant="transparent"] .kf-scroll-brake-row {
+  background: color-mix(in srgb, var(--kf-color-surface) 74%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.kf-scroll-brake-row-planned {
+  background: color-mix(in srgb, var(--kf-color-surface) 52%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--kf-color-line) 75%, transparent);
+  box-shadow: none;
+}
+
+.kf-scroll-brake-row-target {
+  z-index: 3;
+}
+
+/* 停点行强调环与抬头阴影层（双层 opacity 叠加，避免直接补间复杂颜色字符串） */
+.kf-scroll-brake-row-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 0.14cqw var(--kf-color-accent),
+    0 1.2cqw 3.2cqw color-mix(in srgb, var(--kf-color-accent) 18%, transparent),
+    0 1.8cqw 4.2cqw var(--kf-color-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-row-ring {
+  box-shadow:
+    0 0 0 0.28cqw var(--kf-color-accent),
+    0 2.2cqw 5.4cqw color-mix(in srgb, var(--kf-color-accent) 20%, transparent),
+    0 2.8cqw 6.4cqw var(--kf-color-shadow);
+}
+
+.kf-scroll-brake-ver {
+  flex: none;
+  width: var(--kf-scroll-brake-ver-w);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-scroll-brake-ver-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kf-scroll-brake-kind {
+  flex: none;
+  padding: 0.3cqw 0.78cqw;
+  border-radius: 999px;
+  font-size: var(--kf-scroll-brake-kind-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-kind {
+  padding: 0.7cqw 1.6cqw;
+}
+
+.kf-scroll-brake-kind-feature {
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-scroll-brake-kind-launch {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-scroll-brake-kind-planned {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.08cqw var(--kf-color-line);
+  color: var(--kf-color-text-soft);
+}
+
+/* reticle-lock 图标方块 */
+.kf-scroll-brake-icon {
+  flex: none;
+  width: var(--kf-scroll-brake-icon-size);
+  height: var(--kf-scroll-brake-icon-size);
+  border-radius: 0.72cqw;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+  color: var(--kf-color-text-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.38cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-icon {
+  border-radius: 1.6cqw;
+  font-size: 2.9cqw;
+}
+
+.kf-scroll-brake-icon-feature {
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-scroll-brake-icon-target {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 0.4cqw 1.2cqw color-mix(in srgb, var(--kf-color-accent) 32%, transparent);
+}
+
+.kf-scroll-brake-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.22cqw;
+}
+
+.kf-scroll-brake-item-title {
+  font-size: var(--kf-scroll-brake-item-title);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scroll-brake-row-target .kf-scroll-brake-item-title {
+  font-size: var(--kf-scroll-brake-item-title-hot);
+  font-weight: var(--kf-weight-black);
+}
+
+.kf-scroll-brake-row-planned .kf-scroll-brake-item-title {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-scroll-brake-item-desc {
+  font-size: var(--kf-scroll-brake-item-desc);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.3;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scroll-brake-row-target .kf-scroll-brake-item-desc {
+  font-size: var(--kf-scroll-brake-item-desc-hot);
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-scroll-brake-badge {
+  flex: none;
+  padding: 0.28cqw 0.68cqw;
+  border-radius: 0.45cqw;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-scroll-brake-badge-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-badge {
+  padding: 0.65cqw 1.4cqw;
+  border-radius: 1cqw;
+}
+
+.kf-scroll-brake-date {
+  flex: none;
+  width: var(--kf-scroll-brake-date-w);
+  text-align: right;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-scroll-brake-date-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-date {
+  display: none;
+}
+
+/* 准星咬合层（reticle-lock 专用） */
+.kf-scroll-brake-reticle {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.kf-scroll-brake-corner {
+  position: absolute;
+  width: var(--kf-scroll-brake-corner-size);
+  height: var(--kf-scroll-brake-corner-size);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-scroll-brake-corner-h {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--kf-scroll-brake-corner-thick);
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+}
+
+.kf-scroll-brake-corner-v {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--kf-scroll-brake-corner-thick);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+}
+
+.kf-scroll-brake-tag {
+  position: absolute;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.65cqw 1.25cqw 0.65cqw 1.05cqw;
+  border-radius: 999px;
+  background: var(--kf-color-text);
+  color: var(--kf-color-backdrop);
+  box-shadow: 0 0.8cqw 2.4cqw var(--kf-color-shadow);
+  font-size: var(--kf-scroll-brake-pill-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-tag {
+  gap: 1.3cqw;
+  padding: 1.3cqw 2.6cqw 1.3cqw 2.2cqw;
+  transform-origin: right bottom;
+}
+
+.kf-scroll-brake-tag-dot {
+  flex: none;
+  width: 0.56cqw;
+  height: 0.56cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  box-shadow: 0 0 0 0.24cqw color-mix(in srgb, var(--kf-color-accent) 28%, transparent);
+}
+
+.kf-scroll-brake[data-kf-ratio="9:16"] .kf-scroll-brake-tag-dot {
+  width: 1.3cqw;
+  height: 1.3cqw;
+  box-shadow: 0 0 0 0.55cqw color-mix(in srgb, var(--kf-color-accent) 28%, transparent);
+}

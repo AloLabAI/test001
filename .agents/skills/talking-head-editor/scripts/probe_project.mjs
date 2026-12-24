@@ -6,10 +6,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ProjectConfigSchema, TranscriptFileSchema } from '../../../../packages/schema/src/index.ts';
-import { parseSrt } from '../../../../packages/compiler/src/srt-parser.ts';
+import {
+  ProjectConfigSchema,
+  RoughCutMapSchema,
+  RoughCutPlanSchema,
+  TranscriptFileSchema,
+} from '../../../../packages/schema/src/index.ts';
+import { parseSrt, parseWhisperWordsJson } from '../../../../packages/compiler/src/srt-parser.ts';
 import {
   applyTermDictionaryToCues,
   loadTermDictionary,
@@ -23,7 +28,10 @@ import {
   probeSpeakerFaceZone,
   probeVideoHealth,
 } from '../../../../packages/compiler/src/media-probe.ts';
-import { probeAudioProsody } from '../../../../packages/compiler/src/audio-prosody.ts';
+import {
+  formatCompactTranscriptJson,
+  probeAudioProsody,
+} from '../../../../packages/compiler/src/audio-prosody.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STUDIO_ROOT = path.resolve(__dirname, '../../../..');
@@ -75,9 +83,11 @@ const args = parseArgs(process.argv.slice(2));
 const projectId = args.project;
 const videoPath = args.video;
 const srtPath = args.srt;
+const wordsJsonPath = args['words-json'];
+const cutMapPath = args['cut-map'];
 
 if (!projectId || !videoPath || !srtPath) {
-  console.error('用法: probe_project.mjs --project <slug> --video <a-roll.mp4> --srt <subs.srt> [--ratio 16:9|9:16] [--theme light]');
+  console.error('用法: probe_project.mjs --project <slug> --video <a-roll.mp4> --srt <subs.srt> [--words-json <whisper.json>] [--ratio 16:9|9:16] [--theme matte-charcoal]');
   process.exit(1);
 }
 
@@ -93,7 +103,7 @@ if (!fs.existsSync(srtPath)) {
 const meta = probeVideo(videoPath);
 const detectedRatio = meta.height > meta.width ? '9:16' : '16:9';
 const aspectRatio = args.ratio || detectedRatio;
-const themeId = args.theme || 'light';
+const themeId = args.theme || 'matte-charcoal';
 const title = args.title || projectId;
 
 const projectDir = resolveProjectDir(STUDIO_ROOT, projectId);
@@ -102,7 +112,55 @@ fs.mkdirSync(assetsDir, { recursive: true });
 
 const dstVideo = path.join(assetsDir, 'a-roll.mp4');
 const dstSrt = path.join(assetsDir, 'subtitles.srt');
-if (path.resolve(videoPath) !== path.resolve(dstVideo)) {
+const targetMaxDim = aspectRatio === '9:16' ? 1920 : 1920;
+const isOversizedSource = Math.max(meta.width, meta.height) > targetMaxDim;
+let downscaledNote = null;
+
+if (args['downscale-1080p'] === 'true' && isOversizedSource) {
+  const targetW = aspectRatio === '9:16' ? 1080 : 1920;
+  const targetH = aspectRatio === '9:16' ? 1920 : 1080;
+  const tmpOut = `${dstVideo}.downscale.tmp.mp4`;
+  const vf = `scale=${targetW}:${targetH}:force_original_aspect_ratio=decrease:flags=lanczos,pad=ceil(iw/2)*2:ceil(ih/2)*2`;
+  const tryVt = spawnSync(
+    'ffmpeg',
+    [
+      '-y', '-v', 'error', '-i', videoPath,
+      '-vf', vf, '-r', '30',
+      '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-pix_fmt', 'yuv420p',
+      '-c:a', 'copy', '-movflags', '+faststart', tmpOut,
+    ],
+    { stdio: 'pipe' },
+  );
+  let ok = tryVt.status === 0 && fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 2048;
+  if (!ok) {
+    fs.rmSync(tmpOut, { force: true });
+    const tryX264 = spawnSync(
+      'ffmpeg',
+      [
+        '-y', '-v', 'error', '-i', videoPath,
+        '-vf', vf, '-r', '30',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
+        '-c:a', 'copy', '-movflags', '+faststart', tmpOut,
+      ],
+      { stdio: 'pipe' },
+    );
+    ok = tryX264.status === 0 && fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 2048;
+  }
+  if (ok) {
+    fs.renameSync(tmpOut, dstVideo);
+    const reProbed = probeVideo(dstVideo);
+    downscaledNote = `已自动硬编降采至 ${reProbed.width}x${reProbed.height} @ ${reProbed.fps}fps（原片 ${meta.width}x${meta.height}，降低 4 倍像素负载）`;
+    meta.width = reProbed.width;
+    meta.height = reProbed.height;
+    meta.fps = reProbed.fps;
+    meta.durationSec = reProbed.durationSec;
+  } else {
+    fs.rmSync(tmpOut, { force: true });
+    if (path.resolve(videoPath) !== path.resolve(dstVideo)) {
+      copyFileFast(videoPath, dstVideo);
+    }
+  }
+} else if (path.resolve(videoPath) !== path.resolve(dstVideo)) {
   copyFileFast(videoPath, dstVideo);
 }
 if (path.resolve(srtPath) !== path.resolve(dstSrt)) {
@@ -120,6 +178,24 @@ if (rawCues.length === 0) {
 const termDict = loadTermDictionary(projectDir);
 const termRes = applyTermDictionaryToCues(rawCues, termDict);
 const cues = termRes.cues;
+
+let parsedWordsCount = 0;
+let wordsRelPath = null;
+if (wordsJsonPath) {
+  if (!fs.existsSync(wordsJsonPath)) {
+    console.error(`找不到词级时间戳 JSON：${wordsJsonPath}`);
+    process.exit(1);
+  }
+  const dstWords = path.join(assetsDir, 'words.json');
+  if (path.resolve(wordsJsonPath) !== path.resolve(dstWords)) {
+    copyFileFast(wordsJsonPath, dstWords);
+  }
+  const parsedWords = parseWhisperWordsJson(fs.readFileSync(dstWords, 'utf8'), cues);
+  parsedWordsCount = parsedWords.length;
+  if (parsedWordsCount > 0) {
+    wordsRelPath = 'assets/words.json';
+  }
+}
 
 const maxCueEnd = cues[cues.length - 1].endSec;
 const durationSec = Math.max(meta.durationSec, maxCueEnd);
@@ -147,6 +223,16 @@ const faceProbe =
 const audioProsody =
   args['no-prosody'] === 'true' ? null : probeAudioProsody(dstVideo, cues);
 
+if (downscaledNote) {
+  probeWarnings.push(`✓ ${downscaledNote}`);
+} else if (isOversizedSource) {
+  probeWarnings.push(
+    `💡 原片分辨率 ${meta.width}x${meta.height} 高于 1080p 输出舞台（像素量多 ${(
+      (meta.width * meta.height) /
+      (1920 * 1080)
+    ).toFixed(1)}×）；如在 8GB 内存设备剪辑，可在 init 时加 --downscale-1080p 硬编降采提速。`,
+  );
+}
 if (durationDiff > 2.0) {
   probeWarnings.push(
     `⚠️ SRT 与原片时长偏差：原片 ${meta.durationSec.toFixed(1)}s，但字幕末句仅到 ${maxCueEnd.toFixed(1)}s（尾部约 ${durationDiff.toFixed(1)}s 无字幕）。进入门禁 1 前请先向用户确认：是否补全 .srt，或仅针对前段范围剪辑验证。`,
@@ -192,6 +278,42 @@ try {
   // Ignore when ffmpeg is unavailable or synthetic video input cannot be decoded
 }
 
+let roughCutMeta = null;
+let roughCutJumpCuts = null;
+if (cutMapPath && fs.existsSync(cutMapPath)) {
+  const cutMap = RoughCutMapSchema.parse(JSON.parse(fs.readFileSync(cutMapPath, 'utf8')));
+  let enhancedAudioPath;
+  let audioOffsetMs;
+  const planPath = path.resolve(projectDir, cutMap.lockedPlanPath);
+  if (fs.existsSync(planPath)) {
+    try {
+      const plan = RoughCutPlanSchema.parse(JSON.parse(fs.readFileSync(planPath, 'utf8')));
+      enhancedAudioPath = plan.enhancedAudio?.path;
+      audioOffsetMs = plan.enhancedAudio?.offsetMs;
+    } catch {
+      // Ignore optional plan metadata read error
+    }
+  }
+  roughCutMeta = {
+    enabled: true,
+    sourceVideo: cutMap.sourceVideo,
+    ...(enhancedAudioPath ? { enhancedAudioPath } : {}),
+    ...(audioOffsetMs !== undefined ? { audioOffsetMs } : {}),
+    cutPlanPath: cutMap.lockedPlanPath,
+    cutMapPath: 'rough-cut/cut-map.json',
+    jumpCutCount: cutMap.jumpCuts.length,
+    removedDurationSec: cutMap.removedDurationSec,
+  };
+  if (cutMap.jumpCuts.length > 0) {
+    roughCutJumpCuts = cutMap.jumpCuts.map((jc) => ({
+      atSec: jc.atSec,
+      removedSec: jc.removedSec,
+      ...(jc.cutType ? { cutType: jc.cutType } : {}),
+      visualJumpRisk: jc.visualJumpRisk,
+    }));
+  }
+}
+
 const projectConfig = ProjectConfigSchema.parse({
   projectId,
   title,
@@ -206,20 +328,29 @@ const projectConfig = ProjectConfigSchema.parse({
   sourceHeight: meta.height,
   speakerFocus: faceProbe ? faceProbe.speakerFocus : { x: 0.5, y: 0.35 },
   ...(faceProbe ? { faceSafeZone: faceProbe.faceSafeZone } : {}),
+  ...(roughCutMeta ? { roughCut: roughCutMeta } : {}),
   createdAt: new Date().toISOString(),
 });
+
+let prosodyRelPath;
+if (audioProsody) {
+  prosodyRelPath = 'assets/prosody.json';
+  fs.writeFileSync(path.join(assetsDir, 'prosody.json'), JSON.stringify(audioProsody) + '\n', 'utf8');
+}
 
 const transcriptFile = TranscriptFileSchema.parse({
   projectId,
   sourceSrt: 'assets/subtitles.srt',
   durationSec,
   cues,
+  ...(wordsRelPath ? { wordsPath: wordsRelPath } : {}),
   ...(termRes.confirmations.length > 0 ? { termConfirmations: termRes.confirmations } : {}),
-  ...(audioProsody ? { prosody: audioProsody } : {}),
+  ...(prosodyRelPath ? { prosodyPath: prosodyRelPath } : {}),
+  ...(roughCutJumpCuts ? { roughCutJumpCuts } : {}),
 });
 
 fs.writeFileSync(path.join(projectDir, 'project.json'), JSON.stringify(projectConfig, null, 2) + '\n', 'utf8');
-fs.writeFileSync(path.join(projectDir, 'transcript.json'), JSON.stringify(transcriptFile, null, 2) + '\n', 'utf8');
+fs.writeFileSync(path.join(projectDir, 'transcript.json'), formatCompactTranscriptJson(transcriptFile), 'utf8');
 
 const summaryLines = [
   `✓ 项目初始化成功：${formatDisplayPath(STUDIO_ROOT, projectDir)}/`,
@@ -232,9 +363,19 @@ if (faceProbe) {
     `  人脸自动探针 (${faceProbe.detector}): speakerFocus={x:${faceProbe.speakerFocus.x}, y:${faceProbe.speakerFocus.y}} | faceSafeZone={x:${fz.x}, y:${fz.y}, w:${fz.w}, h:${fz.h}} (检出率 ${Math.round((fz.detectRate ?? 0) * 100)}%)`,
   );
 }
+if (parsedWordsCount > 0) {
+  summaryLines.push(
+    `  词级时间戳: 已入库 ${parsedWordsCount} 词（外置保存于 ${wordsRelPath}，transcript.json 仅记 wordsPath 引用以节省上下文 Token）`,
+  );
+}
 if (audioProsody) {
   summaryLines.push(
-    `  声学韵律探针: 检出重音峰值 ${audioProsody.emphasisPeaks.length} 处、停顿呼吸点 ${audioProsody.pauseBreaks.length} 处（已写入 transcript.json.prosody）`,
+    `  声学韵律探针: 检出重音峰值 ${audioProsody.emphasisPeaks.length} 处、停顿呼吸点 ${audioProsody.pauseBreaks.length} 处（外置保存于 ${prosodyRelPath}，transcript.json 仅记 prosodyPath 引用以节省上下文 Token）`,
+  );
+}
+if (roughCutMeta) {
+  summaryLines.push(
+    `  粗剪交接溯源: 已接入阶段 0 粗剪产物（跳接点 ${roughCutMeta.jumpCutCount ?? 0} 处、净删 ${(roughCutMeta.removedDurationSec ?? 0).toFixed(1)}s，已透传至 suggest 与 storyboard-lint）`,
   );
 }
 if (probeFrameDisplay) {

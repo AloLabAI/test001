@@ -251,3 +251,175 @@
     radial-gradient(ellipse 42% 48% at 14% 84%, rgba(214, 152, 104, 0.14) 0%, transparent 66%),
     radial-gradient(ellipse 76% 70% at 50% 42%, #31251d 0%, #201915 58%, #15100d 100%);
 }
+
+/* 扩展皮肤 8：深空暗夜发布会工作台（Apple / Linear / macOS Skill Studio 质感，暗棚零频闪 + 可按章节切换局部氛围光） */
+[data-kf-theme="studio-obsidian"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #090b12;
+  --kf-color-text: #f3f6fc;
+  --kf-color-text-soft: #96a3bc;
+  --kf-color-surface: rgba(17, 21, 33, 0.86);
+  --kf-color-line: rgba(164, 180, 216, 0.20);
+  --kf-color-accent: #8b7cff;
+  --kf-color-on-accent: #ffffff;
+  --kf-color-shadow: rgba(0, 2, 10, 0.62);
+
+  --kf-color-success: #34d399;
+  --kf-color-on-success: #042419;
+  --kf-color-warning: #fbbf24;
+  --kf-color-on-warning: #1c1304;
+  --kf-color-danger: #fb7185;
+  --kf-color-on-danger: #26060d;
+  --kf-color-info: #38bdf8;
+  --kf-color-on-info: #06182c;
+  --kf-color-accent-soft: rgba(139, 124, 255, 0.18);
+  --kf-color-chrome-text: rgba(243, 246, 252, 0.72);
+  --kf-color-chrome-line: rgba(164, 180, 216, 0.14);
+  --kf-color-scrim: rgba(6, 8, 14, 0.66);
+
+  --kf-sub-color: #f8faff;
+  --kf-sub-bg: rgba(11, 14, 24, 0.82);
+  --kf-sub-border: rgba(164, 180, 216, 0.24);
+  --kf-sub-accent: #a599ff;
+  --kf-sub-shadow: 0 4px 18px rgba(0, 0, 0, 0.72);
+  --kf-stage-frame-border: rgba(164, 180, 216, 0.24);
+  --kf-stage-grain-opacity: 0.12;
+  --kf-stage-vignette-opacity: 0.22;
+  --kf-stage-grid-opacity: 0;
+  --kf-stage-paper-glow:
+    radial-gradient(ellipse 46% 42% at 50% 42%, color-mix(in srgb, var(--kf-color-accent) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 52% 44% at 18% 18%, rgba(56, 189, 248, 0.08) 0%, transparent 66%),
+    radial-gradient(ellipse 84% 78% at 50% 48%, #101423 0%, #090b12 62%, #05070c 100%);
+}
+
+/* 扩展皮肤 9：阳极氧化炭黑工作台（方案 A · Anodized Studio：顶光高光倒角 + 物理凹凸层差 + 极细金属磨砂颗粒 + 陶土暖橙单强调色，全项 WCAG AA） */
+[data-kf-theme="matte-charcoal"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #161617;
+  --kf-color-text: #f3f2ee;
+  --kf-color-text-soft: #969590;
+  --kf-color-surface: rgba(35, 35, 37, 0.96);
+  --kf-color-line: rgba(255, 255, 255, 0.085);
+  --kf-color-accent: #e0824c;
+  --kf-color-on-accent: #181310;
+  --kf-color-shadow: rgba(0, 0, 0, 0.52);
+
+  --kf-color-success: #6bbf8a;
+  --kf-color-on-success: #0d1f14;
+  --kf-color-warning: #e2ad52;
+  --kf-color-on-warning: #1e1607;
+  --kf-color-danger: #df7368;
+  --kf-color-on-danger: #240c09;
+  --kf-color-info: #74aed4;
+  --kf-color-on-info: #0b1924;
+  --kf-color-accent-soft: rgba(224, 130, 76, 0.13);
+  --kf-color-chrome-text: rgba(243, 242, 238, 0.62);
+  --kf-color-chrome-line: rgba(255, 255, 255, 0.075);
+  --kf-color-scrim: rgba(12, 12, 13, 0.74);
+
+  /* 材质扩展令牌（供自定义/工作台组件消费） */
+  --kf-surface-plate: linear-gradient(180deg, #272729 0%, #202022 100%);
+  --kf-surface-well: linear-gradient(180deg, #171719 0%, #1a1a1c 100%);
+  --kf-border-top-rim: rgba(255, 255, 255, 0.13);
+
+  --kf-sub-color: #f6f4f0;
+  --kf-sub-bg: rgba(20, 20, 21, 0.84);
+  --kf-sub-border: rgba(255, 255, 255, 0.09);
+  --kf-sub-accent: #ee9a6b;
+  --kf-sub-shadow: 0 4px 18px rgba(0, 0, 0, 0.66);
+  --kf-stage-frame-border: rgba(255, 255, 255, 0.12);
+  --kf-stage-grain-opacity: 0.14;
+  --kf-stage-vignette-opacity: 0.18;
+  --kf-stage-grid-opacity: 0;
+  --kf-stage-paper-glow:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255, 255, 255, 0.045) 0%, transparent 65%),
+    linear-gradient(180deg, #1b1b1d 0%, #141415 100%);
+}
+
+/* 扩展皮肤 10：烟熏玻璃暖光工作台（方案 C · Smoked Glass & Ember：单源暖琥珀柔光焦散 + 半透明烟熏磨砂 + 暖铜折射高光边，全项 WCAG AA） */
+[data-kf-theme="smoked-ember"] {
+  color-scheme: dark;
+  --kf-color-backdrop: #141416;
+  --kf-color-text: #f5f3ef;
+  --kf-color-text-soft: #999794;
+  --kf-color-surface: rgba(36, 35, 37, 0.80);
+  --kf-color-line: rgba(255, 248, 240, 0.095);
+  --kf-color-accent: #e6864e;
+  --kf-color-on-accent: #18120e;
+  --kf-color-shadow: rgba(0, 0, 0, 0.54);
+
+  --kf-color-success: #6bbf8a;
+  --kf-color-on-success: #0d1f14;
+  --kf-color-warning: #e2ad52;
+  --kf-color-on-warning: #1e1607;
+  --kf-color-danger: #df7368;
+  --kf-color-on-danger: #240c09;
+  --kf-color-info: #74aed4;
+  --kf-color-on-info: #0b1924;
+  --kf-color-accent-soft: rgba(230, 134, 78, 0.14);
+  --kf-color-chrome-text: rgba(245, 243, 239, 0.64);
+  --kf-color-chrome-line: rgba(255, 248, 240, 0.08);
+  --kf-color-scrim: rgba(10, 10, 12, 0.74);
+
+  /* 材质扩展令牌（供自定义/工作台组件消费） */
+  --kf-surface-plate: linear-gradient(155deg, rgba(44, 42, 43, 0.78) 0%, rgba(28, 27, 29, 0.86) 100%);
+  --kf-surface-well: rgba(18, 18, 20, 0.62);
+  --kf-border-top-rim: rgba(255, 248, 240, 0.12);
+
+  --kf-sub-color: #f7f5f1;
+  --kf-sub-bg: rgba(18, 18, 20, 0.82);
+  --kf-sub-border: rgba(230, 134, 78, 0.24);
+  --kf-sub-accent: #f09e6e;
+  --kf-sub-shadow: 0 4px 18px rgba(0, 0, 0, 0.68);
+  --kf-stage-frame-border: rgba(230, 134, 78, 0.24);
+  --kf-stage-grain-opacity: 0.12;
+  --kf-stage-vignette-opacity: 0.20;
+  --kf-stage-grid-opacity: 0;
+  --kf-stage-paper-glow:
+    radial-gradient(ellipse 48% 44% at 74% 26%, rgba(230, 134, 78, 0.14) 0%, transparent 66%),
+    radial-gradient(ellipse 44% 40% at 22% 78%, rgba(255, 240, 224, 0.045) 0%, transparent 64%),
+    radial-gradient(ellipse 85% 80% at 50% 45%, #1d1c1e 0%, #141416 68%, #0f0f11 100%);
+}
+
+/* 章节局部色标覆写（仅用于多工具/多对象评测，在保持单镜单色克制的前提下按主角切换局部氛围光与高亮色） */
+[data-kf-accent="purple"] {
+  --kf-color-accent: #8b7cff;
+  --kf-color-on-accent: #ffffff;
+  --kf-color-accent-soft: rgba(139, 124, 255, 0.18);
+  --kf-sub-accent: #a599ff;
+}
+
+[data-kf-accent="coral"] {
+  --kf-color-accent: #f97352;
+  --kf-color-on-accent: #1c0b06;
+  --kf-color-accent-soft: rgba(249, 115, 82, 0.18);
+  --kf-sub-accent: #ff9478;
+}
+
+[data-kf-accent="amber"] {
+  --kf-color-accent: #f5b942;
+  --kf-color-on-accent: #1d1404;
+  --kf-color-accent-soft: rgba(245, 185, 66, 0.18);
+  --kf-sub-accent: #fcd06b;
+}
+
+[data-kf-accent="emerald"] {
+  --kf-color-accent: #2dd496;
+  --kf-color-on-accent: #042117;
+  --kf-color-accent-soft: rgba(45, 212, 150, 0.18);
+  --kf-sub-accent: #5ee9b5;
+}
+
+[data-kf-accent="sky"] {
+  --kf-color-accent: #38bdf8;
+  --kf-color-on-accent: #06182c;
+  --kf-color-accent-soft: rgba(56, 189, 248, 0.18);
+  --kf-sub-accent: #7dd3fc;
+}
+
+[data-kf-accent="rose"] {
+  --kf-color-accent: #fb7185;
+  --kf-color-on-accent: #26060d;
+  --kf-color-accent-soft: rgba(251, 113, 133, 0.18);
+  --kf-sub-accent: #fda4af;
+}

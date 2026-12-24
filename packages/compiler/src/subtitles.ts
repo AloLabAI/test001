@@ -285,7 +285,8 @@ export function buildSubtitleTrack(params: {
       endSec: cue.endSec,
       rawText: cue.text,
       lines,
-      emphasisWords: Array.from(emphasisSet).slice(0, 2),
+      // Enforce AGENTS.md single-emphasis restraint: at most 1 highlighted term per subtitle cue
+      emphasisWords: Array.from(emphasisSet).slice(0, 1),
       avoidCollision,
     };
   });

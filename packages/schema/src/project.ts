@@ -9,13 +9,27 @@ export const ThemeIdSchema = z.enum([
   'tech-light',
   'warm-cream',
   'espresso-amber',
+  'studio-obsidian',
+  'matte-charcoal',
+  'smoked-ember',
 ]);
 export type ThemeId = z.infer<typeof ThemeIdSchema>;
+
+export const AccentOverrideSchema = z.enum([
+  'purple',
+  'coral',
+  'amber',
+  'emerald',
+  'sky',
+  'rose',
+]);
+export type AccentOverride = z.infer<typeof AccentOverrideSchema>;
 
 export const SubtitleStyleSchema = z.enum([
   'dark-pill',
   'soft-paper',
   'float-clean',
+  'cinema-clean',
 ]);
 export type SubtitleStyle = z.infer<typeof SubtitleStyleSchema>;
 
@@ -37,12 +51,24 @@ export const FaceSafeZoneSchema = z.object({
 });
 export type FaceSafeZone = z.infer<typeof FaceSafeZoneSchema>;
 
+export const ProjectRoughCutMetaSchema = z.object({
+  enabled: z.boolean().default(true),
+  sourceVideo: z.string().min(1).optional(),
+  enhancedAudioPath: z.string().min(1).optional(),
+  audioOffsetMs: z.number().optional(),
+  cutPlanPath: z.string().min(1).optional(),
+  cutMapPath: z.string().min(1).optional(),
+  jumpCutCount: z.number().int().min(0).optional(),
+  removedDurationSec: z.number().min(0).optional(),
+});
+export type ProjectRoughCutMeta = z.infer<typeof ProjectRoughCutMetaSchema>;
+
 export const ProjectConfigSchema = z.object({
   projectId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'projectId 必须是小写字母或数字开头的 slug'),
   title: z.string().min(1),
   aspectRatio: AspectRatioSchema,
   fps: z.number().int().min(24).max(60).default(30),
-  themeId: ThemeIdSchema.default('light'),
+  themeId: ThemeIdSchema.default('matte-charcoal'),
   motionEngine: MotionEngineSchema.default('mit'),
   aRollPath: z.string().min(1),
   srtPath: z.string().min(1),
@@ -55,6 +81,7 @@ export const ProjectConfigSchema = z.object({
   filmTexture: z.boolean().default(true),
   subtitleStyle: SubtitleStyleSchema.optional(),
   mascotAsset: z.string().min(1).optional(),
+  roughCut: ProjectRoughCutMetaSchema.optional(),
   createdAt: z.string().optional(),
 });
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
@@ -111,12 +138,32 @@ export const AudioProsodySchema = z.object({
 });
 export type AudioProsody = z.infer<typeof AudioProsodySchema>;
 
+export const TranscriptWordSchema = z.object({
+  word: z.string().min(1),
+  startSec: z.number().min(0),
+  endSec: z.number().positive(),
+  cueIndex: z.number().int().positive().optional(),
+});
+export type TranscriptWord = z.infer<typeof TranscriptWordSchema>;
+
+export const TranscriptJumpCutSchema = z.object({
+  atSec: z.number().min(0),
+  removedSec: z.number().min(0),
+  cutType: z.string().optional(),
+  visualJumpRisk: z.enum(['low', 'mid', 'high']).optional(),
+});
+export type TranscriptJumpCut = z.infer<typeof TranscriptJumpCutSchema>;
+
 export const TranscriptFileSchema = z.object({
   projectId: z.string(),
   sourceSrt: z.string(),
   durationSec: z.number().positive(),
   cues: z.array(TranscriptCueSchema).min(1),
+  wordsPath: z.string().min(1).optional(),
+  words: z.array(TranscriptWordSchema).optional(),
   termConfirmations: z.array(TermConfirmationSchema).optional(),
+  prosodyPath: z.string().min(1).optional(),
   prosody: AudioProsodySchema.optional(),
+  roughCutJumpCuts: z.array(TranscriptJumpCutSchema).optional(),
 });
 export type TranscriptFile = z.infer<typeof TranscriptFileSchema>;

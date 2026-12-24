@@ -1,0 +1,172 @@
+/*
+  kf-feedback-to-doc：吐槽/审片反馈气泡写入 SKILL.md 规则手册 + 计数器增长。
+  全部色彩/字体严格来自 skin/tokens.css（无裸色值、无 @keyframes）。
+*/
+
+.kf-feedback-to-doc-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3cqw;
+  padding: 4.5% 4.5%;
+}
+
+.kf-feedback-to-doc[data-kf-ratio="9:16"] .kf-feedback-to-doc-frame {
+  flex-direction: column;
+  gap: 2.2cqh;
+}
+
+.kf-feedback-to-doc-left {
+  flex: 0 0 38%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2cqh;
+}
+
+.kf-feedback-to-doc[data-kf-ratio="9:16"] .kf-feedback-to-doc-left {
+  flex: none;
+}
+
+.kf-feedback-to-doc-title {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(22px, 3.2cqw, 44px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  line-height: 1.15;
+}
+
+.kf-feedback-to-doc-bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqh;
+}
+
+.kf-feedback-to-doc-bubble {
+  padding: 1.2cqh 1.4cqw;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--kf-color-text);
+  color: var(--kf-color-backdrop);
+  box-shadow: 0 12px 26px var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-feedback-to-doc-quote {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(13px, 1.45cqw, 20px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.3;
+}
+
+.kf-feedback-to-doc-author {
+  margin-top: 0.35cqh;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 0.95cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  opacity: 0.72;
+}
+
+.kf-feedback-to-doc-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7cqw;
+  margin-top: 0.6cqh;
+}
+
+.kf-feedback-to-doc-cnum {
+  font-family: var(--kf-font-num);
+  font-size: clamp(38px, 6cqw, 82px);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  color: var(--kf-color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-feedback-to-doc-cunit {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.6cqw, 22px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-feedback-to-doc-doc {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 22px 50px var(--kf-color-shadow);
+}
+
+.kf-feedback-to-doc-dochead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.3cqh 1.8cqw;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 72%, var(--kf-color-surface));
+  border-bottom: 1px solid var(--kf-color-line);
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.15cqw, 16px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-feedback-to-doc-done {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--kf-color-success, var(--kf-color-accent));
+  color: var(--kf-color-on-success, var(--kf-color-on-accent));
+  font-family: var(--kf-font-sans);
+  font-size: clamp(10px, 1.05cqw, 14px);
+  font-weight: var(--kf-weight-bold);
+  opacity: 0;
+}
+
+.kf-feedback-to-doc-rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqh;
+  padding: 1.6cqh 1.8cqw;
+  overflow: hidden;
+}
+
+.kf-feedback-to-doc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1.1cqw;
+  padding: 0.9cqh 1.1cqw;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 56%, transparent);
+  border-left: 3px solid var(--kf-color-line);
+  opacity: 0;
+}
+
+.kf-feedback-to-doc-row.is-new {
+  border-left-color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 12%, var(--kf-color-surface));
+}
+
+.kf-feedback-to-doc-rdate {
+  flex: none;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.1cqw, 15px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+}
+
+.kf-feedback-to-doc-rtext {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.35cqw, 19px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  line-height: 1.35;
+}
+
+.kf-feedback-to-doc[data-kf-variant="compact"] .kf-feedback-to-doc-bubbles {
+  display: none;
+}

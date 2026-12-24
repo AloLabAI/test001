@@ -13,22 +13,36 @@ export const SpeakerLayoutPresetSchema = z.enum([
   'pip-corner',
   'pip-canvas',
   'pip-canvas-right',
+  'pip-rect-right',
+  'pip-rect-left',
   'center-wings',
   'cutaway-full-broll',
 ]);
 export type SpeakerLayoutPreset = z.infer<typeof SpeakerLayoutPresetSchema>;
 
+export const ALL_SPEAKER_LAYOUT_PRESETS: readonly SpeakerLayoutPreset[] =
+  SpeakerLayoutPresetSchema.options;
+
+export function getEnabledSpeakerLayouts(
+  disabledLayouts: readonly SpeakerLayoutPreset[] = [],
+): SpeakerLayoutPreset[] {
+  if (disabledLayouts.length === 0) {
+    return [...ALL_SPEAKER_LAYOUT_PRESETS];
+  }
+  const disabled = new Set(disabledLayouts);
+  return ALL_SPEAKER_LAYOUT_PRESETS.filter((preset) => !disabled.has(preset));
+}
+
 export const CameraMoveSchema = z.enum([
   'static',
   'punch-in',
   'punch-out',
+  'crash-zoom-punch',
   'slow-push',
   'slow-pull',
   'slow-pan',
   'push-pan-left',
   'push-pan-right',
-  /** @deprecated 保留向后兼容；站位重构图请通过 transitionIn: 'reframe-slide' 声明 */
-  'reframe-slide',
 ]);
 export type CameraMove = z.infer<typeof CameraMoveSchema>;
 
@@ -173,25 +187,41 @@ export const STAGING_GEOMETRY: Record<AspectRatio, Record<SpeakerLayoutPreset, S
       subtitleNeedsAvoidance: false,
     },
     'pip-corner': {
-      // Compact 230x230px circular speaker avatar bottom-left overlapping centered B-roll card
-      aroll: { x: 3.5, y: 69, w: 12.0, h: 21.33, radiusPx: 115, scale: 1.95, visible: true },
+      // Generous 360x360px head-and-shoulders circular speaker avatar bottom-left overlapping centered B-roll card
+      aroll: { x: 2.2, y: 63.8, w: 18.75, h: 33.33, radiusPx: 180, scale: 1.08, visible: true },
       brollSlot: { x: 6, y: 8, w: 88, h: 72, radiusPx: 20, scale: 1, visible: true },
       brollSlotRatio: '16:9',
       brollZIndex: 15,
       subtitleNeedsAvoidance: false,
     },
     'pip-canvas': {
-      // Full-bleed 100%x100% editorial whiteboard canvas + compact 192x192px bottom-left circular speaker avatar
-      aroll: { x: 2.2, y: 74.5, w: 10.0, h: 17.78, radiusPx: 96, scale: 1.95, visible: true },
+      // Full-bleed 100%x100% editorial whiteboard canvas + generous 360x360px head-and-shoulders bottom-left circular avatar
+      aroll: { x: 2.2, y: 63.8, w: 18.75, h: 33.33, radiusPx: 180, scale: 1.08, visible: true },
       brollSlot: { x: 0, y: 0, w: 100, h: 100, radiusPx: 0, scale: 1, visible: true },
       brollSlotRatio: '16:9',
       brollZIndex: 15,
       subtitleNeedsAvoidance: false,
     },
     'pip-canvas-right': {
-      // Full-bleed 100%x100% editorial whiteboard canvas + compact 192x192px bottom-right circular speaker avatar
-      aroll: { x: 87.8, y: 74.5, w: 10.0, h: 17.78, radiusPx: 96, scale: 1.95, visible: true },
+      // Full-bleed 100%x100% editorial whiteboard canvas + symmetric 360x360px bottom-right circular avatar
+      aroll: { x: 79.05, y: 63.8, w: 18.75, h: 33.33, radiusPx: 180, scale: 1.08, visible: true },
       brollSlot: { x: 0, y: 0, w: 100, h: 100, radiusPx: 0, scale: 1, visible: true },
+      brollSlotRatio: '16:9',
+      brollZIndex: 15,
+      subtitleNeedsAvoidance: false,
+    },
+    'pip-rect-right': {
+      // Master-detail workbench: Left 67% demo window + Right-top 24% sidecar slot + Right-bottom 16:9 rounded-rect speaker PiP (preserves hands & studio lighting)
+      aroll: { x: 72.8, y: 67.5, w: 24.0, h: 24.0, radiusPx: 18, scale: 1, visible: true },
+      brollSlot: { x: 3.2, y: 12, w: 67.0, h: 74, radiusPx: 18, scale: 1, visible: true },
+      brollSlotRatio: '16:9',
+      brollZIndex: 15,
+      subtitleNeedsAvoidance: false,
+    },
+    'pip-rect-left': {
+      // Symmetric master-detail workbench: Right 67% demo window + Left-top 24% sidecar slot + Left-bottom 16:9 rounded-rect speaker PiP
+      aroll: { x: 3.2, y: 67.5, w: 24.0, h: 24.0, radiusPx: 18, scale: 1, visible: true },
+      brollSlot: { x: 29.8, y: 12, w: 67.0, h: 74, radiusPx: 18, scale: 1, visible: true },
       brollSlotRatio: '16:9',
       brollZIndex: 15,
       subtitleNeedsAvoidance: false,
@@ -288,17 +318,33 @@ export const STAGING_GEOMETRY: Record<AspectRatio, Record<SpeakerLayoutPreset, S
       subtitleNeedsAvoidance: false,
     },
     'pip-canvas': {
-      // Full-bleed 9:16 canvas + compact top-left circular speaker avatar avoiding Douyin right rail
-      aroll: { x: 4.5, y: 8.5, w: 23, h: 12.94, radiusPx: 124, scale: 1.9, visible: true },
+      // Full-bleed 9:16 canvas + head-and-shoulders 302x302px top-left circular speaker avatar avoiding Douyin right rail
+      aroll: { x: 4.5, y: 8.5, w: 28.0, h: 15.75, radiusPx: 151, scale: 1.08, visible: true },
       brollSlot: { x: 0, y: 0, w: 100, h: 100, radiusPx: 0, scale: 1, visible: true },
       brollSlotRatio: '9:16',
       brollZIndex: 15,
       subtitleNeedsAvoidance: false,
     },
     'pip-canvas-right': {
-      // Full-bleed 9:16 canvas + top-right circular avatar tucked inside right safe margin (15% rail clear)
-      aroll: { x: 61, y: 8.5, w: 23, h: 12.94, radiusPx: 124, scale: 1.9, visible: true },
+      // Full-bleed 9:16 canvas + symmetric 302x302px top-right circular avatar tucked inside right safe margin (15% rail clear)
+      aroll: { x: 56.0, y: 8.5, w: 28.0, h: 15.75, radiusPx: 151, scale: 1.08, visible: true },
       brollSlot: { x: 0, y: 0, w: 100, h: 100, radiusPx: 0, scale: 1, visible: true },
+      brollSlotRatio: '9:16',
+      brollZIndex: 15,
+      subtitleNeedsAvoidance: false,
+    },
+    'pip-rect-right': {
+      // 9:16 master-detail: top-right 16:9 rounded-rect speaker PiP (clear of 15% right rail) + center demo window
+      aroll: { x: 56, y: 10, w: 27, h: 15.19, radiusPx: 18, scale: 1, visible: true },
+      brollSlot: { x: 4, y: 27, w: 84, h: 48, radiusPx: 18, scale: 1, visible: true },
+      brollSlotRatio: '9:16',
+      brollZIndex: 15,
+      subtitleNeedsAvoidance: false,
+    },
+    'pip-rect-left': {
+      // 9:16 master-detail: top-left 16:9 rounded-rect speaker PiP + center demo window
+      aroll: { x: 4.5, y: 10, w: 27, h: 15.19, radiusPx: 18, scale: 1, visible: true },
+      brollSlot: { x: 4, y: 27, w: 84, h: 48, radiusPx: 18, scale: 1, visible: true },
       brollSlotRatio: '9:16',
       brollZIndex: 15,
       subtitleNeedsAvoidance: false,

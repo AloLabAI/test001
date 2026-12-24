@@ -62,7 +62,7 @@
         },
         "motionRationale": "首次出镜配轻量 lower-third 身份条，不抢人物主体视觉。"
       },
-      "subtitleEmphasisWords": ["林深", "全局约束架构"],
+      "subtitleEmphasisWords": ["全局约束架构"],
       "requiredUserInputs": [
         {
           "field": "seg-02.lower-third.role",
@@ -82,7 +82,7 @@
       "visualSubject": "左人右图分屏：左侧真人讲解 + 右侧数值滚动卡",
       "speakerLayout": "split-primary",
       "layoutRationale": "口播给出明确起止百分比，切左人右图既保留讲述感又让右侧数据变化一目了然。",
-      "cameraMove": "reframe-slide",
+      "cameraMove": "static",
       "transitionIn": "reframe-slide",
       "bRoll": {
         "mode": "library",
@@ -101,7 +101,7 @@
         },
         "motionRationale": "直接复用原有 ui-lib 的 number-roll 组件，精准匹配 12% → 92% 单指标增长语义。"
       },
-      "subtitleEmphasisWords": ["12%", "92%"],
+      "subtitleEmphasisWords": ["92%"],
       "requiredUserInputs": []
     },
     {
@@ -139,7 +139,7 @@
       "visualSubject": "左下圆角画中画人物 + 主区 A/B 双栏对比卡",
       "speakerLayout": "pip-corner",
       "layoutRationale": "结尾方案对比信息密度较高，人物缩小为左下圆角画中画，让出 92% 主舞台展示清晰对比。",
-      "cameraMove": "reframe-slide",
+      "cameraMove": "static",
       "transitionIn": "reframe-slide",
       "bRoll": {
         "mode": "library",

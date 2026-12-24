@@ -1,0 +1,520 @@
+/*
+  kf-app-dock-hub：全片贯穿 App 图标网格 / Dock 选型中枢 / 卡片总览 / 五边形收官。
+  零硬编码色值与字体，全部消费 --kf-* 语义令牌，支持 16:9 与 9:16 响应式重排。
+*/
+
+.kf-app-dock-hub {
+  --kf-app-dock-hub-pad-x: 5cqw;
+  --kf-app-dock-hub-pad-y: 6cqh;
+  --kf-app-dock-hub-kicker-size: 1.05cqw;
+  --kf-app-dock-hub-title-size: 3.1cqw;
+  --kf-app-dock-hub-cond-size: 1.45cqw;
+  --kf-app-dock-hub-tile-size: 8.6cqw;
+  --kf-app-dock-hub-tile-radius: 1.9cqw;
+  --kf-app-dock-hub-tile-gap: 2.2cqw;
+  --kf-app-dock-hub-label-size: 1.05cqw;
+  --kf-app-dock-hub-count-size: 5.4cqw;
+  --kf-app-dock-hub-card-gap: 1.4cqw;
+  --kf-app-dock-hub-card-pad: 1.6cqw;
+  --kf-app-dock-hub-card-radius: 1.6cqw;
+  --kf-app-dock-hub-cursor-size: 2.6cqw;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] {
+  --kf-app-dock-hub-pad-x: 6cqw;
+  --kf-app-dock-hub-pad-y: 7cqh;
+  --kf-app-dock-hub-kicker-size: 2.5cqw;
+  --kf-app-dock-hub-title-size: 6.2cqw;
+  --kf-app-dock-hub-cond-size: 3.3cqw;
+  --kf-app-dock-hub-tile-size: 16cqw;
+  --kf-app-dock-hub-tile-radius: 3.6cqw;
+  --kf-app-dock-hub-tile-gap: 3.2cqw;
+  --kf-app-dock-hub-label-size: 2.4cqw;
+  --kf-app-dock-hub-count-size: 10.5cqw;
+  --kf-app-dock-hub-card-gap: 2.4cqw;
+  --kf-app-dock-hub-card-pad: 3.4cqw;
+  --kf-app-dock-hub-card-radius: 3.2cqw;
+  --kf-app-dock-hub-cursor-size: 5.2cqw;
+}
+
+.kf-app-dock-hub-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqh;
+  padding: var(--kf-app-dock-hub-pad-y) var(--kf-app-dock-hub-pad-x);
+}
+
+.kf-app-dock-hub-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9cqh;
+  text-align: center;
+  max-width: 88%;
+}
+
+.kf-app-dock-hub-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-app-dock-hub-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-app-dock-hub-kicker[hidden] {
+  display: none;
+}
+
+.kf-app-dock-hub-count-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6cqw;
+}
+
+.kf-app-dock-hub-count {
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-app-dock-hub-count-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 0.95;
+  color: var(--kf-color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-app-dock-hub-count-unit {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-app-dock-hub-title-size);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+}
+
+.kf-app-dock-hub-title {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-app-dock-hub-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-app-dock-hub-title[hidden] {
+  display: none;
+}
+
+.kf-app-dock-hub-cond {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
+  padding: 0.85cqw 1.8cqw;
+  border-radius: 1.1cqw;
+  background: var(--kf-color-surface);
+  border: 0.1cqw solid color-mix(in srgb, var(--kf-color-accent) 44%, var(--kf-color-line));
+  box-shadow: 0 1cqw 2.8cqw var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-app-dock-hub-cond-size);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-app-dock-hub-cond[hidden] {
+  display: none;
+}
+
+.kf-app-dock-hub-cond-box {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 0.42em;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: 0.78em;
+  font-weight: var(--kf-weight-bold);
+}
+
+/* Dock & Grid 容器 */
+.kf-app-dock-hub-body {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-app-dock-hub-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--kf-app-dock-hub-tile-gap);
+  max-width: 92%;
+}
+
+.kf-app-dock-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.8cqw 2cqw;
+  width: 78%;
+  max-width: 94%;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 92%;
+  gap: 2.8cqw;
+}
+
+.kf-app-dock-hub-tile-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9cqw;
+  opacity: 0;
+}
+
+.kf-app-dock-hub-tile {
+  position: relative;
+  width: var(--kf-app-dock-hub-tile-size);
+  height: var(--kf-app-dock-hub-tile-size);
+  border-radius: var(--kf-app-dock-hub-tile-radius);
+  background: var(--kf-color-surface);
+  border: 0.12cqw solid var(--kf-color-line);
+  box-shadow: 0 1cqw 2.4cqw var(--kf-color-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.kf-app-dock-hub-grid .kf-app-dock-hub-tile {
+  width: 6.4cqw;
+  height: 6.4cqw;
+  border-radius: 1.45cqw;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-grid .kf-app-dock-hub-tile {
+  width: 15cqw;
+  height: 15cqw;
+  border-radius: 3.2cqw;
+}
+
+.kf-app-dock-hub-tile-wrap.is-active .kf-app-dock-hub-tile {
+  border-color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 18%, var(--kf-color-surface));
+  box-shadow:
+    0 0 0 0.18cqw var(--kf-color-accent),
+    0 0 2.8cqw color-mix(in srgb, var(--kf-color-accent) 44%, transparent),
+    0 1.4cqw 3.2cqw var(--kf-color-shadow);
+}
+
+.kf-app-dock-hub-tile-wrap.is-done .kf-app-dock-hub-tile {
+  border-color: color-mix(in srgb, var(--kf-color-line) 70%, transparent);
+}
+
+.kf-app-dock-hub-glyph {
+  font-family: var(--kf-font-num);
+  font-size: 3.1cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.02em;
+  color: var(--kf-color-text);
+  line-height: 1;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-glyph {
+  font-size: 6cqw;
+}
+
+.kf-app-dock-hub-tile-wrap.is-active .kf-app-dock-hub-glyph {
+  color: var(--kf-color-accent);
+}
+
+.kf-app-dock-hub-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-app-dock-hub-check {
+  position: absolute;
+  top: -0.45cqw;
+  right: -0.45cqw;
+  width: 2cqw;
+  height: 2cqw;
+  border-radius: 50%;
+  background: var(--kf-color-surface);
+  border: 0.12cqw solid color-mix(in srgb, var(--kf-color-text) 34%, var(--kf-color-line));
+  color: var(--kf-color-text);
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: var(--kf-weight-bold);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0.4cqw 1cqw var(--kf-color-shadow);
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-check {
+  width: 4.2cqw;
+  height: 4.2cqw;
+  font-size: 2.2cqw;
+}
+
+.kf-app-dock-hub-label {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-app-dock-hub-label-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  max-width: 11.5cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-label {
+  max-width: 24cqw;
+}
+
+.kf-app-dock-hub-tile-wrap.is-active .kf-app-dock-hub-label {
+  color: var(--kf-color-text);
+  font-weight: var(--kf-weight-black);
+}
+
+/* 卡片总览变体 cards-overview */
+.kf-app-dock-hub-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--kf-app-dock-hub-card-gap);
+  width: 94%;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-cards {
+  grid-template-columns: 1fr;
+  width: 94%;
+}
+
+.kf-app-dock-hub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqh;
+  padding: var(--kf-app-dock-hub-card-pad);
+  border-radius: var(--kf-app-dock-hub-card-radius);
+  background: var(--kf-color-surface);
+  border: 0.12cqw solid var(--kf-color-line);
+  box-shadow: 0 1.1cqw 2.6cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-app-dock-hub-card-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.18cqw solid var(--kf-color-accent);
+  box-shadow: 0 0 2.2cqw color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-app-dock-hub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.kf-app-dock-hub-card-icon {
+  width: 3.4cqw;
+  height: 3.4cqw;
+  border-radius: 0.85cqw;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, var(--kf-color-backdrop));
+  border: 0.08cqw solid color-mix(in srgb, var(--kf-color-accent) 36%, var(--kf-color-line));
+  display: grid;
+  place-items: center;
+  font-family: var(--kf-font-num);
+  font-size: 1.5cqw;
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-accent);
+  overflow: hidden;
+  flex: none;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-card-icon {
+  width: 8cqw;
+  height: 8cqw;
+  border-radius: 1.8cqw;
+  font-size: 3.5cqw;
+}
+
+.kf-app-dock-hub-card-num {
+  font-family: var(--kf-font-mono);
+  font-size: 1.1cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  opacity: 0.72;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-card-num {
+  font-size: 2.5cqw;
+}
+
+.kf-app-dock-hub-card-name {
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-card-name {
+  font-size: 2.4cqw;
+}
+
+.kf-app-dock-hub-card-badge {
+  font-family: var(--kf-font-sans);
+  font-size: 1.55cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.25;
+  color: var(--kf-color-text);
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-card-badge {
+  font-size: 3.4cqw;
+}
+
+.kf-app-dock-hub-card-sub {
+  font-family: var(--kf-font-sans);
+  font-size: 0.98cqw;
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.4;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-card-sub {
+  font-size: 2.3cqw;
+}
+
+/* 星盘闭环变体 constellation-outro */
+.kf-app-dock-hub-constellation {
+  position: relative;
+  width: 72cqw;
+  height: 66cqh;
+  max-width: 96%;
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-constellation {
+  width: 90cqw;
+  height: 54cqh;
+}
+
+.kf-app-dock-hub-const-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kf-app-dock-hub-const-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-accent) 55%, var(--kf-color-line));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-app-dock-hub-const-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.kf-app-dock-hub-const-node .kf-app-dock-hub-tile {
+  width: 6.8cqw;
+  height: 6.8cqw;
+  border-radius: 1.6cqw;
+  border-color: color-mix(in srgb, var(--kf-color-accent) 46%, var(--kf-color-line));
+  box-shadow:
+    0 0 2.2cqw color-mix(in srgb, var(--kf-color-accent) 26%, transparent),
+    0 1cqw 2.4cqw var(--kf-color-shadow);
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-const-node .kf-app-dock-hub-tile {
+  width: 13cqw;
+  height: 13cqw;
+  border-radius: 3cqw;
+}
+
+.kf-app-dock-hub-const-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7cqh;
+  max-width: 58%;
+  opacity: 0;
+}
+
+.kf-app-dock-hub-const-title {
+  font-family: var(--kf-font-sans);
+  font-size: 3.1cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  text-shadow: 0 0 2.4cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+}
+
+.kf-app-dock-hub[data-kf-ratio="9:16"] .kf-app-dock-hub-const-title {
+  font-size: 6cqw;
+}
+
+/* 确定性 SVG 指针光标 */
+.kf-app-dock-hub-cursor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--kf-app-dock-hub-cursor-size);
+  height: var(--kf-app-dock-hub-cursor-size);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 8;
+}
+
+.kf-app-dock-hub-cursor-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.kf-app-dock-hub-cursor-path {
+  fill: var(--kf-color-text);
+  stroke: var(--kf-color-backdrop);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.kf-app-dock-hub-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.8cqw;
+  height: 2.8cqw;
+  margin-left: -1.4cqw;
+  margin-top: -1.4cqw;
+  border-radius: 50%;
+  border: 0.16cqw solid var(--kf-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}

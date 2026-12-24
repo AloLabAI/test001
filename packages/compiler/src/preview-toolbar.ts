@@ -1,4 +1,4 @@
-import { SAFE_ZONES, type AspectRatio } from '@studio/schema';
+import { LIGHT_THEME_IDS, SAFE_ZONES, THEME_CATALOG, type AspectRatio } from '@studio/schema';
 
 export function emitPreviewToolbarCss(aspectRatio: AspectRatio): string {
   const z = SAFE_ZONES[aspectRatio];
@@ -98,15 +98,8 @@ export function emitPreviewToolbarScript(aspectRatio: AspectRatio, initialTheme:
     bar.appendChild(label);
 
     var select = document.createElement('select');
-    [
-      ['light', '浅色杂志 (light)'],
-      ['dark', '深色经典 (dark)'],
-      ['tech-dark', '科技暗青 (tech-dark)'],
-      ['creator-warm', '知识暖调 (creator-warm)'],
-      ['tech-light', '极简冷白科技 (tech-light)'],
-      ['warm-cream', '暖奶油书桌风 (warm-cream)'],
-      ['espresso-amber', '胶片夜灯暖咖 (espresso-amber)']
-    ].forEach(function (pair) {
+    var lightThemes = ${JSON.stringify(LIGHT_THEME_IDS)};
+    ${JSON.stringify(THEME_CATALOG.map((t) => [t.id, t.label]))}.forEach(function (pair) {
       var opt = document.createElement('option');
       opt.value = pair[0];
       opt.textContent = pair[1];
@@ -114,7 +107,9 @@ export function emitPreviewToolbarScript(aspectRatio: AspectRatio, initialTheme:
       select.appendChild(opt);
     });
     select.addEventListener('change', function () {
+      window.__STUDIO_MANUAL_THEME__ = select.value;
       stageRoot.setAttribute('data-kf-theme', select.value);
+      stageRoot.setAttribute('data-kf-polarity', lightThemes.indexOf(select.value) >= 0 ? 'light' : 'dark');
     });
     bar.appendChild(select);
 
@@ -126,6 +121,45 @@ export function emitPreviewToolbarScript(aspectRatio: AspectRatio, initialTheme:
       guideBtn.classList.toggle('is-active', on);
     });
     bar.appendChild(guideBtn);
+
+    if (window.KFSpritePlayer && typeof window.KFSpritePlayer.hasAnyProxy === 'function' && window.KFSpritePlayer.hasAnyProxy()) {
+      var proxyBtn = document.createElement('button');
+      proxyBtn.type = 'button';
+      var proxyOn = window.KFSpritePlayer.getMediaMode() === 'sprite-preview';
+      proxyBtn.textContent = proxyOn ? '切帧预览' : '原片模式';
+      proxyBtn.classList.toggle('is-active', proxyOn);
+      proxyBtn.title = '切换浏览器交互预览模式：切帧预览（零解码秒拖） / 原片模式';
+      proxyBtn.addEventListener('click', function () {
+        proxyOn = !proxyOn;
+        window.KFSpritePlayer.setPreviewProxyEnabled(proxyOn);
+        proxyBtn.textContent = proxyOn ? '切帧预览' : '原片模式';
+        proxyBtn.classList.toggle('is-active', proxyOn);
+        if (window.__timelines && window.__timelines.root && typeof window.__timelines.root.time === 'function') {
+          window.__timelines.root.seek(window.__timelines.root.time(), false);
+        }
+      });
+      bar.appendChild(proxyBtn);
+    }
+
+    var liteBtn = document.createElement('button');
+    liteBtn.type = 'button';
+    var liteOn = stageRoot.getAttribute('data-preview-lite') === 'true';
+    liteBtn.textContent = liteOn ? '流畅预览' : '全效预览';
+    liteBtn.classList.toggle('is-active', liteOn);
+    liteBtn.title = '切换浏览器预览画质：流畅预览（暂停动态噪点与重模糊，核显丝滑）/ 全效预览（100% 导出特效）';
+    liteBtn.addEventListener('click', function () {
+      liteOn = !liteOn;
+      stageRoot.setAttribute('data-preview-lite', liteOn ? 'true' : 'false');
+      liteBtn.textContent = liteOn ? '流畅预览' : '全效预览';
+      liteBtn.classList.toggle('is-active', liteOn);
+      if (typeof window.__STUDIO_ON_PREVIEW_LITE_TOGGLE__ === 'function') {
+        try { window.__STUDIO_ON_PREVIEW_LITE_TOGGLE__(liteOn); } catch (_e) {}
+      }
+      if (window.__timelines && window.__timelines.root && typeof window.__timelines.root.time === 'function') {
+        window.__timelines.root.seek(window.__timelines.root.time(), false);
+      }
+    });
+    bar.appendChild(liteBtn);
 
     document.body.appendChild(bar);
   }

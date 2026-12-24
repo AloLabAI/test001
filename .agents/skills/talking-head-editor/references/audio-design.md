@@ -28,7 +28,7 @@ npm run sfx-build -- --src /path/to/downloaded-sfx
 | `stamp` / `impact` | 开场大字砸下、结论盖章定论 | Kenney `impact-sounds` (`impactWood_*` / `impactSoft_*`) |
 | `click` / `toggle` | `UiCursor` 光标点击按钮、开关切换 | Kenney `interface-sounds` (`click_*` / `switch_*`) |
 | `typing` | `terminal-window` / `code-diff` 键入演示 | Mixkit / Kenney |
-| `camera` | `media-frame` 真实证据截图出现 | Mixkit 快门声 |
+| `camera` | `media-stage` / `media-grid-hero` / `media-live-bento` 实拍证据素材出现 | Mixkit 快门声 |
 | `riser` | 悬念揭晓前 1–2 秒上扬铺垫 | Mixkit |
 
 ---
@@ -58,7 +58,7 @@ npm run sfx-build -- --src /path/to/downloaded-sfx
 ```
 - **`at`**：写画面动作发生的精确秒数（不是音效起播时间）；`whoosh / riser / rewind / up / sparkle / suspense` 默认 `align: "peak"`，编译器自动按 `peakAt` 提前起播，让最响瞬间严丝合缝砸在动作帧上。
 - **`tier` 分级**：`main`（0 dB 主动作，全片约 6–8 秒一个）、`support`（-10 dB 配角要点）、`ambient`（-18 dB 环境点缀）。
-- **`autoFromStoryboard: true`**：可一键按分镜转场、`media-frame` 和 `props.cues` 自动派生克制的基础音效事件，再按需增删。
+- **`autoFromStoryboard: true`**：可一键按分镜转场、`media-*` 组件和 `props.cues` 自动派生克制的基础音效事件，再按需增删。
 - **防腻机制**：同一 `seed` 下编译结果 100% 确定，自动避开同类最近 6 个变体并加入 ±3–5% 音高、±1–2 dB 音量微抖动。
 
 ---

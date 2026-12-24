@@ -1,0 +1,555 @@
+/* kf-card-stack：发牌叠压 → 扇面展开 → 主角卡抽出卡（fan / compact / transparent） */
+
+.kf-card-stack-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  background: var(--kf-color-backdrop);
+}
+
+.kf-card-stack[data-kf-variant="transparent"] .kf-card-stack-frame {
+  background: transparent;
+}
+
+/* 顶部柔光氛围 + 底部反光桌面带（纯令牌，亮暗主题通吃） */
+.kf-card-stack-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 84% 58% at 50% 10%,
+    color-mix(in srgb, var(--kf-color-surface) 76%, transparent) 0%,
+    transparent 74%
+  );
+}
+
+.kf-card-stack[data-kf-variant="transparent"] .kf-card-stack-ambient,
+.kf-card-stack[data-kf-variant="transparent"] .kf-card-stack-floor {
+  opacity: 0;
+}
+
+.kf-card-stack-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 78cqh;
+  height: 22cqh;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--kf-color-surface) 44%, transparent) 42%,
+    transparent 100%
+  );
+}
+
+/* 顶栏眉题与实时落座计数器（不随相机缩放） */
+.kf-card-stack-topbar {
+  position: absolute;
+  left: var(--kf-inset-x);
+  right: var(--kf-inset-x);
+  top: 5.5cqh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.kf-card-stack-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.72cqw;
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.15cqw, 24px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-card-stack-eyebrow-mark {
+  display: inline-block;
+  width: 0.72cqw;
+  height: 0.72cqw;
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 0.18cqw;
+  background: var(--kf-color-accent);
+  flex: none;
+}
+
+.kf-card-stack-counter {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.15cqw, 24px);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 主标题与副句：主角卡抽出时逐段升起 */
+.kf-card-stack-header {
+  position: absolute;
+  left: var(--kf-inset-x);
+  right: var(--kf-inset-x);
+  top: 11.5cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.15cqh;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.kf-card-stack-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 0.08em;
+  max-width: 82cqw;
+  font-size: clamp(22px, 4.35cqw, 92px);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  color: var(--kf-color-text);
+}
+
+.kf-card-stack-title-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+}
+
+.kf-card-stack-title-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.kf-card-stack-subtitle {
+  max-width: 72cqw;
+  font-size: clamp(13px, 1.68cqw, 34px);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.32;
+  color: var(--kf-color-text-soft);
+  will-change: transform, opacity;
+}
+
+/* 相机容器：成摞推近 → 展开拉远 → 末段极缓呼吸 */
+.kf-card-stack-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 68%;
+  will-change: transform;
+  --cs-cw: min(16.8cqw, 29.8cqh);
+  --cs-cy: 58.2cqh;
+}
+
+.kf-card-stack-camera[data-has-header="0"] {
+  --cs-cy: 51.5cqh;
+  transform-origin: 50% 60%;
+}
+
+.kf-card-stack[data-kf-variant="compact"] .kf-card-stack-camera {
+  --cs-cw: min(15.2cqw, 27.5cqh);
+  --cs-cy: 57cqh;
+}
+
+.kf-card-stack[data-kf-variant="compact"] .kf-card-stack-camera[data-has-header="0"] {
+  --cs-cy: 51cqh;
+}
+
+/* 地面接触影：宽度随扇面展开线性扩张，Y 与整摞落座下压联动 */
+.kf-card-stack-shadow {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cs-cy) + var(--cs-cw) * 0.688 - 2.6cqh);
+  width: 22cqw;
+  height: 6.4cqh;
+  margin-left: -11cqw;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--kf-color-shadow) 82%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+  will-change: transform, width, opacity;
+}
+
+.kf-card-stack-deck {
+  position: absolute;
+  inset: 0;
+  perspective: 1800px;
+}
+
+/* 单张卡片外壳：扇柄在卡片下缘之外（50% 130%） */
+.kf-card-stack-card {
+  position: absolute;
+  left: 50%;
+  top: var(--cs-cy);
+  width: var(--cs-cw);
+  aspect-ratio: 320 / 440;
+  margin-left: calc(var(--cs-cw) * -0.5);
+  margin-top: calc(var(--cs-cw) * -0.6875);
+  transform-origin: 50% 130%;
+  will-change: transform, opacity;
+}
+
+.kf-card-stack-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: 6.8% / 5%;
+  overflow: hidden;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 74%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 9%, transparent),
+    0 1.4cqh 3.2cqh color-mix(in srgb, var(--kf-color-shadow) 86%, transparent),
+    0 0.35cqh 0.9cqh color-mix(in srgb, var(--kf-color-shadow) 55%, transparent);
+  container-type: size;
+}
+
+.kf-card-stack[data-kf-variant="transparent"] .kf-card-stack-surface {
+  background: color-mix(in srgb, var(--kf-color-surface) 90%, transparent);
+}
+
+.kf-card-stack-card[data-featured="1"] .kf-card-stack-surface {
+  border-color: color-mix(in srgb, var(--kf-color-accent) 52%, var(--kf-color-line));
+}
+
+/* 抽卡高光描边层（不触碰主盒影，纯 opacity 驱动） */
+.kf-card-stack-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--kf-color-accent);
+  opacity: 0;
+  z-index: 3;
+}
+
+/* 主角卡抽出单次斜向扫光 */
+.kf-card-stack-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+
+/* 卡内版式：容器查询尺寸相对于单张卡本身（320×440 黄金比例永不畸变） */
+.kf-card-stack-cover {
+  position: absolute;
+  left: 3.75cqw;
+  right: 3.75cqw;
+  top: 2.75cqh;
+  height: 58.2cqh;
+  border-radius: 4.4cqw;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-text) 5%, var(--kf-color-backdrop));
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 32%, transparent);
+}
+
+.kf-card-stack-cover[data-tint="1"] {
+  background: color-mix(in srgb, var(--kf-color-accent) 7%, var(--kf-color-backdrop));
+}
+
+.kf-card-stack-cover[data-tint="2"] {
+  background: color-mix(in srgb, var(--kf-color-line) 16%, var(--kf-color-backdrop));
+}
+
+.kf-card-stack-cover[data-hero="1"] {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--kf-color-accent) 82%, var(--kf-color-on-accent)) 0%,
+    var(--kf-color-accent) 100%
+  );
+  border-color: transparent;
+}
+
+.kf-card-stack-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kf-card-stack-cover-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 纯 CSS 表格 / 日历 / 看板缩略封面 */
+.kf-card-stack-mini-table {
+  width: 100%;
+  height: 100%;
+  padding: 9% 7.5%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.kf-card-stack-mini-trow {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  padding-bottom: 3.4%;
+  border-bottom: 1px solid color-mix(in srgb, var(--kf-color-line) 38%, transparent);
+}
+
+.kf-card-stack-mini-trow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.kf-card-stack-mini-tdot {
+  width: 6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-text) 20%, transparent);
+  flex: none;
+}
+
+.kf-card-stack-mini-tdot[data-on="1"] {
+  background: var(--kf-color-accent);
+}
+
+.kf-card-stack-mini-tbar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 22%, transparent);
+}
+
+.kf-card-stack-mini-tbar[data-strong="1"] {
+  background: color-mix(in srgb, var(--kf-color-text) 42%, transparent);
+}
+
+.kf-card-stack-mini-tpill {
+  margin-left: auto;
+  width: 16%;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+}
+
+.kf-card-stack-mini-tpill[data-on="1"] {
+  background: color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+}
+
+.kf-card-stack-mini-cal {
+  width: 100%;
+  height: 100%;
+  padding: 9% 8%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3%;
+  align-content: center;
+}
+
+.kf-card-stack-mini-cell {
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+}
+
+.kf-card-stack-mini-cell[data-lit="1"] {
+  background: color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+}
+
+.kf-card-stack-mini-cell[data-hl="1"] {
+  background: var(--kf-color-accent);
+}
+
+.kf-card-stack-mini-kanban {
+  width: 100%;
+  height: 100%;
+  padding: 8.5% 7.5%;
+  display: flex;
+  gap: 3.5%;
+}
+
+.kf-card-stack-mini-kcol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5%;
+}
+
+.kf-card-stack-mini-khead {
+  height: 5px;
+  width: 48%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 32%, transparent);
+}
+
+.kf-card-stack-mini-kcard {
+  height: 18%;
+  border-radius: 12%;
+  padding: 10%;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 42%, transparent);
+  display: flex;
+  align-items: center;
+}
+
+.kf-card-stack-mini-kcard[data-hl="1"] {
+  background: var(--kf-color-accent);
+  border-color: transparent;
+}
+
+.kf-card-stack-mini-kline {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+}
+
+.kf-card-stack-mini-kcard[data-hl="1"] .kf-card-stack-mini-kline {
+  background: color-mix(in srgb, var(--kf-color-on-accent) 76%, transparent);
+}
+
+/* 卡面底部信息区 */
+.kf-card-stack-body {
+  position: absolute;
+  left: 8.5cqw;
+  right: 8.5cqw;
+  top: 66.5cqh;
+  bottom: 5.2cqh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.kf-card-stack-meta {
+  font-family: var(--kf-font-mono);
+  font-size: 4.8cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-card-stack-card[data-featured="1"] .kf-card-stack-meta {
+  color: var(--kf-color-accent);
+}
+
+.kf-card-stack-ctitle {
+  font-size: 9.8cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1.6cqh;
+}
+
+.kf-card-stack-foot {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  margin-top: auto;
+}
+
+.kf-card-stack-dots {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.kf-card-stack-dot {
+  width: 7.4cqw;
+  height: 7.4cqw;
+  border-radius: 50%;
+  border: 2px solid var(--kf-color-surface);
+  background: color-mix(in srgb, var(--kf-color-text) 18%, var(--kf-color-backdrop));
+}
+
+.kf-card-stack-dot + .kf-card-stack-dot {
+  margin-left: -3.6cqw;
+}
+
+.kf-card-stack-dot[data-tone="1"] {
+  background: color-mix(in srgb, var(--kf-color-accent) 44%, var(--kf-color-surface));
+}
+
+.kf-card-stack-dot[data-tone="2"] {
+  background: color-mix(in srgb, var(--kf-color-line) 56%, var(--kf-color-surface));
+}
+
+.kf-card-stack-flabel {
+  font-family: var(--kf-font-mono);
+  font-size: 4.8cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-card-stack-svgdefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* 9:16 竖屏适配 */
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-topbar {
+  top: 4.5cqh;
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-eyebrow,
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-counter {
+  font-size: clamp(11px, 2.5cqw, 24px);
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-header {
+  top: 11.5cqh;
+  gap: 1.1cqh;
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-title {
+  max-width: 88cqw;
+  font-size: clamp(24px, 7.6cqw, 78px);
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-subtitle {
+  max-width: 84cqw;
+  font-size: clamp(13px, 3.1cqw, 30px);
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-camera {
+  --cs-cw: min(33cqw, 21cqh);
+  --cs-cy: 59cqh;
+  transform-origin: 50% 66%;
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-camera[data-has-header="0"] {
+  --cs-cy: 53cqh;
+}
+
+.kf-card-stack[data-kf-ratio="9:16"][data-kf-variant="compact"] .kf-card-stack-camera {
+  --cs-cw: min(30cqw, 19cqh);
+}
+
+.kf-card-stack[data-kf-ratio="9:16"] .kf-card-stack-shadow {
+  top: calc(var(--cs-cy) + var(--cs-cw) * 0.688 - 1.4cqh);
+  height: 4.4cqh;
+}

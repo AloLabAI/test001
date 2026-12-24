@@ -333,3 +333,8 @@
 .kf-terminal-window[data-kf-ratio="9:16"] .kf-terminal-window-seg + .kf-terminal-window-seg {
   border-left: 0;
 }
+
+/* macro-follow：打字时锁死光标特写跟拍，打完平滑拉回全景 */
+.kf-terminal-window[data-kf-variant="macro-follow"] .kf-terminal-window-win {
+  transform-origin: 24% 26%;
+}

@@ -15,6 +15,8 @@ export interface TermConfirmRule {
 }
 
 export interface TermDictionary {
+  /** High-frequency terminology hints injected into Whisper initial_prompt */
+  hint?: string[];
   auto: TermAutoRule[];
   confirm: TermConfirmRule[];
 }
@@ -38,6 +40,38 @@ export interface TermCorrectionResult {
  * - `confirm`: ambiguous candidates surfaced in Gate 1 without silent mutation
  */
 export const DEFAULT_TERM_DICTIONARY: TermDictionary = {
+  hint: [
+    'Claude',
+    'Gemini',
+    'Codex',
+    'ChatGPT',
+    'OpenAI',
+    'Anthropic',
+    'GitHub',
+    'Opus',
+    'Sonnet',
+    'Haiku',
+    'Cursor',
+    'Copilot',
+    'DeepSeek',
+    'Kimi',
+    'Qwen',
+    'Sora',
+    'Midjourney',
+    'Grok',
+    'HyperFrames',
+    'Antigravity',
+    '反重力',
+    'MCP',
+    'Agent',
+    'Skill',
+    'Prompt',
+    'Token',
+    'API',
+    'CLI',
+    'LLM',
+    'RAG',
+  ],
   auto: [
     { to: 'Claude', from: ['claude', 'Clode', 'Claud', '克劳德·', '克劳德'] },
     { to: 'Codex', from: ['codex', 'Codec', 'CodeX', 'Code X'] },
@@ -122,10 +156,36 @@ export function mergeTermDictionaries(
   extra?: Partial<TermDictionary>,
 ): TermDictionary {
   if (!extra) return base;
+  const mergedHint = Array.from(
+    new Set([...(base.hint ?? []), ...(Array.isArray(extra.hint) ? extra.hint : [])]),
+  ).filter((s) => typeof s === 'string' && s.trim().length > 0);
   return {
+    hint: mergedHint,
     auto: [...base.auto, ...(Array.isArray(extra.auto) ? extra.auto : [])],
     confirm: [...base.confirm, ...(Array.isArray(extra.confirm) ? extra.confirm : [])],
   };
+}
+
+/**
+ * Builds a concise Mandarin Whisper `initial_prompt` seeded with AI/tech terminology
+ * so ASR favors canonical spelling during rough-cut transcription & seam audits.
+ */
+export function buildWhisperPromptHint(
+  dict: TermDictionary = DEFAULT_TERM_DICTIONARY,
+  extraTerms: string[] = [],
+  maxChars = 280,
+): string {
+  const terms = Array.from(
+    new Set([
+      ...(dict.hint ?? []),
+      ...extraTerms.map((s) => s.trim()).filter(Boolean),
+    ]),
+  );
+  if (terms.length === 0) {
+    return '以下是简体中文普通话口播内容，请准确保留标点与中英文专有名词。';
+  }
+  const base = `以下是简体中文普通话口播，会提到 ${terms.join('、')}。`;
+  return base.length <= maxChars ? base : base.slice(0, maxChars - 1) + '。';
 }
 
 /**

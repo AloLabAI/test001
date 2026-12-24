@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ProjectConfigSchema, TimelineSchema } from '../packages/schema/src/index.ts';
 import {
   parseSrt,
   cleanSubtitleText,
@@ -154,4 +155,68 @@ test('applyTermDictionary auto-fixes unambiguous tech terms without altering tim
   // Already-correct casing records zero spurious auto changes
   const clean = applyTermDictionary('GitHub 和 API 已经是对的');
   assert.equal(clean.autoChanges.length, 0);
+});
+
+test('buildSubtitleTrack enforces single-emphasis restraint (max 1 word per cue)', () => {
+  const track = buildSubtitleTrack({
+    cues: [
+      { index: 1, startSec: 0.2, endSec: 2.8, text: '把动效与皮肤解耦后复用率从 12% 涨到了 92%！' },
+    ],
+    aspectRatio: '16:9',
+    aRollSegments: [
+      { segmentId: 'seg-01', startSec: 0, endSec: 3, layout: 'split-primary', cameraMove: 'static', transitionIn: 'reframe-slide' },
+    ],
+    bRollClips: [],
+    storyboardSegments: [
+      {
+        id: 'seg-01',
+        startSec: 0,
+        endSec: 3,
+        transcriptExcerpt: '复用率从 12% 涨到了 92%',
+        visualSubject: '数值对比',
+        speakerLayout: 'split-primary',
+        layoutRationale: '边讲边看数据',
+        cameraMove: 'static',
+        transitionIn: 'reframe-slide',
+        bRoll: { mode: 'library', componentId: 'number-roll', props: {}, motionRationale: '数字滚动' },
+        subtitleEmphasisWords: ['12%', '92%', '复用率'],
+        requiredUserInputs: [],
+      },
+    ],
+  });
+
+  assert.deepEqual(track[0]!.emphasisWords, ['12%']);
+});
+
+test('ProjectConfigSchema and TimelineSchema default themeId to matte-charcoal', () => {
+  const proj = ProjectConfigSchema.parse({
+    projectId: 'ep-default-theme',
+    title: '默认皮肤校验',
+    aspectRatio: '16:9',
+    aRollPath: 'assets/a-roll.mp4',
+    srtPath: 'assets/subtitles.srt',
+    durationSec: 10,
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+  });
+  assert.equal(proj.themeId, 'matte-charcoal');
+
+  const tl = TimelineSchema.parse({
+    version: '1.0',
+    projectId: 'ep-default-theme',
+    title: '默认皮肤校验',
+    aspectRatio: '16:9',
+    width: 1920,
+    height: 1080,
+    durationSec: 10,
+    aRoll: {
+      src: 'assets/a-roll.mp4',
+      segments: [
+        { segmentId: 'seg-01', startSec: 0, endSec: 10, layout: 'full-center', cameraMove: 'static', transitionIn: 'hard-cut' },
+      ],
+    },
+    bRollTrack: [],
+    subtitleTrack: [],
+  });
+  assert.equal(tl.themeId, 'matte-charcoal');
 });

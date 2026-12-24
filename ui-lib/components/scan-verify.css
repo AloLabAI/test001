@@ -1,0 +1,425 @@
+/* kf-scan-verify：四角取景括号 + 扫光解析校验卡（document / code / transparent） */
+
+.kf-scan-verify-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-scan-verify-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 4cqw 5cqw;
+  overflow: hidden;
+}
+
+.kf-scan-verify-holder {
+  position: relative;
+  width: 68cqw;
+  max-width: 74cqw;
+}
+
+.kf-scan-verify-card {
+  position: relative;
+  width: 100%;
+  border-radius: 1.8cqw;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 66%, transparent);
+  box-shadow: 0 2cqw 4.8cqw color-mix(in srgb, var(--kf-color-shadow) 86%, transparent);
+  padding: 2.3cqw 2.6cqw 2.1cqw;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 50% 50%;
+}
+
+.kf-scan-verify-root[data-kf-variant="transparent"] .kf-scan-verify-card {
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, transparent);
+  box-shadow: 0 1.4cqw 3.4cqw color-mix(in srgb, var(--kf-color-shadow) 64%, transparent);
+}
+
+.kf-scan-verify-root[data-kf-variant="code"] .kf-scan-verify-card {
+  font-family: var(--kf-font-mono);
+}
+
+.kf-scan-verify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4cqw;
+  padding-bottom: 1.5cqw;
+  border-bottom: 1px solid color-mix(in srgb, var(--kf-color-line) 46%, transparent);
+}
+
+.kf-scan-verify-head-l {
+  display: flex;
+  align-items: center;
+  gap: 1.1cqw;
+  min-width: 0;
+}
+
+.kf-scan-verify-docicon {
+  width: 2.6cqw;
+  height: 2.6cqw;
+  border-radius: 0.7cqw;
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 36%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kf-color-accent);
+  flex: none;
+}
+
+.kf-scan-verify-docsvg {
+  width: 1.45cqw;
+  height: 1.45cqw;
+}
+
+.kf-scan-verify-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25cqw;
+  min-width: 0;
+}
+
+.kf-scan-verify-title {
+  font-size: 2.05cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.18;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scan-verify-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 1.1cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scan-verify-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.45cqw 0.95cqw;
+  border-radius: 999px;
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.05em;
+  color: var(--kf-color-text-soft);
+  background: color-mix(in srgb, var(--kf-color-line) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 42%, transparent);
+  flex: none;
+}
+
+.kf-scan-verify-progress[data-done="1"] {
+  color: var(--kf-color-on-accent);
+  background: var(--kf-color-accent);
+  border-color: var(--kf-color-accent);
+}
+
+.kf-scan-verify-pdot {
+  width: 0.55cqw;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-scan-verify-progress[data-done="1"] .kf-scan-verify-pdot {
+  background: var(--kf-color-on-accent);
+}
+
+.kf-scan-verify-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55cqw;
+  padding: 1.25cqw 0;
+}
+
+.kf-scan-verify-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  padding: 0.72cqw 1.05cqw;
+  border-radius: 0.75cqw;
+}
+
+.kf-scan-verify-row-hl {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75cqw;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  pointer-events: none;
+}
+
+.kf-scan-verify-row-l {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.85cqw;
+  min-width: 0;
+}
+
+.kf-scan-verify-lineno {
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  opacity: 0.7;
+  min-width: 2cqw;
+  flex: none;
+}
+
+.kf-scan-verify-label {
+  font-size: 1.48cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-scan-verify-row-r {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.85cqw;
+  flex: none;
+}
+
+.kf-scan-verify-val {
+  font-family: var(--kf-font-mono);
+  font-size: 1.22cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-scan-verify-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.4cqw;
+  height: 1.9cqw;
+  padding: 0 0.65cqw;
+  border-radius: 999px;
+  font-family: var(--kf-font-mono);
+  font-size: 1.02cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  background: color-mix(in srgb, var(--kf-color-line) 22%, transparent);
+  transform-origin: 50% 50%;
+}
+
+.kf-scan-verify-state[data-checked="1"] {
+  color: var(--kf-color-on-accent);
+  background: var(--kf-color-accent);
+}
+
+.kf-scan-verify-state[data-checked="1"][data-kind="warn"] {
+  color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 55%, transparent);
+}
+
+.kf-scan-verify-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2cqw;
+  padding-top: 1.25cqw;
+  border-top: 1px solid color-mix(in srgb, var(--kf-color-line) 46%, transparent);
+}
+
+.kf-scan-verify-foot-l {
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-scan-verify-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45cqw;
+  padding: 0.35cqw 0.9cqw;
+  border-radius: 0.55cqw;
+  font-family: var(--kf-font-mono);
+  font-size: 1.18cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.06em;
+  color: var(--kf-color-on-accent);
+  background: var(--kf-color-accent);
+  transform-origin: right center;
+}
+
+/* 扫描光带（裁在文档圆角内） */
+.kf-scan-verify-beamclip {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.8cqw;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.kf-scan-verify-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+}
+
+.kf-scan-verify-tail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+}
+
+.kf-scan-verify-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1.1cqw;
+  height: 2.2cqw;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--kf-color-accent) 28%, transparent) 50%,
+    transparent 100%
+  );
+}
+
+.kf-scan-verify-core {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.14cqw;
+  height: 0.28cqw;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--kf-color-accent) 45%, transparent) 0%,
+    var(--kf-color-accent) 18%,
+    var(--kf-color-on-accent) 50%,
+    var(--kf-color-accent) 82%,
+    color-mix(in srgb, var(--kf-color-accent) 45%, transparent) 100%
+  );
+  box-shadow: 0 0 0.85cqw color-mix(in srgb, var(--kf-color-accent) 80%, transparent);
+}
+
+/* 四角取景 L 形括号 */
+.kf-scan-verify-corner {
+  position: absolute;
+  width: 3.4cqw;
+  height: 3.4cqw;
+  color: var(--kf-color-accent);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.kf-scan-verify-corner[data-pos="tl"] { left: -1.25cqw; top: -1.25cqw; }
+.kf-scan-verify-corner[data-pos="tr"] { right: -1.25cqw; top: -1.25cqw; }
+.kf-scan-verify-corner[data-pos="br"] { right: -1.25cqw; bottom: -1.25cqw; }
+.kf-scan-verify-corner[data-pos="bl"] { left: -1.25cqw; bottom: -1.25cqw; }
+
+/* 9:16 竖屏重排 */
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-holder {
+  width: 88cqw;
+  max-width: 90cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-card {
+  padding: 4cqw 3.8cqw 3.6cqw;
+  border-radius: 3cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-beamclip {
+  border-radius: 3cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-docicon {
+  width: 4.8cqw;
+  height: 4.8cqw;
+  border-radius: 1.2cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-docsvg {
+  width: 2.6cqw;
+  height: 2.6cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-title {
+  font-size: 3.6cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-tag,
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-progress,
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-foot-l,
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-stamp {
+  font-size: 2.05cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-rows {
+  gap: 1.1cqw;
+  padding: 2.2cqw 0;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-row {
+  padding: 1.25cqw 1.5cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-lineno {
+  font-size: 1.9cqw;
+  min-width: 3.4cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-label {
+  font-size: 2.6cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-val {
+  font-size: 2.1cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-state {
+  min-width: 6cqw;
+  height: 3.4cqw;
+  font-size: 1.85cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-corner {
+  width: 5.8cqw;
+  height: 5.8cqw;
+}
+
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-corner[data-pos="tl"] { left: -2.1cqw; top: -2.1cqw; }
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-corner[data-pos="tr"] { right: -2.1cqw; top: -2.1cqw; }
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-corner[data-pos="br"] { right: -2.1cqw; bottom: -2.1cqw; }
+.kf-scan-verify-root[data-kf-ratio="9:16"] .kf-scan-verify-corner[data-pos="bl"] { left: -2.1cqw; bottom: -2.1cqw; }

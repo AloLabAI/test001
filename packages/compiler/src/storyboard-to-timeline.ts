@@ -5,9 +5,11 @@ import {
   type AudioClip,
   type AudioMixConfig,
   type BRollClip,
+  type ChromeCue,
   type ProjectConfig,
-  type SceneCue,
+  type SharedTransition,
   type SlotMotionEffect,
+  type StageAnnotationClip,
   type Storyboard,
   type Timeline,
   type TranscriptFile,
@@ -16,43 +18,107 @@ import { buildSubtitleTrack } from './subtitles.ts';
 import { loadTermDictionary, type TermDictionary } from './terms.ts';
 import { loadSfxIndex } from './sfx-lib.ts';
 import { deriveStructuralSfxCues, planSfxCues } from './sfx-plan.ts';
+import { resolveTranscriptProsody } from './audio-prosody.ts';
 
-const DEFAULT_COMPONENT_DURS: Record<string, number> = {
-  'number-roll': 2.4,
-  'split-flap': 3.0,
-  'stack-count': 4.0,
-  'skeleton-fill': 4.8,
-  'world-canvas': 13.87,
-  'line-swap': 8.4,
+export const DEFAULT_COMPONENT_DURS: Record<string, number> = {
+  // framing (17)
   'title-card': 2.2,
   'clean-heading': 2.2,
   'keyword-callout': 1.8,
   'lower-third': 2.2,
-  'comparison-split': 3.4,
   'beat-stack': 2.6,
   'cta-endcard': 2.8,
-  'line-chart': 3.2,
-  'donut-breakdown': 3.2,
-  'myth-vs-fact': 3.0,
-  'equation-card': 3.2,
-  'chat-thread': 3.4,
-  'alert-banner': 2.2,
   'chapter-toc': 3.0,
-  'branch-tree': 3.4,
-  'text-highlight': 3.0,
-  'social-card': 2.8,
-  'annotation-cue': 2.0,
-  'icon-pop': 2.0,
-  'layer-stack': 3.2,
-  'io-pipeline': 3.4,
-  'code-diff': 3.4,
-  'countdown-cue': 3.0,
   'word-slot-cycle': 3.0,
   'title-demote': 3.4,
+  'app-dock-hub': 2.6,
+  'kinetic-phrase': 1.8,
+  'platform-cta': 2.8,
+  'archive-stamp': 2.4,
+  'number-arc-hook': 3.0,
+  'logo-reveal': 2.4,
+  'brace-expand': 3.2,
+  'avatar-slot-cycle': 4.4,
+  'true-focus': 3.2,
+  // num (15)
+  'number-roll': 2.4,
+  'split-flap': 3.0,
+  'stack-count': 4.0,
+  'kpi-row': 3.0,
+  'ring-gauge': 3.0,
+  'gauge-meter': 3.2,
+  'big-left': 3.4,
+  'bar-chart-grow': 3.0,
+  'rank-bars': 3.4,
+  'cell-grid': 3.2,
+  'funnel-stages': 3.4,
+  'line-chart': 3.2,
+  'donut-breakdown': 3.2,
+  'slider-pill': 2.0,
+  'metric-sparkline': 2.8,
+  // info (15)
+  'checklist-pop': 3.0,
+  'num-list': 3.4,
+  'spec-fill': 3.4,
+  'line-swap': 8.4,
+  'skeleton-fill': 4.8,
+  'bento-grid': 3.4,
+  'comparison-split': 3.4,
+  'vs-table': 3.4,
+  'tier-compare': 3.4,
+  'concept-spotlight': 2.8,
+  'myth-vs-fact': 3.0,
   'error-retype': 3.2,
-  'danmu-praise': 3.0,
   'rack-focus-pair': 3.2,
-  'media-frame': 2.5,
+  'chip-select': 3.2,
+  'entity-card': 3.2,
+  'card-flip-reveal': 4.6,
+  'card-stack': 5.0,
+  // logic (16)
+  'three-step-flow': 3.4,
+  'timeline-scan': 3.4,
+  'cause-chain': 3.4,
+  'iteration-loop': 3.4,
+  'pyramid-layers': 3.4,
+  'quadrant-matrix': 3.4,
+  'venn-overlap': 3.4,
+  'spectrum-scale': 3.4,
+  'nested-rings': 3.4,
+  'world-canvas': 13.87,
+  'equation-card': 3.2,
+  'branch-tree': 3.4,
+  'layer-stack': 3.2,
+  'io-pipeline': 3.4,
+  'clock-timeline-case': 6.0,
+  'map-route': 3.4,
+  'timeline-travel': 4.5,
+  // evidence (12)
+  'quote-card': 3.0,
+  'terminal-window': 3.4,
+  'chat-thread': 3.4,
+  'text-highlight': 3.0,
+  'social-card': 2.8,
+  'code-diff': 3.4,
+  'danmu-praise': 3.0,
+  'daw-waveform-editor': 4.8,
+  'feedback-to-doc': 5.5,
+  'multi-phone-showcase': 4.8,
+  'creator-follow-card': 3.2,
+  'code-walk': 3.6,
+  'scroll-brake': 4.5,
+  'terminal-3d': 7.2,
+  'scan-verify': 4.2,
+  // accent (5)
+  'alert-banner': 2.2,
+  'annotation-cue': 2.0,
+  'icon-pop': 2.0,
+  'countdown-cue': 3.0,
+  'audio-wave-overlay': 2.4,
+  // media (4)
+  'media-stage': 3.6,
+  'media-crash-zoom': 3.8,
+  'media-grid-hero': 4.4,
+  'media-live-bento': 4.6,
 };
 
 function inferSlotPlacement(
@@ -88,7 +154,18 @@ function inferSlotPlacement(
       componentId === 'icon-pop' ||
       componentId === 'countdown-cue' ||
       componentId === 'danmu-praise' ||
-      componentId === 'word-slot-cycle') &&
+      componentId === 'word-slot-cycle' ||
+      componentId === 'kinetic-phrase' ||
+      componentId === 'slider-pill' ||
+      componentId === 'audio-wave-overlay' ||
+      componentId === 'archive-stamp' ||
+      componentId === 'metric-sparkline' ||
+      componentId === 'platform-cta' ||
+      componentId === 'creator-follow-card' ||
+      componentId === 'logo-reveal' ||
+      componentId === 'brace-expand' ||
+      componentId === 'avatar-slot-cycle' ||
+      componentId === 'true-focus') &&
     (layout === 'full-center' || layout === 'full-punch-in')
   ) {
     return speakerFocusX <= 0.44 ? 'overlay-right' : 'overlay-left';
@@ -110,7 +187,12 @@ function isFullScreenLayout(
 function isPipCanvasLayout(
   layout?: Storyboard['segments'][number]['speakerLayout'],
 ): boolean {
-  return layout === 'pip-canvas' || layout === 'pip-canvas-right';
+  return (
+    layout === 'pip-canvas' ||
+    layout === 'pip-canvas-right' ||
+    layout === 'pip-rect-right' ||
+    layout === 'pip-rect-left'
+  );
 }
 
 function inferSlotMotionEffects(
@@ -122,7 +204,10 @@ function inferSlotMotionEffects(
   let enterEffect: SlotMotionEffect = 'wipe-up';
   let exitEffect: SlotMotionEffect = 'wipe-up';
 
-  if (slotPlacement === 'fullscreen' || slotPlacement === 'behind-speaker') {
+  if (slotPlacement === 'world-backdrop') {
+    enterEffect = 'none';
+    exitEffect = 'none';
+  } else if (slotPlacement === 'fullscreen' || slotPlacement === 'behind-speaker') {
     enterEffect = slotPlacement === 'behind-speaker' ? 'zoom-through' : 'none';
     exitEffect =
       slotPlacement === 'behind-speaker'
@@ -133,10 +218,10 @@ function inferSlotMotionEffects(
   } else if (slotPlacement === 'primary') {
     if (seg.speakerLayout === 'split-secondary' || seg.speakerLayout === 'side-feather-right') {
       enterEffect = 'push-from-left';
-      exitEffect = seg.speakerLayout === 'side-feather-right' ? 'slide-left-out' : 'wipe-up';
+      exitEffect = seg.speakerLayout === 'side-feather-right' ? 'slide-left-out' : 'wipe-left';
     } else if (seg.speakerLayout === 'split-primary' || seg.speakerLayout === 'side-feather-left') {
       enterEffect = 'push-from-right';
-      exitEffect = seg.speakerLayout === 'side-feather-left' ? 'slide-right-out' : 'wipe-up';
+      exitEffect = seg.speakerLayout === 'side-feather-left' ? 'slide-right-out' : 'wipe-right';
     } else if (seg.speakerLayout === 'pip-corner') {
       enterEffect = 'drop-from-top';
       exitEffect =
@@ -147,11 +232,7 @@ function inferSlotMotionEffects(
       enterEffect = 'push-from-left';
       exitEffect = 'slide-left-out';
     } else if (isPipCanvasLayout(seg.speakerLayout)) {
-      if (
-        isPipCanvasLayout(prevSeg?.speakerLayout) &&
-        prevSeg?.bRoll.mode !== 'none' &&
-        prevSeg?.bRoll.mode !== 'continue'
-      ) {
+      if (isPipCanvasLayout(prevSeg?.speakerLayout) && prevSeg?.bRoll.mode !== 'none') {
         enterEffect = 'carousel-left';
       } else if (!prevSeg) {
         enterEffect = 'none';
@@ -161,11 +242,7 @@ function inferSlotMotionEffects(
         enterEffect = 'zoom-through';
       }
 
-      if (
-        isPipCanvasLayout(nextSeg?.speakerLayout) &&
-        nextSeg?.bRoll.mode !== 'none' &&
-        nextSeg?.bRoll.mode !== 'continue'
-      ) {
+      if (isPipCanvasLayout(nextSeg?.speakerLayout) && nextSeg?.bRoll.mode !== 'none') {
         exitEffect = 'carousel-left';
       } else if (nextSeg?.transitionIn === 'reframe-slide' && isFullScreenLayout(nextSeg.speakerLayout)) {
         exitEffect = 'none';
@@ -173,12 +250,22 @@ function inferSlotMotionEffects(
         exitEffect = 'wipe-up';
       }
     }
-  } else if (slotPlacement === 'overlay-left') {
+  } else if (slotPlacement === 'sidecar') {
+    const isLeftSidecar = seg.speakerLayout === 'pip-rect-left';
+    enterEffect = isLeftSidecar ? 'slide-left-in' : 'slide-right-in';
+    exitEffect = isLeftSidecar ? 'slide-left-out' : 'slide-right-out';
+  } else if (slotPlacement === 'overlay-left' || slotPlacement === 'column-left' || slotPlacement === 'window-left') {
     enterEffect = 'slide-left-in';
     exitEffect = 'slide-left-out';
-  } else if (slotPlacement === 'overlay-right') {
+  } else if (slotPlacement === 'overlay-right' || slotPlacement === 'column-right' || slotPlacement === 'window-right') {
     enterEffect = 'slide-right-in';
     exitEffect = 'slide-right-out';
+  } else if (slotPlacement === 'overlay-center') {
+    enterEffect = 'zoom-through';
+    exitEffect = 'pullback-cool';
+  } else if (slotPlacement === 'overlay-bottom-center') {
+    enterEffect = 'wipe-up';
+    exitEffect = 'pullback-cool';
   }
 
   return {
@@ -229,40 +316,48 @@ export function compileStoryboardToTimeline(params: {
   const dims = CANVAS_DIMENSIONS[storyboard.aspectRatio];
 
   const aRollSegments: ARollCameraSegment[] = storyboard.segments.map((seg) => {
-    // Normalize deprecated cameraMove: 'reframe-slide' -> 'static' (reframe animation is driven by transitionIn)
-    const normalizedCameraMove = seg.cameraMove === 'reframe-slide' ? 'static' : seg.cameraMove;
     const inferredScrim =
       seg.scrim ??
-      (isFullScreenLayout(seg.speakerLayout) && normalizedCameraMove === 'push-pan-left'
+      (isFullScreenLayout(seg.speakerLayout) && seg.cameraMove === 'push-pan-left'
         ? 'right'
-        : isFullScreenLayout(seg.speakerLayout) && normalizedCameraMove === 'push-pan-right'
+        : isFullScreenLayout(seg.speakerLayout) && seg.cameraMove === 'push-pan-right'
           ? 'left'
           : undefined);
+    // Collect optional intra-segment chromeCues from bRoll.sequence[] for zero-flicker header/subTab refresh
+    const chromeCues: ChromeCue[] = [];
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      for (const act of seg.bRoll.sequence) {
+        if (act.sectionHeader || act.subTabs) {
+          chromeCues.push({
+            atSec: Number((seg.startSec + act.startOffsetSec).toFixed(3)),
+            ...(act.sectionHeader ? { sectionHeader: act.sectionHeader } : {}),
+            ...(act.subTabs ? { subTabs: act.subTabs } : {}),
+          });
+        }
+      }
+      chromeCues.sort((a, b) => a.atSec - b.atSec);
+    }
     return {
       segmentId: seg.id,
       startSec: seg.startSec,
       endSec: seg.endSec,
       layout: seg.speakerLayout,
-      cameraMove: normalizedCameraMove,
+      cameraMove: seg.cameraMove,
+      ...(seg.cameraBeats && seg.cameraBeats.length > 0 ? { cameraBeats: seg.cameraBeats } : {}),
       transitionIn: seg.transitionIn,
       ...(seg.chapter ? { chapter: seg.chapter } : {}),
       ...(seg.subTabs ? { subTabs: seg.subTabs } : {}),
       ...(inferredScrim ? { scrim: inferredScrim } : {}),
+      ...(seg.scrimStrength ? { scrimStrength: seg.scrimStrength } : {}),
+      ...(seg.accentOverride ? { accentOverride: seg.accentOverride } : {}),
+      ...(seg.themeOverride ? { themeOverride: seg.themeOverride } : {}),
+      ...(seg.backdropMedia ? { backdropMedia: seg.backdropMedia } : {}),
+      ...(seg.sectionHeader ? { sectionHeader: seg.sectionHeader } : {}),
+      ...(chromeCues.length > 0 ? { chromeCues } : {}),
     };
   });
 
-  // Index segments by ID and group persistent-scene continuation cues (`mode === 'continue'`)
-  const segmentById = new Map(storyboard.segments.map((s) => [s.id, s]));
-  const continuationsByScene = new Map<string, Storyboard['segments'][number][]>();
-  for (const seg of storyboard.segments) {
-    if (seg.bRoll.mode === 'continue' && seg.bRoll.sceneRef) {
-      const list = continuationsByScene.get(seg.bRoll.sceneRef) ?? [];
-      list.push(seg);
-      continuationsByScene.set(seg.bRoll.sceneRef, list);
-    }
-  }
-
-  const prosodyPeaks = transcript.prosody?.emphasisPeaks ?? [];
+  const prosodyPeaks = resolveTranscriptProsody(projectDir, transcript)?.emphasisPeaks ?? [];
   const snapStartToProsody = (rawStartSec: number, maxEndSec: number, enabled?: boolean): number => {
     if (!enabled || prosodyPeaks.length === 0) return rawStartSec;
     let bestPeakSec: number | null = null;
@@ -279,38 +374,144 @@ export function compileStoryboardToTimeline(params: {
   };
 
   const bRollTrack: BRollClip[] = [];
+  const annotationTrack: StageAnnotationClip[] = [];
+  const PAIRED_SHARED_MODES = new Set(['zoom-into-target', 'flip-to-next', 'extract-box', 'swap']);
+  const pairedIncomingBySegment = new Map<string, SharedTransition>();
+  const hasPrimaryActs = (s: Storyboard['segments'][number] | undefined): boolean =>
+    Boolean(s && (s.bRoll.mode !== 'none' || (Array.isArray(s.bRoll.sequence) && s.bRoll.sequence.length > 0)));
 
   for (let i = 0; i < storyboard.segments.length; i += 1) {
     const seg = storyboard.segments[i]!;
     const prevSeg = i > 0 ? storyboard.segments[i - 1] : undefined;
-    const segDur = Math.max(0.5, seg.endSec - seg.startSec);
+    const nextSeg = i < storyboard.segments.length - 1 ? storyboard.segments[i + 1] : undefined;
 
-    if (seg.bRoll.mode !== 'none' && seg.bRoll.mode !== 'continue') {
-      const compId = seg.bRoll.mode === 'media-frame' ? 'media-frame' : seg.bRoll.componentId;
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      // Intra-segment sequential primary slot queue (strictly non-overlapping -> spatial uniqueness guaranteed)
+      const seq = seg.bRoll.sequence;
+      let pendingIntraIn: SharedTransition | undefined = pairedIncomingBySegment.get(seg.id);
+
+      for (let k = 0; k < seq.length; k += 1) {
+        const act = seq[k]!;
+        const isFirstAct = k === 0;
+        const isLastAct = k === seq.length - 1;
+        const compId = act.componentId;
+        if (!compId) {
+          throw new Error(`分镜 ${seg.id}.sequence[${k}] 的 mode=${act.mode} 但缺少 componentId`);
+        }
+
+        const actStartSec = Number(Math.min(seg.endSec - 0.3, seg.startSec + act.startOffsetSec).toFixed(3));
+        const rawEnd =
+          typeof act.endOffsetSec === 'number'
+            ? seg.startSec + act.endOffsetSec
+            : !isLastAct
+              ? seg.startSec + seq[k + 1]!.startOffsetSec
+              : seg.endSec;
+        const actEndSec = Number(Math.min(storyboard.durationSec, Math.max(actStartSec + 0.3, rawEnd)).toFixed(3));
+        const actSpanDur = Math.max(0.3, actEndSec - actStartSec);
+
+        const ownShared = act.sharedTransition;
+        const ownIsEnter = Boolean(ownShared && (ownShared.mode === 'expand-from' || ownShared.role === 'enter'));
+        const autoSharedIn = pendingIntraIn && !ownIsEnter ? pendingIntraIn : undefined;
+        pendingIntraIn = undefined;
+
+        const isPairedExit = Boolean(
+          ownShared && PAIRED_SHARED_MODES.has(ownShared.mode) && ownShared.role !== 'enter',
+        );
+        const normalizedSharedOut: SharedTransition | undefined = ownShared
+          ? isPairedExit
+            ? { ...ownShared, role: 'exit' }
+            : ownShared
+          : undefined;
+
+        if (isPairedExit && ownShared) {
+          if (!isLastAct) {
+            pendingIntraIn = { ...ownShared, role: 'enter' };
+          } else if (nextSeg && hasPrimaryActs(nextSeg)) {
+            pairedIncomingBySegment.set(nextSeg.id, { ...ownShared, role: 'enter' });
+          }
+        }
+
+        const fallbackDur = DEFAULT_COMPONENT_DURS[compId] ?? Math.min(actSpanDur, 2.5);
+        const animateDurSec = Math.min(
+          actSpanDur,
+          act.durSec ?? Math.min(fallbackDur, Math.max(0.8, actSpanDur - 0.2)),
+        );
+        const slotPlacement = inferSlotPlacement(
+          compId,
+          seg.speakerLayout,
+          act.variant,
+          project.speakerFocus.x,
+          act.slotPlacement ?? seg.bRoll.slotPlacement,
+          seg.cameraMove,
+        );
+        const effects = inferSlotMotionEffects(
+          seg,
+          isFirstAct ? prevSeg : undefined,
+          isLastAct ? nextSeg : undefined,
+          slotPlacement,
+        );
+        const resolvedEnterEffect: SlotMotionEffect =
+          act.enterEffect ?? (autoSharedIn || ownIsEnter ? 'none' : effects.enterEffect);
+        const resolvedExitEffect: SlotMotionEffect =
+          act.exitEffect ?? (isPairedExit || ownShared?.mode === 'demote-backdrop' || ownShared?.mode === 'dock' || ownShared?.mode === 'absorb' ? 'none' : effects.exitEffect);
+        const rawId = act.id ?? `${seg.id}-seq${k + 1}-${compId}`;
+
+        const actStageDim = act.stageDim ? act.stageDim : undefined;
+        bRollTrack.push({
+          id: rawId.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+          segmentId: seg.id,
+          role: 'primary',
+          mode: act.mode,
+          componentId: compId,
+          variant: act.variant,
+          startSec: actStartSec,
+          endSec: actEndSec,
+          animateDurSec: Number(animateDurSec.toFixed(3)),
+          slotPlacement,
+          props: applyCueLead(act.props ?? {}, act.cueLeadSec, animateDurSec),
+          enterEffect: resolvedEnterEffect,
+          exitEffect: resolvedExitEffect,
+          ...(normalizedSharedOut ? { sharedTransition: normalizedSharedOut } : {}),
+          ...(autoSharedIn ? { sharedTransitionIn: autoSharedIn } : {}),
+          ...(actStageDim ? { stageDim: actStageDim } : {}),
+          exitFadeSec: Math.min(0.24, actSpanDur * 0.15),
+          ...(act.typeScale ? { typeScale: act.typeScale } : {}),
+        });
+      }
+    } else if (seg.bRoll.mode !== 'none') {
+      const compId = seg.bRoll.componentId;
       if (!compId) {
         throw new Error(`分镜 ${seg.id} 的 bRoll.mode=${seg.bRoll.mode} 但缺少 componentId`);
       }
 
-      const sceneId = seg.bRoll.sceneId;
-      const contSegs = sceneId ? (continuationsByScene.get(sceneId) ?? []) : [];
-      const spanTargetEnd = seg.bRoll.spanToSegmentId
-        ? segmentById.get(seg.bRoll.spanToSegmentId)?.endSec
-        : undefined;
-      const contMaxEnd = contSegs.reduce((acc, s) => Math.max(acc, s.endSec), seg.endSec);
-      const rawEndSec = Math.max(
-        seg.endSec,
-        seg.bRoll.spanEndSec ?? seg.endSec,
-        spanTargetEnd ?? seg.endSec,
-        contMaxEnd,
+      const clipEndSec = Math.min(storyboard.durationSec, seg.endSec);
+      const pendingSharedIn = pairedIncomingBySegment.get(seg.id);
+      const ownShared = seg.bRoll.sharedTransition;
+      const ownIsEnter = Boolean(ownShared && (ownShared.mode === 'expand-from' || ownShared.role === 'enter'));
+      const autoSharedIn = pendingSharedIn && !ownIsEnter ? pendingSharedIn : undefined;
+      // Keep incoming paired match-cut frame-locked to the exact segment cut boundary
+      const clipStartSec = autoSharedIn
+        ? seg.startSec
+        : snapStartToProsody(seg.startSec, clipEndSec, seg.bRoll.snapToBeat);
+      const isPairedExit = Boolean(
+        ownShared && PAIRED_SHARED_MODES.has(ownShared.mode) && ownShared.role !== 'enter',
       );
-      const clipEndSec = Math.min(storyboard.durationSec, rawEndSec);
-      const clipStartSec = snapStartToProsody(seg.startSec, clipEndSec, seg.bRoll.snapToBeat);
-      const afterSpanSeg = storyboard.segments.find((s) => s.startSec >= clipEndSec - 0.05);
+      const normalizedSharedOut: SharedTransition | undefined = ownShared
+        ? isPairedExit
+          ? { ...ownShared, role: 'exit' }
+          : ownShared
+        : undefined;
+      if (isPairedExit && ownShared && nextSeg && hasPrimaryActs(nextSeg)) {
+        pairedIncomingBySegment.set(nextSeg.id, {
+          ...ownShared,
+          role: 'enter',
+        });
+      }
       const clipSpanDur = Math.max(0.5, clipEndSec - clipStartSec);
       const fallbackDur = DEFAULT_COMPONENT_DURS[compId] ?? Math.min(clipSpanDur, 2.5);
       const animateDurSec = Math.min(
         clipSpanDur,
-        seg.bRoll.durSec ?? (contSegs.length > 0 ? clipSpanDur : Math.min(fallbackDur, Math.max(1.2, clipSpanDur - 0.3))),
+        seg.bRoll.durSec ?? Math.min(fallbackDur, Math.max(1.2, clipSpanDur - 0.3)),
       );
       const slotPlacement = inferSlotPlacement(
         compId,
@@ -320,36 +521,17 @@ export function compileStoryboardToTimeline(params: {
         seg.bRoll.slotPlacement,
         seg.cameraMove,
       );
-      const effects = inferSlotMotionEffects(seg, prevSeg, afterSpanSeg, slotPlacement);
+      const effects = inferSlotMotionEffects(seg, prevSeg, nextSeg, slotPlacement);
+      const resolvedEnterEffect: SlotMotionEffect =
+        seg.bRoll.enterEffect ?? (autoSharedIn || ownIsEnter ? 'none' : effects.enterEffect);
+      const resolvedExitEffect: SlotMotionEffect =
+        seg.bRoll.exitEffect ?? (isPairedExit || ownShared?.mode === 'demote-backdrop' || ownShared?.mode === 'dock' || ownShared?.mode === 'absorb' ? 'none' : effects.exitEffect);
 
-      // Assemble deterministic cross-segment sceneCues for persistent worlds
-      const sceneCues: SceneCue[] = [];
-      if (sceneId && (seg.bRoll.sceneState || seg.bRoll.sceneCamera || contSegs.length > 0)) {
-        sceneCues.push({
-          atSec: clipStartSec,
-          segmentId: seg.id,
-          ...(seg.bRoll.sceneState ? { state: seg.bRoll.sceneState } : { state: 'intro' }),
-          label: seg.visualSubject,
-          ...(seg.bRoll.sceneCamera ? { camera: seg.bRoll.sceneCamera } : {}),
-          ...(seg.bRoll.sceneData ? { data: seg.bRoll.sceneData } : {}),
-        });
-        for (const cSeg of contSegs) {
-          sceneCues.push({
-            atSec: snapStartToProsody(cSeg.startSec, clipEndSec, cSeg.bRoll.snapToBeat),
-            segmentId: cSeg.id,
-            ...(cSeg.bRoll.sceneState ? { state: cSeg.bRoll.sceneState } : {}),
-            label: cSeg.visualSubject,
-            ...(cSeg.bRoll.sceneCamera ? { camera: cSeg.bRoll.sceneCamera } : {}),
-            ...(cSeg.bRoll.sceneData ? { data: cSeg.bRoll.sceneData } : {}),
-          });
-        }
-        sceneCues.sort((a, b) => a.atSec - b.atSec);
-      }
-
+      const segStageDim = seg.bRoll.stageDim ? seg.bRoll.stageDim : undefined;
       bRollTrack.push({
         id: `${seg.id}-${compId}`.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
         segmentId: seg.id,
-        ...(sceneId ? { sceneId } : {}),
+        role: 'primary',
         mode: seg.bRoll.mode,
         componentId: compId,
         variant: seg.bRoll.variant,
@@ -358,21 +540,29 @@ export function compileStoryboardToTimeline(params: {
         animateDurSec: Number(animateDurSec.toFixed(3)),
         slotPlacement,
         props: applyCueLead(seg.bRoll.props ?? {}, seg.bRoll.cueLeadSec, animateDurSec),
-        ...(sceneCues.length > 0 ? { sceneCues } : {}),
-        enterEffect: effects.enterEffect,
-        exitEffect: effects.exitEffect,
-        ...(seg.bRoll.sharedTransition ? { sharedTransition: seg.bRoll.sharedTransition } : {}),
+        enterEffect: resolvedEnterEffect,
+        exitEffect: resolvedExitEffect,
+        ...(normalizedSharedOut ? { sharedTransition: normalizedSharedOut } : {}),
+        ...(autoSharedIn ? { sharedTransitionIn: autoSharedIn } : {}),
+        ...(segStageDim ? { stageDim: segStageDim } : {}),
         exitFadeSec: Math.min(0.28, clipSpanDur * 0.15),
+        ...(seg.bRoll.typeScale ? { typeScale: seg.bRoll.typeScale } : {}),
       });
     }
 
-    // Composable multi-layer overlays (`bRoll.overlays[]`)
+    // Composable multi-layer overlays (`bRoll.overlays[]`, now supporting endOffsetSec + absorb into primary slot)
     if (Array.isArray(seg.bRoll.overlays) && seg.bRoll.overlays.length > 0) {
       seg.bRoll.overlays.forEach((ov, ovIdx) => {
         const ovStart = Number(
           Math.min(Math.max(seg.startSec, seg.endSec - 0.4), seg.startSec + (ov.startOffsetSec ?? 0)).toFixed(3),
         );
-        const ovSpan = Math.max(0.4, seg.endSec - ovStart);
+        const ovEnd = Number(
+          (typeof ov.endOffsetSec === 'number'
+            ? Math.min(seg.endSec, Math.max(ovStart + 0.3, seg.startSec + ov.endOffsetSec))
+            : seg.endSec
+          ).toFixed(3),
+        );
+        const ovSpan = Math.max(0.3, ovEnd - ovStart);
         const fallbackDur = DEFAULT_COMPONENT_DURS[ov.componentId] ?? 2.0;
         const animateDurSec = Math.min(ovSpan, ov.durSec ?? Math.min(fallbackDur, ovSpan));
         const ovPlacement =
@@ -387,72 +577,82 @@ export function compileStoryboardToTimeline(params: {
                 undefined,
                 seg.cameraMove,
               ));
+        const isLeftSide = ovPlacement === 'column-left' || ovPlacement === 'window-left';
+        const isRightSide = ovPlacement === 'column-right' || ovPlacement === 'window-right';
         const defaultEnter: SlotMotionEffect =
-          ovPlacement === 'overlay-left'
+          isLeftSide
             ? 'slide-left-in'
-            : ovPlacement === 'overlay-right'
+            : isRightSide
               ? 'slide-right-in'
-              : ovPlacement === 'behind-speaker'
-                ? 'zoom-through'
-                : 'wipe-up';
+              : ovPlacement === 'overlay-left'
+                ? 'slide-left-in'
+                : ovPlacement === 'overlay-right'
+                  ? 'slide-right-in'
+                  : ovPlacement === 'sidecar'
+                    ? seg.speakerLayout === 'pip-rect-left'
+                      ? 'slide-left-in'
+                      : 'slide-right-in'
+                    : ovPlacement === 'behind-speaker' || ovPlacement === 'overlay-center'
+                      ? 'zoom-through'
+                      : 'wipe-up';
         const defaultExit: SlotMotionEffect =
-          ovPlacement === 'overlay-left'
+          isLeftSide
             ? 'slide-left-out'
-            : ovPlacement === 'overlay-right'
+            : isRightSide
               ? 'slide-right-out'
-              : ovPlacement === 'behind-speaker'
-                ? 'zoom-through'
-                : 'wipe-up';
+              : ovPlacement === 'overlay-left'
+                ? 'slide-left-out'
+                : ovPlacement === 'overlay-right'
+                  ? 'slide-right-out'
+                  : ovPlacement === 'sidecar'
+                    ? seg.speakerLayout === 'pip-rect-left'
+                      ? 'slide-left-out'
+                      : 'slide-right-out'
+                    : ovPlacement === 'behind-speaker'
+                      ? 'zoom-through'
+                      : ovPlacement === 'overlay-center' || ovPlacement === 'overlay-bottom-center'
+                        ? 'pullback-cool'
+                        : 'wipe-up';
         const rawId = ov.id ?? `${seg.id}-ov${ovIdx + 1}-${ov.componentId}`;
+        const ovShared = ov.sharedTransition;
+        const ovStageDim = ov.stageDim ? ov.stageDim : undefined;
+        const absorbToPrimary = Boolean(ovShared?.mode === 'absorb' && !ovShared.targetRect);
         bRollTrack.push({
           id: rawId.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
           segmentId: seg.id,
+          role: 'overlay',
           mode: ov.mode ?? 'library',
           componentId: ov.componentId,
           variant: ov.variant,
           startSec: ovStart,
-          endSec: seg.endSec,
+          endSec: ovEnd,
           animateDurSec: Number(animateDurSec.toFixed(3)),
           slotPlacement: ovPlacement,
           props: ov.props ?? {},
-          enterEffect: ov.enterEffect ?? defaultEnter,
-          exitEffect: ov.exitEffect ?? defaultExit,
+          enterEffect: ov.enterEffect ?? (ovShared?.mode === 'expand-from' ? 'none' : defaultEnter),
+          exitEffect: ov.exitEffect ?? (ovShared && ovShared.mode !== 'expand-from' ? 'none' : defaultExit),
+          ...(ovShared ? { sharedTransition: ovShared } : {}),
+          ...(ovStageDim ? { stageDim: ovStageDim } : {}),
+          ...(absorbToPrimary ? { absorbToPrimary: true } : {}),
           exitFadeSec: Math.min(0.24, ovSpan * 0.15),
+          ...(ov.typeScale ? { typeScale: ov.typeScale } : {}),
         });
       });
     }
 
-    if (seg.bRoll.secondaryOverlay) {
-      const sec = seg.bRoll.secondaryOverlay;
-      const fallbackDur = DEFAULT_COMPONENT_DURS[sec.componentId] ?? 2.2;
-      const animateDurSec = Math.min(segDur, sec.durSec ?? Math.min(fallbackDur, segDur));
-      const secPlacement =
-        seg.speakerLayout === 'center-wings'
-          ? 'overlay-right'
-          : sec.componentId === 'clean-heading'
-            ? 'overlay-top'
-            : inferSlotPlacement(
-                sec.componentId,
-                seg.speakerLayout,
-                sec.variant,
-                project.speakerFocus.x,
-                undefined,
-                seg.cameraMove,
-              );
-      bRollTrack.push({
-        id: `${seg.id}-sec-${sec.componentId}`.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+    // Zero-code stage annotations (`bRoll.annotations`: cursor + curved-arrow / sticky callouts)
+    if (
+      seg.bRoll.annotations &&
+      (seg.bRoll.annotations.cursor ||
+        (Array.isArray(seg.bRoll.annotations.callouts) && seg.bRoll.annotations.callouts.length > 0))
+    ) {
+      annotationTrack.push({
+        id: `${seg.id}-ann`,
         segmentId: seg.id,
-        mode: 'library',
-        componentId: sec.componentId,
-        variant: sec.variant,
         startSec: seg.startSec,
         endSec: seg.endSec,
-        animateDurSec: Number(animateDurSec.toFixed(3)),
-        slotPlacement: secPlacement,
-        props: sec.props ?? {},
-        enterEffect: seg.speakerLayout === 'center-wings' ? 'push-from-right' : 'wipe-up',
-        exitEffect: seg.speakerLayout === 'center-wings' ? 'slide-right-out' : 'wipe-up',
-        exitFadeSec: Math.min(0.25, segDur * 0.15),
+        ...(seg.bRoll.annotations.cursor ? { cursor: seg.bRoll.annotations.cursor } : {}),
+        ...(seg.bRoll.annotations.callouts ? { callouts: seg.bRoll.annotations.callouts } : {}),
       });
     }
   }
@@ -495,7 +695,13 @@ export function compileStoryboardToTimeline(params: {
   const resolvedSubtitleStyle =
     storyboard.subtitleStyle ??
     project.subtitleStyle ??
-    (resolvedThemeId === 'warm-cream' ? 'soft-paper' : 'dark-pill');
+    (resolvedThemeId === 'warm-cream'
+      ? 'soft-paper'
+      : resolvedThemeId === 'studio-obsidian' ||
+          resolvedThemeId === 'matte-charcoal' ||
+          resolvedThemeId === 'smoked-ember'
+        ? 'cinema-clean'
+        : 'dark-pill');
   const resolvedMascotSrc = project.mascotAsset
     ? project.mascotAsset.startsWith('assets/')
       ? project.mascotAsset
@@ -529,7 +735,13 @@ export function compileStoryboardToTimeline(params: {
       segments: aRollSegments,
     },
     bRollTrack,
+    ...(annotationTrack.length > 0 ? { annotationTrack } : {}),
     subtitleTrack,
+    ...(transcript.words && transcript.words.length > 0
+      ? { words: transcript.words }
+      : transcript.wordsPath
+        ? { wordsPath: transcript.wordsPath }
+        : {}),
     audioTrack,
     ...(audioMix ? { audioMix } : {}),
   };

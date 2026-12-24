@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="zh-CN" data-polarity="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Talking-Head Studio · 卡槽编排与镜级标注可视化图谱</title>
+  <style>
+    :root {
+      --bg: #161617;
+      --bg-elev: #1e1e21;
+      --bg-card: #1b1b1e;
+      --bg-stage: #121214;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --text: #f3f2ee;
+      --text-soft: #a7a59d;
+      --text-dim: #73716b;
+      --accent: #e0824c;
+      --accent-soft: rgba(224, 130, 76, 0.16);
+      --danger: #e05a4c;
+      --danger-soft: rgba(224, 90, 76, 0.16);
+      --ok: #58b885;
+      --shadow: rgba(0, 0, 0, 0.52);
+      --card-surface: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      --slot-a-bg: #232328;
+      --slot-b-bg: #27221e;
+      --person-bg: radial-gradient(circle at 50% 34%, #3c342e 0%, #242120 55%, #171618 100%);
+    }
+
+    html[data-polarity="light"] {
+      --bg: #f3efe7;
+      --bg-elev: #faf7f1;
+      --bg-card: #ffffff;
+      --bg-stage: #ebe5da;
+      --line: rgba(28, 25, 23, 0.11);
+      --line-strong: rgba(28, 25, 23, 0.22);
+      --text: #1c1917;
+      --text-soft: #57534e;
+      --text-dim: #8a837a;
+      --accent: #c96630;
+      --accent-soft: rgba(201, 102, 48, 0.14);
+      --danger: #c83e32;
+      --danger-soft: rgba(200, 62, 50, 0.14);
+      --ok: #2d8a5b;
+      --shadow: rgba(28, 25, 23, 0.16);
+      --card-surface: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,244,237,0.92));
+      --slot-a-bg: #ffffff;
+      --slot-b-bg: #fdf6ef;
+      --person-bg: radial-gradient(circle at 50% 34%, #d6cbc0 0%, #bfb4a8 58%, #a69c91 100%);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 72px;
+    }
+
+    /* Top Sticky Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--text-soft);
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-elev);
+      color: var(--text-soft);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--accent); }
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #161617;
+    }
+    html[data-polarity="light"] .pill-btn.active { color: #ffffff; }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 24px 0;
+    }
+
+    /* Intro Banner */
+    .hero {
+      padding: 24px 28px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+    .hero-eyebrow {
+      font-size: 11px;
+      font-family: ui-monospace, Menlo, monospace;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .hero h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      font-size: 14px;
+      color: var(--text-soft);
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+    }
+    .stat-box strong {
+      display: block;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .stat-box span {
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 34px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .sec-head h3 {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-num {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .sec-head p {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px -18px var(--shadow);
+    }
+    .card.hidden { display: none; }
+
+    .card-top {
+      padding: 14px 18px 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .code-id {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .cn-name {
+      font-size: 13px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+    .badge.both {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent);
+    }
+    .badge.intra {
+      background: rgba(88, 184, 133, 0.14);
+      border-color: rgba(88, 184, 133, 0.38);
+      color: var(--ok);
+    }
+
+    /* 16:9 Stage Canvas */
+    .stage-box {
+      position: relative;
+      margin: 0 16px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      user-select: none;
+    }
+    .stage-label {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      z-index: 60;
+      font-size: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      border: 1px solid var(--line);
+      color: var(--text-soft);
+      pointer-events: none;
+    }
+    .stage-phase {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 60;
+      font-size: 10px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .stage-box.has-chrome .stage-label { display: none; }
+    .stage-box.has-chrome .stage-phase { top: auto; bottom: 8px; right: 10px; }
+
+    /* Visual Elements inside Mini Stage */
+    .m-slot {
+      position: absolute;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 14px;
+      overflow: hidden;
+      will-change: transform, opacity, filter;
+    }
+    .m-slot.a {
+      background: var(--slot-a-bg);
+      z-index: 10;
+    }
+    .m-slot.b {
+      background: var(--slot-b-bg);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+      z-index: 12;
+    }
+    .m-slot.ov {
+      background: var(--bg-elev);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      z-index: 16;
+      padding: 8px 10px;
+    }
+    .m-slot-kicker {
+      font-size: 9px;
+      font-family: ui-monospace, Menlo, monospace;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .m-slot-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .m-slot-sub {
+      font-size: 10.5px;
+      color: var(--text-soft);
+      margin-top: 3px;
+    }
+    .m-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .m-mini-cell {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--bg) 55%, transparent);
+      border: 1px solid var(--line);
+      font-size: 10px;
+      color: var(--text-soft);
+    }
+    .m-mini-cell.hi {
+      border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* Speaker visual */
+    .m-speaker {
+      position: absolute;
+      inset: 0;
+      background: var(--person-bg);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 4;
+    }
+    .m-speaker-silhouette {
+      width: 44%;
+      height: 82%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transform-origin: 50% 35%;
+    }
+    .m-head {
+      width: 44%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--text) 16%, var(--bg));
+      border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+      margin-bottom: -4%;
+    }
+    .m-torso {
+      width: 92%;
+      height: 52%;
+      border-radius: 44% 44% 0 0;
+      background: color-mix(in srgb, var(--text) 12%, var(--bg));
+      border: 1.5px solid var(--line);
+      border-bottom: none;
+    }
+    .m-pip {
+      position: absolute;
+      left: 3.5%;
+      bottom: 6%;
+      width: 17%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--person-bg);
+      border: 2px solid var(--accent);
+      z-index: 25;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      box-shadow: 0 6px 18px var(--shadow);
+    }
+    .m-pip .m-speaker-silhouette { width: 82%; height: 88%; }
+
+    /* Focal highlight box */
+    .m-focal-box {
+      position: absolute;
+      border: 2px solid var(--accent);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+      pointer-events: none;
+    }
+
+    /* Fly clone */
+    .m-clone {
+      position: absolute;
+      z-index: 35;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--accent);
+      padding: 6px 9px;
+      box-shadow: 0 10px 26px var(--shadow);
+      pointer-events: none;
+    }
+
+    /* Chrome bar inside stage */
+    .m-chrome {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      z-index: 30;
+      font-size: 10px;
+    }
+    .m-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .m-tab {
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--text-soft);
+      font-size: 9.5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .m-tab.active {
+      background: var(--accent);
+      color: #161617;
+      font-weight: 700;
+    }
+
+    /* Annotations inside stage */
+    .m-ann-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 42;
+      pointer-events: none;
+    }
+    .m-sticky {
+      position: absolute;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--danger);
+      box-shadow: 0 8px 20px var(--shadow);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      transform-origin: center;
+    }
+    .m-sticky.accent { border-color: var(--accent); }
+    .m-strike {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      top: 50%;
+      height: 2.5px;
+      background: var(--danger);
+      border-radius: 2px;
+      transform-origin: left center;
+    }
+    .m-cursor {
+      position: absolute;
+      width: 18px;
+      height: 22px;
+      z-index: 48;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+    .m-ripple {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      margin-left: -13px;
+      margin-top: -13px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      pointer-events: none;
+      z-index: 46;
+    }
+
+    /* Scrubber & Variants Row */
+    .stage-ctrl {
+      padding: 10px 16px 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .play-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-elev);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .play-mini:hover { border-color: var(--accent); color: var(--accent); }
+    .scrubber {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+    .time-readout {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text-soft);
+      width: 40px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .variant-strip {
+      padding: 0 16px 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .var-chip {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .var-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Meta Description & JSON */
+    .card-meta {
+      padding: 4px 18px 16px;
+      font-size: 12.5px;
+      color: var(--text-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .card-meta strong { color: var(--text); }
+    .json-toggle {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .json-btn {
+      font-size: 11.5px;
+      font-family: ui-monospace, Menlo, monospace;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-stage);
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    .json-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .json-pre {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .json-pre.open { display: block; }
+
+    /* Decision Guide Panel */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 12px;
+    }
+    @media (max-width: 900px) { .decision-grid { grid-template-columns: 1fr; } }
+    .decision-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .decision-card h4 {
+      font-size: 15px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .decision-card ul {
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .decision-card li strong { color: var(--text); }
+    .timeline-compare {
+      margin-top: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .tl-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .tl-label {
+      width: 140px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .tl-bar {
+      flex: 1;
+      display: flex;
+      gap: 4px;
+      height: 36px;
+    }
+    .tl-seg {
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-stage);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      padding: 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tl-seg.accent {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .tl-seg.long {
+      flex: 1;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(90deg, var(--accent-soft), rgba(88,184,133,0.12));
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .tl-act-chip {
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>通用卡槽编排 × 镜级标注可视化图谱</h1>
+        <span>Studio V3 · 8 Shared + 4 Intra-Shot</span>
+      </div>
+      <div class="controls">
+        <button class="pill-btn active" data-filter="all">全部 (12)</button>
+        <button class="pill-btn" data-filter="shared">镜内/镜间通用 8 种</button>
+        <button class="pill-btn" data-filter="intra">单镜专属能力 4 项</button>
+        <button class="pill-btn" id="toggle-play-all">⏸ 暂停全部</button>
+        <button class="pill-btn" id="toggle-polarity">☀ 切换浅底 (测 0 模糊)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">ORTHOGONAL CHOREOGRAPHY ARCHITECTURE</div>
+        <h2>所有 8 种编排动作，镜内 <code>sequence[]</code> 与镜间切镜完全共用</h2>
+        <p>每张卡片都可<strong>直接拖动进度条倒拖验真</strong>。你可以点击右上角切换暗棚 / 浅底皮肤，实时观察 <code>demote-backdrop</code> 的光学极性保护（暗底 8px 模糊，浅底严格 0 模糊）。</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box"><strong>8 种</strong><span>镜内/镜间通用<br>sharedTransition</span></div>
+        <div class="stat-box"><strong>4 项</strong><span>单镜长镜头编排<br>+ 零代码标注层</span></div>
+        <div class="stat-box"><strong>0 冲突</strong><span>短镜换站位<br>长镜稳站位演进</span></div>
+      </div>
+    </section>
+
+    <div class="sec-head" data-sec="shared">
+      <h3><span class="sec-num">PART 01</span> 8 种通用卡槽编排动作（<code>sharedTransition</code>：镜内 + 镜间全通用）</h3>
+      <p>前 6 种为原跨镜匹配切的全面增强版，新增 <code>swap</code> 与 <code>demote-backdrop</code>；任意组件与素材摄像机皆可挂载</p>
+    </div>
+    <section class="grid" id="grid-shared"></section>
+
+    <div class="sec-head" data-sec="intra">
+      <h3><span class="sec-num">PART 02</span> 4 项单镜专属编排能力（单站位长镜头 × 零代码标注）</h3>
+      <p>无需切镜、无需手写 Tier 3 自绘，在单一镜头内实现多幕推进、副槽互动、跨槽标注与全屏推拉呼吸</p>
+    </div>
+    <section class="grid" id="grid-intra"></section>
+
+    <div class="sec-head">
+      <h3><span class="sec-num">PART 03</span> AI 导演如何自动选型？（短镜头 vs 长镜头是否冲突）</h3>
+      <p>结论：完全不冲突，而是按「人物站位需不需要变」做正交分流</p>
+    </div>
+
+    <div class="decision-grid">
+      <div class="decision-card">
+        <h4>🎬 什么时候 AI 拆「短镜头（2.5–6s）」+ 镜间编排？</h4>
+        <ul>
+          <li><strong>人物站位要切换</strong>：如全屏 B-roll 切回全屏真人（<code>cutaway → full-center</code> 配 <code>flip-to-next</code> 跨槽落位），或 <code>full ↔ split ↔ pip</code> 机位切换（配 <code>reframe-slide</code>）。</li>
+          <li><strong>情绪/章节大转折</strong>：强反差断言、粗剪跳切点遮蔽、或 <code>fast-tech</code> 快节奏高密度单拍切换。</li>
+          <li><strong>跨镜视觉接力</strong>：前镜是真实网页截图（<code>media-frame</code>），后镜换站位拆成组件图解（用 <code>extract-box</code> / <code>zoom-into-target</code>）。</li>
+        </ul>
+      </div>
+      <div class="decision-card">
+        <h4>🎥 什么时候 AI 合「长镜头（7–15s）」+ 单镜编排？</h4>
+        <ul>
+          <li><strong>人物站位无需变动，但逻辑连续 2–3 拍</strong>：例如一直在 <code>pip-canvas</code> 里讲完「对比表 → 降级沉底 → 总结大字 + 顶栏 tab 刷新」，用 <code>bRoll.sequence[]</code> 替代硬拆 3 镜。</li>
+          <li><strong>需要跨槽互动/批注</strong>：副槽素材分身飞入主槽（<code>overlays[].sharedTransition: absorb</code>）或同一张表上连续光标点击、画弯箭头、斜便签划红杠（<code>bRoll.annotations</code>）。</li>
+          <li><strong>长段全屏口播</strong>：锁定 <code>full-center</code> 不切站位，用 <code>cameraBeats[]</code> 在重音时刻叠 <code>punch-in / slow-pull</code> 呼吸推拉。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="timeline-compare">
+      <strong style="font-size:13.5px;">语义拍（Beat）→ 镜头（Segment）映射示意：同一个 12 秒口播段落，AI 按站位需求自由组合</strong>
+      <div class="tl-row">
+        <div class="tl-label">① 站位变化 → 3 短镜</div>
+        <div class="tl-bar">
+          <div class="tl-seg accent" style="flex:1">Seg1 (0–4s) 全屏 B-roll → flip-to-next</div>
+          <div class="tl-seg" style="flex:1">Seg2 (4–8s) 全屏真人 + 右侧承接卡</div>
+          <div class="tl-seg" style="flex:1">Seg3 (8–12s) 分屏数据对比</div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-label">② 站位不变 → 1 长镜</div>
+        <div class="tl-bar">
+          <div class="tl-seg long">
+            <span style="font-weight:700;color:var(--accent);">Seg1 (0–12s · 锁定 pip-canvas + 顶栏原地刷新)</span>
+            <span class="tl-act-chip">Act1 表格 (0–4s)</span>
+            <span style="color:var(--accent)">→ demote-backdrop →</span>
+            <span class="tl-act-chip">Act2 结论 (4–8s)</span>
+            <span style="color:var(--accent)">→ swap →</span>
+            <span class="tl-act-chip">Act3 KPI (8–12s)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+      function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+      function easeOutCubic(t) { var u = 1 - t; return 1 - u * u * u; }
+      function easeOutQuart(t) { var u = 1 - t; return 1 - u * u * u * u; }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      var CARDS = [
+        {
+          id: 'flip-to-next',
+          cn: '3D 跨槽翻面切',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（自动配对）',
+          when: '全屏 B-roll 反转落地成下镜右侧栏并显现全屏真人；或观点强反转、表里揭晓时 90° 侧身无痕换组件。',
+          aiHint: 'AI 在前槽写 sharedTransition: { mode: "flip-to-next" }，编译器自动双向注入 partnerRect 计算 Rect_A → Rect_B 几何插值。',
+          variants: [
+            { key: 'cross-rect', label: '全屏 → 右侧栏 + 真人显现' },
+            { key: 'same-rect', label: '同槽原地 3D 翻面' }
+          ],
+          json: {
+            'seg-01 (cutaway-full-broll)': {
+              bRoll: {
+                mode: 'library',
+                componentId: 'bento-grid',
+                sharedTransition: { mode: 'flip-to-next', axis: 'y', direction: 1, durSec: 0.54 }
+              }
+            },
+            'seg-02 (full-center)': {
+              bRoll: { mode: 'library', componentId: 'kpi-row', slotPlacement: 'overlay-right' }
+            }
+          },
+          mount: function (stage, state) {
+            stage.innerHTML =
+              '<div class="m-speaker" data-el="spk"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+              '<div class="m-slot a" data-el="a"><div class="m-slot-kicker">ACT A · BENTO-GRID</div><div class="m-slot-title">全屏 B-roll 四宫格</div><div class="m-mini-grid"><div class="m-mini-cell hi">内容层</div><div class="m-mini-cell">编排层</div><div class="m-mini-cell">标注层</div><div class="m-mini-cell">站位层</div></div></div>' +
+              '<div class="m-slot b" data-el="b"><div class="m-slot-kicker">ACT B · KPI-ROW</div><div class="m-slot-title">翻面落地换组件</div><div class="m-slot-sub">8 种编排 · 0 行自绘</div></div>';
+            var spk = stage.querySelector('[data-el="spk"]');
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var cross = state.variant === 'cross-rect';
+              var rectA = cross ? { x: 4, y: 8, w: 92, h: 84 } : { x: 14, y: 14, w: 72, h: 72 };
+              var rectB = cross ? { x: 54, y: 14, w: 42, h: 72 } : { x: 14, y: 14, w: 72, h: 72 };
+              a.style.left = rectA.x + '%'; a.style.top = rectA.y + '%'; a.style.width = rectA.w + '%'; a.style.height = rectA.h + '%';
+              b.style.left = rectB.x + '%'; b.style.top = rectB.y + '%'; b.style.width = rectB.w + '%'; b.style.height = rectB.h + '%';
+
+              // Transition runs between t = 0.30 .. 0.70
+              var rawP = (t - 0.30) / 0.40;
+              var p = clamp01(rawP);
+              var W = stage.clientWidth || 480;
+              var H = stage.clientHeight || 270;
+              var cAx = (rectA.x + rectA.w * 0.5) / 100 * W;
+              var cAy = (rectA.y + rectA.h * 0.5) / 100 * H;
+              var cBx = (rectB.x + rectB.w * 0.5) / 100 * W;
+              var cBy = (rectB.y + rectB.h * 0.5) / 100 * H;
+              var wA = rectA.w / 100 * W, hA = rectA.h / 100 * H;
+              var wB = rectB.w / 100 * W, hB = rectB.h / 100 * H;
+
+              spk.style.opacity = cross ? (t < 0.30 ? '0' : easeOutCubic(clamp01((t - 0.30) / 0.25)).toFixed(3)) : '0';
+
+              if (t < 0.30) {
+                a.style.opacity = '1'; a.style.transform = '';
+                b.style.opacity = '0'; b.style.transform = '';
+                phaseEl.textContent = '前槽展示 (Rect_A)';
+              } else if (t > 0.70) {
+                a.style.opacity = '0'; a.style.transform = '';
+                b.style.opacity = '1'; b.style.transform = '';
+                phaseEl.textContent = cross ? '右侧落位 + 全屏真人' : '后槽翻面完成';
+              } else if (p < 0.5) {
+                var fe1 = Math.pow(p / 0.5, 2.2);
+                var arc = Math.sin(Math.PI * p);
+                var sc = 1 - 0.06 * arc;
+                var gp1 = 0.5 * fe1;
+                var dx1 = lerp(cAx, cBx, gp1) - cAx;
+                var dy1 = lerp(cAy, cBy, gp1) - cAy;
+                var sx1 = (lerp(wA, wB, gp1) / wA) * sc;
+                var sy1 = (lerp(hA, hB, gp1) / hA) * sc;
+                a.style.opacity = '1';
+                a.style.transform = 'translate(' + dx1.toFixed(1) + 'px,' + dy1.toFixed(1) + 'px) perspective(900px) scale(' + sx1.toFixed(3) + ',' + sy1.toFixed(3) + ') rotateY(' + (90 * fe1).toFixed(1) + 'deg)';
+                b.style.opacity = '0';
+                phaseEl.textContent = '前半程翻转 ' + Math.round(90 * fe1) + '°';
+              } else {
+                var fe2 = 1 - Math.pow(1 - (p - 0.5) / 0.5, 2.2);
+                var arc2 = Math.sin(Math.PI * p);
+                var sc2 = 1 - 0.06 * arc2;
+                var gp2 = 0.5 + 0.5 * fe2;
+                var dx2 = lerp(cAx, cBx, gp2) - cBx;
+                var dy2 = lerp(cAy, cBy, gp2) - cBy;
+                var sx2 = (lerp(wA, wB, gp2) / wB) * sc2;
+                var sy2 = (lerp(hA, hB, gp2) / hB) * sc2;
+                a.style.opacity = '0';
+                b.style.opacity = '1';
+                b.style.transform = 'translate(' + dx2.toFixed(1) + 'px,' + dy2.toFixed(1) + 'px) perspective(900px) scale(' + sx2.toFixed(3) + ',' + sy2.toFixed(3) + ') rotateY(' + (-90 * (1 - fe2)).toFixed(1) + 'deg)';
+                phaseEl.textContent = '后半程接棒 ' + Math.round(-90 * (1 - fe2)) + '° → 0°';
+              }
+            };
+          }
+        },
+        {
+          id: 'demote-backdrop',
+          cn: '主卡槽降级背景',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（新增）',
+          when: '全屏原图/对比表先满幅亮相，随后缩小压暗沉底退居背景，上方叠出新主卡槽拆解结论（暗肤模糊 8px / 浅肤严格 0 模糊）。',
+          aiHint: 'AI 在前幕写 sharedTransition: { mode: "demote-backdrop" }，新主槽（z:10）自动锐利浮于降级槽（z:8）之上。',
+          json: {
+            sequence: [
+              { startOffsetSec: 0, endOffsetSec: 4, componentId: 'vs-table', sharedTransition: { mode: 'demote-backdrop', scale: 0.94, dimOpacity: 0.45, blurPx: 8 } },
+              { startOffsetSec: 4, componentId: 'clean-heading', variant: 'hero' }
+            ]
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;z-index:8"><div class="m-slot-kicker">ACT 1 · VS-TABLE</div><div class="m-slot-title">旧版 4 轨 vs 新版 3 层架构</div><div class="m-mini-grid"><div class="m-mini-cell">旧版：17 声明式积木</div><div class="m-mini-cell hi">新版：8 种通用编排</div><div class="m-mini-cell">旧版：跨镜靠补丁</div><div class="m-mini-cell hi">新版：镜内+镜间统一</div></div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:16%;top:22%;width:68%;height:56%;z-index:12;box-shadow:0 18px 40px var(--shadow)"><div class="m-slot-kicker">ACT 2 · CLEAN-HEADING (z:10)</div><div class="m-slot-title" style="font-size:18px;">正交编排，能力百倍放大</div><div class="m-slot-sub">原表已降级沉底 (z:8)，前景文字绝对锐利</div></div>' +
+              '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var isLight = document.documentElement.getAttribute('data-polarity') === 'light';
+              var ep = easeInOutCubic(clamp01((t - 0.32) / 0.28));
+              var sc = lerp(1, 0.94, ep);
+              a.style.transform = 'scale(' + sc.toFixed(4) + ')';
+              if (isLight) {
+                a.style.filter = '';
+                a.style.opacity = lerp(1, 0.71, ep).toFixed(3);
+              } else {
+                var br = lerp(1, 0.55, ep);
+                var bl = 8 * ep;
+                a.style.filter = 'brightness(' + br.toFixed(2) + ')' + (bl > 0.1 ? ' blur(' + bl.toFixed(1) + 'px)' : '');
+                a.style.opacity = '1';
+              }
+              var bp = easeOutQuart(clamp01((t - 0.44) / 0.26));
+              b.style.opacity = bp.toFixed(3);
+              b.style.transform = 'translateY(' + lerp(16, 0, bp).toFixed(1) + 'px) scale(' + lerp(0.95, 1, bp).toFixed(3) + ')';
+              phaseEl.textContent = ep < 0.05 ? 'Act 1 满幅亮相' : (isLight ? '浅肤降级 (0px 模糊防灰纱)' : '暗肤降级 (0.94× + 8px 模糊)');
+            };
+          }
+        },
+        {
+          id: 'absorb',
+          cn: '整槽吸入 / 分身飞入',
+          group: 'shared',
+          scope: '副槽→主槽 ✅ · 镜内 ✅ · 镜间 ✅',
+          when: '参考图/提示卡/副槽素材飞入主卡槽喂料；设 keepSource: true 可让源槽留守原地，仅分身抛物线飞入。',
+          aiHint: '写在副槽 overlays[] 或前槽，省略 targetRect 时编译器自动绑定目标主槽坐标。',
+          variants: [
+            { key: 'clone', label: '分身飞入 (keepSource: true)' },
+            { key: 'whole', label: '整槽吸入 (keepSource: false)' }
+          ],
+          json: {
+            overlays: [{
+              componentId: 'keyword-callout',
+              slotPlacement: 'overlay-left',
+              startOffsetSec: 1.0,
+              endOffsetSec: 2.5,
+              sharedTransition: { mode: 'absorb', keepSource: true, tiltDeg: 6 }
+            }]
+          },
+          mount: function (stage, state) {
+            stage.innerHTML =
+              '<div class="m-slot b" data-el="target" style="left:44%;top:14%;width:50%;height:72%"><div class="m-slot-kicker">PRIMARY TARGET SLOT</div><div class="m-slot-title">AI 主工作台接收槽</div><div class="m-slot-sub" data-el="status">等待左侧参考素材飞入…</div></div>' +
+              '<div class="m-slot ov" data-el="src" style="left:6%;top:28%;width:30%;height:42%"><div class="m-slot-kicker">SOURCE OVERLAY</div><div class="m-slot-title" style="font-size:12.5px;">参考图 / 源卡槽</div><div class="m-slot-sub">副槽起点</div></div>' +
+              '<div class="m-clone" data-el="clone" style="left:6%;top:28%;width:30%;height:42%;opacity:0"><div class="m-slot-kicker">FLY CLONE</div><div class="m-slot-title" style="font-size:12px;">分身飞入中</div></div>';
+            var src = stage.querySelector('[data-el="src"]');
+            var clone = stage.querySelector('[data-el="clone"]');
+            var target = stage.querySelector('[data-el="target"]');
+            var status = stage.querySelector('[data-el="status"]');
+            return function (t, phaseEl) {
+              var keep = state.variant === 'clone';
+              var p = clamp01((t - 0.28) / 0.42);
+              var ep = easeInOutCubic(p);
+              var W = stage.clientWidth || 480;
+              var H = stage.clientHeight || 270;
+              var dx = (0.56 - 0.06) * W * ep;
+              var dy = (0.34 - 0.28) * H * ep - Math.sin(Math.PI * p) * 26;
+              var sc = lerp(1, 0.65, ep);
+              var fade = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
+
+              if (keep) {
+                src.style.opacity = '1'; src.style.transform = '';
+                if (p <= 0.01 || p >= 0.99) {
+                  clone.style.opacity = '0';
+                } else {
+                  clone.style.opacity = fade.toFixed(3);
+                  clone.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ') rotate(' + (6 * ep).toFixed(1) + 'deg)';
+                }
+              } else {
+                clone.style.opacity = '0';
+                src.style.opacity = (p >= 0.99 ? 0 : fade).toFixed(3);
+                src.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ') rotate(' + (6 * ep).toFixed(1) + 'deg)';
+              }
+              var hit = clamp01((t - 0.66) / 0.2);
+              target.style.boxShadow = hit > 0.05 && hit < 0.95 ? '0 0 0 2px var(--accent), 0 12px 28px var(--shadow)' : '';
+              status.textContent = t >= 0.68 ? '✓ 已吸入参考卡并激活输出' : '等待左侧参考素材飞入…';
+              phaseEl.textContent = p <= 0.01 ? '源卡就绪' : (p < 0.99 ? (keep ? '分身飞入 (源卡留守)' : '整槽微倾吸入') : '吸入完成');
+            };
+          }
+        },
+        {
+          id: 'swap',
+          cn: '卡槽干净交替',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（新增）',
+          when: '长镜头 sequence[] 内两幕组件干净交替（A 退场、B 接棒），告别 PPT 硬切且不需写 Tier 3 幕间交接代码。',
+          aiHint: 'AI 在长镜头 sequence[] 中连讲两个相邻知识点但不想换人物站位时，默认首选 swap。',
+          json: {
+            sequence: [
+              { startOffsetSec: 0, endOffsetSec: 3.5, componentId: 'checklist-pop', sharedTransition: { mode: 'swap', durSec: 0.42 } },
+              { startOffsetSec: 3.5, componentId: 'bar-chart-grow' }
+            ]
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="a" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 1 · CHECKLIST-POP</div><div class="m-slot-title">阶段一：痛点清单</div><div class="m-slot-sub">同镜 sequence[] 干净退场</div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 2 · BAR-CHART-GROW</div><div class="m-slot-title">阶段二：提效数据柱图</div><div class="m-slot-sub">伴随轻位移动量无缝接棒</div></div>' +
+              '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var p = clamp01((t - 0.34) / 0.32);
+              var ep = easeInOutCubic(p);
+              var outOp = p >= 0.56 ? 0 : 1 - p / 0.56;
+              a.style.opacity = outOp.toFixed(3);
+              a.style.transform = 'translateY(' + (-14 * ep).toFixed(1) + 'px) scale(' + (1 - 0.06 * ep).toFixed(3) + ')';
+              var inOp = p < 0.14 ? 0 : clamp01((p - 0.14) / 0.42);
+              b.style.opacity = inOp.toFixed(3);
+              b.style.transform = 'translateY(' + (18 * (1 - ep)).toFixed(1) + 'px) scale(' + (0.94 + 0.06 * ep).toFixed(3) + ')';
+              phaseEl.textContent = p <= 0.01 ? 'Act 1 主槽' : (p < 0.99 ? 'A 退场 ↔ B 接棒' : 'Act 2 接管唯一主槽');
+            };
+          }
+        },
+        {
+          id: 'dock',
+          cn: '任意目标框重排 / 停靠',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（增强）',
+          when: '把旧主槽缩停到角落留空间锚点、压成底条给新主角让位，或把左半屏卡片横向扩宽为全宽展示。',
+          aiHint: '必须提供 targetRect（百分比 x/y/w/h）；在 sequence[] 中自动保持可见至本镜结束。',
+          variants: [
+            { key: 'corner', label: '缩角停靠' },
+            { key: 'bottom-bar', label: '压成底条让位' },
+            { key: 'widen', label: '左卡扩宽居中' }
+          ],
+          json: {
+            bRoll: {
+              mode: 'library',
+              componentId: 'bento-grid',
+              sharedTransition: { mode: 'dock', targetRect: { x: 4, y: 66, w: 26, h: 24 }, borderRadiusPx: 14 }
+            }
+          },
+          mount: function (stage, state) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="a"><div class="m-slot-kicker">DOCK / REFLOW</div><div class="m-slot-title">原主卡槽几何重排</div><div class="m-slot-sub">支持任意 targetRect</div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:36%;top:12%;width:58%;height:68%"><div class="m-slot-kicker">NEW PRIMARY</div><div class="m-slot-title">新主角卡槽登场</div><div class="m-slot-sub">旧卡保留空间记忆</div></div>';
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var mode = state.variant;
+              var r0 = mode === 'widen' ? { x: 6, y: 16, w: 40, h: 68 } : { x: 8, y: 12, w: 84, h: 76 };
+              var r1 = mode === 'corner'
+                ? { x: 4, y: 64, w: 28, h: 28 }
+                : mode === 'bottom-bar'
+                  ? { x: 8, y: 76, w: 84, h: 18 }
+                  : { x: 8, y: 14, w: 84, h: 72 };
+              var ep = easeInOutCubic(clamp01((t - 0.30) / 0.36));
+              a.style.left = lerp(r0.x, r1.x, ep).toFixed(2) + '%';
+              a.style.top = lerp(r0.y, r1.y, ep).toFixed(2) + '%';
+              a.style.width = lerp(r0.w, r1.w, ep).toFixed(2) + '%';
+              a.style.height = lerp(r0.h, r1.h, ep).toFixed(2) + '%';
+              a.style.borderRadius = lerp(10, 14, ep).toFixed(1) + 'px';
+
+              var showB = mode !== 'widen';
+              var bp = showB ? easeOutQuart(clamp01((t - 0.48) / 0.25)) : 0;
+              b.style.left = mode === 'bottom-bar' ? '12%' : '36%';
+              b.style.width = mode === 'bottom-bar' ? '76%' : '58%';
+              b.style.height = mode === 'bottom-bar' ? '56%' : '74%';
+              b.style.opacity = bp.toFixed(3);
+              b.style.transform = 'translateY(' + lerp(14, 0, bp).toFixed(1) + 'px)';
+              phaseEl.textContent = ep < 0.05 ? '初始卡槽' : (ep < 0.98 ? '平滑重排中' : (mode === 'corner' ? '左下停靠' : mode === 'bottom-bar' ? '底条让位' : '横向扩宽完成'));
+            };
+          }
+        },
+        {
+          id: 'expand-from',
+          cn: '从前槽原地炸开展开',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（自动继承前槽）',
+          when: '点击卡片/提示框后，新主槽从原小框位置原地丝滑炸开铺满舞台（写在入场槽，可省略 originRect）。',
+          aiHint: '与 absorb 搭配最顺滑：前槽吸入输入框 → 后槽 expand-from 从输入框位置原地炸开成结果页。',
+          json: {
+            bRoll: {
+              mode: 'library',
+              componentId: 'bento-grid',
+              sharedTransition: { mode: 'expand-from', originRect: { x: 24, y: 36, w: 52, h: 28 }, durSec: 0.46 }
+            }
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="origin" style="left:24%;top:36%;width:52%;height:28%"><div class="m-slot-kicker">ORIGIN BOX</div><div class="m-slot-title" style="font-size:12px;">一句话生成动效视频 ↵</div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:6%;top:10%;width:88%;height:80%;transform-origin:0 0"><div class="m-slot-kicker">EXPAND-FROM</div><div class="m-slot-title" style="font-size:17px;">从原小框原地展开铺满</div><div class="m-mini-grid"><div class="m-mini-cell hi">零跳变连贯</div><div class="m-mini-cell">自动继承 originRect</div></div></div>';
+            var origin = stage.querySelector('[data-el="origin"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var p = clamp01((t - 0.30) / 0.38);
+              var ep = easeInOutCubic(p);
+              var inv = 1 - ep;
+              var W = stage.clientWidth || 480;
+              var H = stage.clientHeight || 270;
+              var dx = (0.24 - 0.06) * W * inv;
+              var dy = (0.36 - 0.10) * H * inv;
+              var sx = 1 + (52 / 88 - 1) * inv;
+              var sy = 1 + (28 / 80 - 1) * inv;
+              origin.style.opacity = (1 - clamp01(p * 3)).toFixed(3);
+              b.style.opacity = (p <= 0.01 ? 0 : clamp01(p * 3.2)).toFixed(3);
+              b.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+              phaseEl.textContent = p <= 0.01 ? '前槽小框锚点' : (p < 0.99 ? '原地炸开展开中' : '铺满主槽');
+            };
+          }
+        },
+        {
+          id: 'zoom-into-target',
+          cn: '局部靶点推穿匹配切',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（自动配对）',
+          when: '前槽是网页总览/四宫格，后槽要“点进去看局部详情/后台”，沿靶点加速推穿并同动量吐出下槽。',
+          aiHint: '前槽是 media-frame 时可省略 targetRect 自动读取末焦点框；仅加速段加微模糊，静止帧 0 模糊。',
+          json: {
+            bRoll: {
+              mode: 'library',
+              componentId: 'bento-grid',
+              sharedTransition: { mode: 'zoom-into-target', targetRect: { x: 54, y: 18, w: 34, h: 30 }, durSec: 0.48 }
+            }
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;transform-origin:74% 34%"><div class="m-slot-kicker">OVERVIEW</div><div class="m-slot-title">四模块总览</div><div class="m-mini-grid"><div class="m-mini-cell">01 粗剪</div><div class="m-mini-cell hi">02 核心引擎 ↗</div><div class="m-mini-cell">03 渲染</div><div class="m-mini-cell">04 质检</div></div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:6%;top:10%;width:88%;height:80%"><div class="m-slot-kicker">DETAIL VIEW</div><div class="m-slot-title" style="font-size:17px;">02 核心引擎详情页</div><div class="m-slot-sub">同动量 0.80× → 1.00× 顺势吐出</div></div>';
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var p = clamp01((t - 0.30) / 0.40);
+              var du = clamp01(p / 0.64);
+              var de = du * du * du;
+              var scA = Math.exp(Math.log(2.8) * de);
+              var opA = p <= 0.38 ? 1 : p >= 0.62 ? 0 : 1 - (p - 0.38) / 0.24;
+              var blurA = du > 0.25 && du < 0.92 && opA > 0.05 ? Math.sin(Math.PI * ((du - 0.25) / 0.67)) * 3 : 0;
+              a.style.transform = 'scale(' + scA.toFixed(3) + ')';
+              a.style.opacity = opA.toFixed(3);
+              a.style.filter = blurA > 0.1 ? 'blur(' + blurA.toFixed(1) + 'px)' : '';
+
+              if (p < 0.34) {
+                b.style.opacity = '0'; b.style.transform = 'scale(0.8)';
+              } else {
+                var zu = clamp01((p - 0.34) / 0.66);
+                var ze = easeOutQuart(zu);
+                b.style.opacity = clamp01(zu / 0.35).toFixed(3);
+                b.style.transform = 'scale(' + lerp(0.80, 1.0, ze).toFixed(3) + ')';
+              }
+              phaseEl.textContent = p <= 0.01 ? '锁定局部靶点' : (p < 0.5 ? '加速推穿中' : (p < 0.99 ? '详情页顺势吐出' : '静止落定 (0 模糊)'));
+            };
+          }
+        },
+        {
+          id: 'extract-box',
+          cn: '焦点框原地抽离',
+          group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（自动配对）',
+          when: '前槽是网页/研报原图，要把里面高亮的某条数字或模块“单独拎出来讲”，原图优雅退暗、焦点框带单强调边原地抬起成下一主槽。',
+          aiHint: 'media-frame 含 stops/highlights 时省略 targetRect 自动继承末焦点框。',
+          json: {
+            bRoll: {
+              mode: 'media-frame',
+              sharedTransition: { mode: 'extract-box', accentRim: true, durSec: 0.50 },
+              props: { mediaSrc: 'assets/report.png', stops: [{ x: 50, y: 40, w: 38, h: 30 }] }
+            }
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%"><div class="m-slot-kicker">ORIGINAL EVIDENCE PAGE</div><div class="m-slot-title">2026 行业调研原图</div><div class="m-slot-sub">背景原图优雅退暗，焦点框原地抽离</div><div class="m-focal-box" style="left:50%;top:40%;width:42%;height:42%"></div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:10%;top:14%;width:80%;height:72%;transform-origin:0 0"><div class="m-slot-kicker">EXTRACTED KPI</div><div class="m-slot-title" style="font-size:18px;">提效 3.2× · 耗时 -68%</div><div class="m-slot-sub">焦点框带陶土橙单强调边抬升成新主槽</div></div>';
+            var a = stage.querySelector('[data-el="a"]');
+            var b = stage.querySelector('[data-el="b"]');
+            return function (t, phaseEl) {
+              var p = clamp01((t - 0.30) / 0.40);
+              var ep = easeInOutCubic(p);
+              var exU = clamp01(p / 0.68);
+              var exE = easeInOutCubic(exU);
+              a.style.transform = 'scale(' + (1 - 0.065 * exE).toFixed(3) + ')';
+              a.style.opacity = (p < 0.14 ? 1 : p >= 0.62 ? 0 : 1 - (p - 0.14) / 0.48).toFixed(3);
+
+              var W = stage.clientWidth || 480;
+              var H = stage.clientHeight || 270;
+              var inv = 1 - ep;
+              var lift = Math.sin(Math.PI * p);
+              var dx = (0.50 - 0.10) * W * inv;
+              var dy = (0.42 - 0.14) * H * inv - lift * 10;
+              var sx = 1 + (38 / 80 - 1) * inv;
+              var sy = 1 + (34 / 72 - 1) * inv;
+              b.style.opacity = (p <= 0.01 ? 0 : clamp01(p * 5)).toFixed(3);
+              b.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+              b.style.boxShadow = lift > 0.04 ? '0 0 0 2px var(--accent), 0 14px 30px var(--shadow)' : '';
+              phaseEl.textContent = p <= 0.01 ? '原图高亮聚焦' : (p < 0.99 ? '焦点框原地抬升抽离' : '主槽图解展开');
+            };
+          }
+        },
+        {
+          id: 'bRoll.sequence[]',
+          cn: '单镜多幕时间轴 + 顶栏原地刷新',
+          hasChrome: true,
+          group: 'intra',
+          scope: '单镜专属（空间唯一 × 时间串行）',
+          when: '8–15s 长镜头锁定同一站位，按时间串行切换 2–4 幕主组件，顶部 sectionHeader 与 subTabs 高亮胶囊随幕原地滑动刷新。',
+          aiHint: 'Schema 强约束每幕非重叠，Lint 自动拦截 <0.8s 闪屏；每幕可自由组合 8 种 sharedTransition。',
+          json: {
+            speakerLayout: 'pip-canvas',
+            bRoll: {
+              mode: 'library',
+              sequence: [
+                { startOffsetSec: 0, endOffsetSec: 4, componentId: 'world-canvas', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 0 }, sharedTransition: { mode: 'swap' } },
+                { startOffsetSec: 4, endOffsetSec: 8, componentId: 'vs-table', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 1 }, sharedTransition: { mode: 'swap' } },
+                { startOffsetSec: 8, componentId: 'kpi-row', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 2 } }
+              ]
+            }
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-chrome"><span data-el="hdr" style="font-weight:700;color:var(--text);">01 拆解流程</span><div class="m-tabs"><span class="m-tab" data-tab="0">拆解</span><span class="m-tab" data-tab="1">对比</span><span class="m-tab" data-tab="2">结论</span></div></div>' +
+              '<div class="m-slot a" data-el="s0" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 1 (0–4s)</div><div class="m-slot-title">步骤一：架构拆解</div></div>' +
+              '<div class="m-slot b" data-el="s1" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 2 (4–8s)</div><div class="m-slot-title">步骤二：多维横评</div></div>' +
+              '<div class="m-slot b" data-el="s2" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 3 (8–12s)</div><div class="m-slot-title">步骤三：量化结论 3.2×</div></div>' +
+              '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
+            var hdr = stage.querySelector('[data-el="hdr"]');
+            var tabs = [0, 1, 2].map(function (i) { return stage.querySelector('[data-tab="' + i + '"]'); });
+            var slots = ['s0', 's1', 's2'].map(function (k) { return stage.querySelector('[data-el="' + k + '"]'); });
+            var titles = ['01 拆解流程', '02 多维横评', '03 量化结论'];
+            return function (t, phaseEl) {
+              var idx = t < 0.34 ? 0 : t < 0.67 ? 1 : 2;
+              hdr.textContent = titles[idx];
+              tabs.forEach(function (tb, i) { tb.classList.toggle('active', i === idx); });
+              slots.forEach(function (sl, i) {
+                var active = i === idx;
+                sl.style.opacity = active ? '1' : '0';
+                sl.style.transform = active ? '' : 'translateY(10px) scale(0.96)';
+              });
+              phaseEl.textContent = '单镜第 ' + (idx + 1) + '/3 幕 · 站位不动';
+            };
+          }
+        },
+        {
+          id: 'bRoll.annotations',
+          cn: '全组件零代码镜级标注层',
+          group: 'intra',
+          scope: '单镜专属（#layer-annotations z:38）',
+          when: '在任意 ui-lib 组件或多幕卡槽上零代码叠加拟真光标点击 + 跨槽曲线弯箭头 + 斜便签与红杠划掉，彻底替代手写自绘。',
+          aiHint: '全部 x/y 均为 0..100 画布百分比坐标；编译器自动按需打包底层零件，零布局碰撞误报。',
+          json: {
+            bRoll: {
+              mode: 'library',
+              componentId: 'vs-table',
+              annotations: {
+                cursor: { path: [{ at: 0.3, x: 20, y: 35 }, { at: 1.2, x: 52, y: 56, shape: 'pointer' }], clicks: [1.25] },
+                callouts: [{ at: 1.3, x: 76, y: 26, text: '旧流程已淘汰', tone: 'danger', strikeAt: 2.1, arrowTo: { x: 52, y: 54 } }]
+              }
+            }
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" style="left:8%;top:16%;width:84%;height:68%"><div class="m-slot-kicker">ANY UI-LIB COMPONENT</div><div class="m-slot-title">普通表格组件（零修改）</div><div class="m-mini-grid"><div class="m-mini-cell">传统手剪流程</div><div class="m-mini-cell hi">新编排自动化</div></div></div>' +
+              '<div class="m-ann-layer">' +
+                '<svg viewBox="0 0 1000 562.5" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">' +
+                  '<path data-el="arrow" d="M 740 165 Q 600 185 520 305" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>' +
+                  '<path data-el="head" d="M 516 286 L 520 305 L 538 296" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>' +
+                '</svg>' +
+                '<div class="m-sticky" data-el="sticky" style="left:60%;top:18%;transform:rotate(-3deg)">17 声明式积木<span class="m-strike" data-el="strike"></span></div>' +
+                '<div class="m-ripple" data-el="ripple" style="left:52%;top:55%;opacity:0"></div>' +
+                '<svg class="m-cursor" data-el="cursor" viewBox="0 0 24 28"><path d="M2 2 L2 22 L7.5 17 L11.5 25 L14.5 23.5 L10.5 15.5 L18 15.5 Z" fill="#fff" stroke="#161617" stroke-width="1.8" stroke-linejoin="round"/></svg>' +
+              '</div>';
+            var cursor = stage.querySelector('[data-el="cursor"]');
+            var ripple = stage.querySelector('[data-el="ripple"]');
+            var sticky = stage.querySelector('[data-el="sticky"]');
+            var strike = stage.querySelector('[data-el="strike"]');
+            var arrow = stage.querySelector('[data-el="arrow"]');
+            var head = stage.querySelector('[data-el="head"]');
+            return function (t, phaseEl) {
+              var mp = easeInOutCubic(clamp01(t / 0.34));
+              cursor.style.left = lerp(18, 51, mp).toFixed(1) + '%';
+              cursor.style.top = lerp(34, 54, mp).toFixed(1) + '%';
+
+              var rp = clamp01((t - 0.35) / 0.16);
+              ripple.style.opacity = (rp > 0 && rp < 1 ? 1 - rp : 0).toFixed(2);
+              ripple.style.transform = 'scale(' + lerp(0.5, 1.9, rp).toFixed(2) + ')';
+
+              var sp = easeOutQuart(clamp01((t - 0.42) / 0.18));
+              sticky.style.opacity = sp.toFixed(3);
+              sticky.style.transform = 'rotate(-3deg) scale(' + lerp(0.84, 1, sp).toFixed(3) + ')';
+
+              var ap = easeOutCubic(clamp01((t - 0.48) / 0.22));
+              arrow.setAttribute('stroke-dashoffset', (100 * (1 - ap)).toFixed(1));
+              head.setAttribute('opacity', ap > 0.8 ? ((ap - 0.8) / 0.2).toFixed(2) : '0');
+
+              var stp = easeOutCubic(clamp01((t - 0.72) / 0.18));
+              strike.style.transform = 'scaleX(' + stp.toFixed(3) + ')';
+              phaseEl.textContent = t < 0.35 ? '拟真光标移动' : t < 0.48 ? '点击波纹 + 贴便签' : t < 0.72 ? '弯箭头描边指向' : '红杠划掉强调';
+            };
+          }
+        },
+        {
+          id: 'overlays[] 定时副槽',
+          cn: '单镜多副卡槽分拍进退场',
+          group: 'intra',
+          scope: '单镜专属（最多 4 个副槽）',
+          when: '主卡槽稳定展示大框架，两侧副卡槽通过 startOffsetSec + endOffsetSec 按口播节拍错峰弹出与提前退场，不互相打架。',
+          aiHint: '与唯一主卡槽正交共存；副槽还可挂载 sharedTransition: absorb 飞入主槽。',
+          json: {
+            overlays: [
+              { componentId: 'keyword-callout', slotPlacement: 'overlay-left', startOffsetSec: 0.8, endOffsetSec: 3.2 },
+              { componentId: 'annotation-cue', slotPlacement: 'overlay-right', startOffsetSec: 2.2, endOffsetSec: 5.0 }
+            ]
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-slot a" style="left:22%;top:16%;width:56%;height:68%"><div class="m-slot-kicker">UNIQUE PRIMARY SLOT</div><div class="m-slot-title">唯一主卡槽常驻居中</div><div class="m-slot-sub">左右副槽按拍分时进退场</div></div>' +
+              '<div class="m-slot ov" data-el="ov1" style="left:4%;top:22%;width:24%;height:34%"><div class="m-slot-kicker">OVERLAY 1</div><div class="m-slot-title" style="font-size:11px;">0.8–3.2s 弹出</div></div>' +
+              '<div class="m-slot ov" data-el="ov2" style="right:4%;top:44%;width:24%;height:34%"><div class="m-slot-kicker">OVERLAY 2</div><div class="m-slot-title" style="font-size:11px;">2.2–5.0s 接力</div></div>';
+            var ov1 = stage.querySelector('[data-el="ov1"]');
+            var ov2 = stage.querySelector('[data-el="ov2"]');
+            return function (t, phaseEl) {
+              var in1 = easeOutQuart(clamp01((t - 0.14) / 0.12));
+              var out1 = 1 - clamp01((t - 0.56) / 0.10);
+              var op1 = in1 * out1;
+              ov1.style.opacity = op1.toFixed(3);
+              ov1.style.transform = 'translateX(' + lerp(-14, 0, in1).toFixed(1) + 'px)';
+
+              var in2 = easeOutQuart(clamp01((t - 0.40) / 0.12));
+              var out2 = 1 - clamp01((t - 0.88) / 0.10);
+              var op2 = in2 * out2;
+              ov2.style.opacity = op2.toFixed(3);
+              ov2.style.transform = 'translateX(' + lerp(14, 0, in2).toFixed(1) + 'px)';
+              phaseEl.textContent = op1 > 0.2 && op2 > 0.2 ? '双副槽错峰同框' : op1 > 0.2 ? '副槽 1 在场' : op2 > 0.2 ? '副槽 1 离场 · 副槽 2 接力' : '纯净主卡槽';
+            };
+          }
+        },
+        {
+          id: 'cameraBeats[]',
+          cn: '全屏长镜头镜内多拍推拉',
+          group: 'intra',
+          scope: '单镜专属（不切站位）',
+          when: '8–15s 全屏真人讲述保持 full-center 站位不变，在重音词节点叠加 punch-in / slow-push / slow-pull 制造呼吸感。',
+          aiHint: 'atSec 须严格递增且小于本镜时长；100% 确定性倒拖并自动钳位防黑边。',
+          json: {
+            speakerLayout: 'full-center',
+            cameraMove: 'static',
+            cameraBeats: [
+              { atSec: 2.5, move: 'punch-in' },
+              { atSec: 6.5, move: 'slow-pull', durSec: 3.0 }
+            ]
+          },
+          mount: function (stage) {
+            stage.innerHTML =
+              '<div class="m-speaker"><div class="m-speaker-silhouette" data-el="sil"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+              '<div style="position:absolute;left:12px;right:12px;bottom:10px;height:6px;border-radius:99px;background:rgba(255,255,255,0.12);z-index:20;">' +
+                '<div data-el="bar" style="height:100%;width:0%;border-radius:99px;background:var(--accent);"></div>' +
+                '<div style="position:absolute;left:28%;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);" title="2.5s punch-in"></div>' +
+                '<div style="position:absolute;left:64%;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ok);border:2px solid var(--bg);" title="6.5s slow-pull"></div>' +
+              '</div>';
+            var sil = stage.querySelector('[data-el="sil"]');
+            var bar = stage.querySelector('[data-el="bar"]');
+            return function (t, phaseEl) {
+              var sc = 1.0;
+              var label = '0–2.5s 定焦起讲 (1.00×)';
+              if (t >= 0.28 && t < 0.64) {
+                var pu = easeOutCubic(clamp01((t - 0.28) / 0.08));
+                sc = lerp(1.0, 1.16, pu);
+                label = '2.5s 重音 punch-in (' + sc.toFixed(2) + '×)';
+              } else if (t >= 0.64) {
+                var pl = clamp01((t - 0.64) / 0.26);
+                sc = lerp(1.16, 1.0, pl);
+                label = '6.5s 舒缓 slow-pull (' + sc.toFixed(2) + '×)';
+              }
+              sil.style.transform = 'scale(' + sc.toFixed(3) + ')';
+              bar.style.width = (t * 100).toFixed(1) + '%';
+              phaseEl.textContent = label;
+            };
+          }
+        }
+      ];
+
+      var gridShared = document.getElementById('grid-shared');
+      var gridIntra = document.getElementById('grid-intra');
+      var instances = [];
+      var globalPlaying = true;
+
+      CARDS.forEach(function (spec) {
+        var card = document.createElement('article');
+        card.className = 'card';
+        card.dataset.group = spec.group;
+
+        var state = {
+          t: 0,
+          playing: true,
+          variant: spec.variants ? spec.variants[0].key : 'default',
+          speed: 0.24
+        };
+
+        var badgeCls = spec.group === 'shared' ? 'both' : 'intra';
+        card.innerHTML =
+          '<div class="card-top">' +
+            '<div>' +
+              '<div class="card-title-row"><span class="code-id">' + spec.id + '</span><span class="cn-name">· ' + spec.cn + '</span></div>' +
+            '</div>' +
+            '<div class="badges"><span class="badge ' + badgeCls + '">' + spec.scope + '</span></div>' +
+          '</div>' +
+          '<div class="stage-box' + (spec.hasChrome ? ' has-chrome' : '') + '"><span class="stage-label">' + spec.id + '</span><span class="stage-phase"></span><div class="stage-inner" style="position:absolute;inset:0;"></div></div>' +
+          '<div class="stage-ctrl">' +
+            '<button class="play-mini" type="button" title="播放/暂停">⏸</button>' +
+            '<input class="scrubber" type="range" min="0" max="1000" value="0">' +
+            '<span class="time-readout">0%</span>' +
+          '</div>' +
+          (spec.variants ? '<div class="variant-strip"></div>' : '') +
+          '<div class="card-meta">' +
+            '<div><strong>何时选用：</strong>' + spec.when + '</div>' +
+            '<div><strong>AI 编排逻辑：</strong>' + spec.aiHint + '</div>' +
+            '<div class="json-toggle"><button class="json-btn" type="button">{ } 查看 / 隐藏 JSON 写法</button></div>' +
+            '<pre class="json-pre">' + JSON.stringify(spec.json, null, 2) + '</pre>' +
+          '</div>';
+
+        var stageInner = card.querySelector('.stage-inner');
+        var phaseEl = card.querySelector('.stage-phase');
+        var playBtn = card.querySelector('.play-mini');
+        var scrubber = card.querySelector('.scrubber');
+        var readout = card.querySelector('.time-readout');
+        var jsonBtn = card.querySelector('.json-btn');
+        var jsonPre = card.querySelector('.json-pre');
+
+        var renderFn = spec.mount(stageInner, state);
+
+        function draw() {
+          renderFn(state.t, phaseEl);
+          scrubber.value = String(Math.round(state.t * 1000));
+          readout.textContent = Math.round(state.t * 100) + '%';
+        }
+
+        if (spec.variants) {
+          var strip = card.querySelector('.variant-strip');
+          spec.variants.forEach(function (v, vi) {
+            var vb = document.createElement('button');
+            vb.type = 'button';
+            vb.className = 'var-chip' + (vi === 0 ? ' active' : '');
+            vb.textContent = v.label;
+            vb.addEventListener('click', function () {
+              state.variant = v.key;
+              Array.from(strip.children).forEach(function (c) { c.classList.remove('active'); });
+              vb.classList.add('active');
+              draw();
+            });
+            strip.appendChild(vb);
+          });
+        }
+
+        playBtn.addEventListener('click', function () {
+          state.playing = !state.playing;
+          playBtn.textContent = state.playing ? '⏸' : '▶';
+        });
+        scrubber.addEventListener('input', function () {
+          state.playing = false;
+          playBtn.textContent = '▶';
+          state.t = Number(scrubber.value) / 1000;
+          draw();
+        });
+        jsonBtn.addEventListener('click', function () {
+          jsonPre.classList.toggle('open');
+        });
+
+        (spec.group === 'shared' ? gridShared : gridIntra).appendChild(card);
+        instances.push({ state: state, draw: draw, playBtn: playBtn, card: card });
+        draw();
+      });
+
+      // Master RAF loop
+      var lastTs = performance.now();
+      function tick(now) {
+        var dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        for (var i = 0; i < instances.length; i += 1) {
+          var inst = instances[i];
+          if (globalPlaying && inst.state.playing) {
+            inst.state.t = (inst.state.t + dt * inst.state.speed) % 1;
+            inst.draw();
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // Filter buttons
+      var filterBtns = Array.from(document.querySelectorAll('.pill-btn[data-filter]'));
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var f = btn.dataset.filter;
+          filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          instances.forEach(function (inst) {
+            inst.card.classList.toggle('hidden', f !== 'all' && inst.card.dataset.group !== f);
+          });
+          document.querySelectorAll('.sec-head[data-sec]').forEach(function (h) {
+            h.style.display = f === 'all' || h.dataset.sec === f ? '' : 'none';
+          });
+        });
+      });
+
+      // Global play/pause
+      var playAllBtn = document.getElementById('toggle-play-all');
+      playAllBtn.addEventListener('click', function () {
+        globalPlaying = !globalPlaying;
+        playAllBtn.textContent = globalPlaying ? '⏸ 暂停全部' : '▶ 播放全部';
+      });
+
+      // Polarity toggle
+      var polBtn = document.getElementById('toggle-polarity');
+      polBtn.addEventListener('click', function () {
+        var cur = document.documentElement.getAttribute('data-polarity');
+        var next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-polarity', next);
+        polBtn.textContent = next === 'dark' ? '☀ 切换浅底 (测 0 模糊)' : '🌙 切回暗棚 (matte-charcoal)';
+        instances.forEach(function (inst) { inst.draw(); });
+      });
+    })();
+  </script>
+</body>
+</html>

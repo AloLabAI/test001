@@ -8,6 +8,9 @@
   var OPTION_KEYS = ['id', 'mount', 'tl', 'at', 'dur', 'ratio', 'variant', 'props'];
   var RATIOS = ['16:9', '9:16'];
   var DEMO_KEYS = ['at', 'dur', 'variant', 'props'];
+  var MEDIA_POLICIES = ['none', 'optional', 'required'];
+  var MEDIA_CAPABILITIES = ['video-sync', 'camera-zoom', 'focal-handoff', 'crash-zoom'];
+  var VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|mkv)(\?|#|$)/i;
   var registry = {};
 
   function fail(name, message) {
@@ -63,6 +66,34 @@
     if (def.doc !== undefined && typeof def.doc !== 'string') {
       fail(name, 'doc 必须是字符串');
     }
+    var mediaPolicy = def.mediaPolicy === undefined ? 'none' : def.mediaPolicy;
+    if (MEDIA_POLICIES.indexOf(mediaPolicy) === -1) {
+      fail(name, 'mediaPolicy 只支持 ' + MEDIA_POLICIES.join(' / ') + '，收到 ' + mediaPolicy);
+    }
+    var capabilities = [];
+    if (def.capabilities !== undefined) {
+      if (!Array.isArray(def.capabilities)) {
+        fail(name, 'capabilities 必须是字符串数组');
+      }
+      def.capabilities.forEach(function (cap) {
+        if (typeof cap !== 'string' || MEDIA_CAPABILITIES.indexOf(cap) === -1) {
+          fail(name, '不支持的 capability: ' + cap);
+        }
+        if (capabilities.indexOf(cap) === -1) capabilities.push(cap);
+      });
+    }
+    var mediaSlots = [];
+    if (def.mediaSlots !== undefined) {
+      if (!Array.isArray(def.mediaSlots)) {
+        fail(name, 'mediaSlots 必须是字符串数组');
+      }
+      def.mediaSlots.forEach(function (slotPath) {
+        if (typeof slotPath !== 'string' || !slotPath.trim()) {
+          fail(name, 'mediaSlots 的每项必须是非空字段路径字符串');
+        }
+        mediaSlots.push(slotPath.trim());
+      });
+    }
     validateDemo(name, def.demo, 'demo', def.variants);
     validateDemo(name, def.demoAlt, 'demoAlt', def.variants);
 
@@ -71,6 +102,9 @@
       defaultDur: defaults.dur,
       defaultVariant: defaultVariant,
       doc: def.doc || '',
+      mediaPolicy: mediaPolicy,
+      capabilities: capabilities,
+      mediaSlots: mediaSlots,
       demo: def.demo,
       demoAlt: def.demoAlt,
       build: def.build,
@@ -137,8 +171,149 @@
       defaultDur: entry.defaultDur,
       defaultVariant: entry.defaultVariant,
       doc: entry.doc,
+      mediaPolicy: entry.mediaPolicy,
+      capabilities: entry.capabilities.slice(),
+      mediaSlots: entry.mediaSlots.slice(),
       demo: cloneDemo(entry.demo),
       demoAlt: cloneDemo(entry.demoAlt)
+    };
+  }
+
+  function normalizeMediaInput(input) {
+    if (typeof input === 'string') {
+      var trimmed = input.trim();
+      if (!trimmed) return null;
+      return {
+        src: trimmed,
+        kind: VIDEO_EXT_RE.test(trimmed) ? 'video' : 'image',
+        fit: 'cover',
+        startSec: 0,
+        playbackRate: 1,
+        loop: false,
+        alt: ''
+      };
+    }
+    if (isPlainObject(input)) {
+      var rawSrc = typeof input.src === 'string' ? input.src.trim() : '';
+      if (!rawSrc) return null;
+      var explicitKind = input.kind || input.mediaType;
+      var kind = explicitKind === 'video' ? 'video' : explicitKind === 'image' ? 'image' : (VIDEO_EXT_RE.test(rawSrc) ? 'video' : 'image');
+      var rawStart = input.startSec !== undefined ? input.startSec : (input.startOffsetSec !== undefined ? input.startOffsetSec : input.videoStartSec);
+      var startSec = isFiniteNumber(rawStart) && rawStart >= 0 ? rawStart : 0;
+      var playbackRate = isFiniteNumber(input.playbackRate) && input.playbackRate > 0 ? input.playbackRate : 1;
+      return {
+        src: rawSrc,
+        kind: kind,
+        fit: input.fit === 'contain' ? 'contain' : 'cover',
+        startSec: startSec,
+        playbackRate: playbackRate,
+        loop: Boolean(input.loop),
+        alt: typeof input.alt === 'string' ? input.alt : ''
+      };
+    }
+    return null;
+  }
+
+  function mountMedia(container, mediaInput, opts) {
+    var o = isPlainObject(opts) ? opts : {};
+    var spec = normalizeMediaInput(mediaInput);
+    if (!spec) {
+      var fbNode = typeof o.fallback === 'function' ? o.fallback(container) : null;
+      return {
+        el: fbNode || null,
+        src: '',
+        isVideo: false,
+        usedFallback: true,
+        surface: null,
+        sync: function () {}
+      };
+    }
+    var fit = o.fit === 'contain' ? 'contain' : (o.fit === 'cover' ? 'cover' : spec.fit);
+    var className = typeof o.className === 'string' ? o.className : '';
+    var alt = typeof o.alt === 'string' ? o.alt : spec.alt;
+    var startSec = isFiniteNumber(o.startSec) && o.startSec >= 0 ? o.startSec : spec.startSec;
+    var playbackRate = isFiniteNumber(o.playbackRate) && o.playbackRate > 0 ? o.playbackRate : spec.playbackRate;
+    var loop = o.loop !== undefined ? Boolean(o.loop) : spec.loop;
+    var clipAt = isFiniteNumber(o.at) && o.at >= 0 ? o.at : 0;
+    var clipDur = isFiniteNumber(o.dur) && o.dur > 0 ? o.dur : 3;
+
+    if (spec.kind === 'video') {
+      if (window.KFSpritePlayer && typeof window.KFSpritePlayer.createMediaSurface === 'function') {
+        var surf = window.KFSpritePlayer.createMediaSurface({
+          src: spec.src,
+          mediaType: 'video',
+          fit: fit,
+          className: className || 'kf-media-el',
+          alt: alt,
+          clipStartAt: clipAt,
+          clipDur: clipDur,
+          loop: loop,
+          startOffsetSec: startSec,
+          playbackRate: playbackRate
+        });
+        if (container && surf.el) container.appendChild(surf.el);
+        return {
+          el: surf.el,
+          src: spec.src,
+          isVideo: true,
+          usedFallback: false,
+          surface: surf,
+          sync: function (localSec) {
+            surf.syncAt(localSec, startSec, playbackRate);
+          }
+        };
+      }
+      var vid = document.createElement('video');
+      if (className) vid.className = className;
+      vid.src = spec.src;
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = 'auto';
+      vid.setAttribute('data-start', String(clipAt));
+      vid.setAttribute('data-duration', String(clipDur));
+      if (vid.style) {
+        vid.style.objectFit = fit;
+      }
+      if (container) container.appendChild(vid);
+      return {
+        el: vid,
+        src: spec.src,
+        isVideo: true,
+        usedFallback: false,
+        surface: null,
+        sync: function (localSec) {
+          var target = startSec + Math.max(0, Number(localSec) || 0) * playbackRate;
+          if (isFiniteNumber(vid.duration) && vid.duration > 0) {
+            if (loop) {
+              target = target % Math.max(0.05, vid.duration);
+            } else {
+              target = Math.min(Math.max(0, vid.duration - 0.04), target);
+            }
+          }
+          try {
+            if (vid.readyState >= 1 && Math.abs((vid.currentTime || 0) - target) > 0.016) {
+              vid.currentTime = target;
+            }
+          } catch (_e) {}
+        }
+      };
+    }
+
+    var img = document.createElement('img');
+    if (className) img.className = className;
+    img.setAttribute('src', spec.src);
+    img.setAttribute('alt', alt);
+    if (img.style) {
+      img.style.objectFit = fit;
+    }
+    if (container) container.appendChild(img);
+    return {
+      el: img,
+      src: spec.src,
+      isVideo: false,
+      usedFallback: false,
+      surface: null,
+      sync: function () {}
     };
   }
 
@@ -280,8 +455,10 @@
     fail(name, 'mount 必须是 Element 或只匹配一个节点的选择器');
   }
 
-  KF.version = '0.1.0';
+  KF.version = '0.2.0';
   KF.define = define;
   KF.info = info;
+  KF.normalizeMediaInput = normalizeMediaInput;
+  KF.mountMedia = mountMedia;
   window.KF = KF;
 })(window, document);

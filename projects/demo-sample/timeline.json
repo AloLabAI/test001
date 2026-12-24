@@ -41,7 +41,7 @@
         "startSec": 6.5,
         "endSec": 10.5,
         "layout": "split-primary",
-        "cameraMove": "reframe-slide",
+        "cameraMove": "static",
         "transitionIn": "reframe-slide",
         "chapter": "量化证据"
       },
@@ -59,7 +59,7 @@
         "startSec": 13.5,
         "endSec": 18,
         "layout": "pip-corner",
-        "cameraMove": "reframe-slide",
+        "cameraMove": "static",
         "transitionIn": "reframe-slide",
         "chapter": "架构对比"
       }
@@ -210,7 +210,6 @@
         "今天拆解一套可商用的全局约束架构"
       ],
       "emphasisWords": [
-        "林深",
         "全局约束架构"
       ],
       "avoidCollision": true
@@ -225,7 +224,6 @@
         "复用率从 12% 涨到了 92%！"
       ],
       "emphasisWords": [
-        "12%",
         "92%"
       ],
       "avoidCollision": false

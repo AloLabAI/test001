@@ -1,0 +1,232 @@
+/*
+  kf-primitives.css — 100% MIT, zero-hardcoding visual & metaphor primitive styles.
+  Consumes ONLY --kf-* design tokens (zero hex/rgb/rgba/hsl, zero @keyframes).
+*/
+
+.kfp-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.kfp-cursor-svg {
+  display: block;
+  overflow: visible;
+}
+
+.kfp-cursor-path {
+  fill: var(--kf-color-text);
+  stroke: var(--kf-color-surface);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.kfp-cursor-hand {
+  fill: var(--kf-color-surface);
+  stroke: var(--kf-color-text);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.kfp-cursor-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  margin-top: -16px;
+  border-radius: 50%;
+  border: 2.5px solid var(--kf-color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Minimalist Phone Shell */
+.kfp-phone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  border: 2.5px solid color-mix(in srgb, var(--kf-color-text) 78%, transparent);
+  background: var(--kf-color-surface);
+  box-shadow: 0 18px 44px var(--kf-color-shadow);
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-phone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3%, var(--kf-color-surface));
+}
+
+.kfp-phone-title {
+  font-size: 15px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+}
+
+.kfp-phone-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--kf-font-mono);
+  font-size: 12px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-success);
+}
+
+.kfp-phone-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kf-color-success);
+}
+
+.kfp-phone-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+/* Minimalist Desktop / Cloud App Window */
+.kfp-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1.5px solid var(--kf-color-line);
+  background: var(--kf-color-surface);
+  box-shadow: 0 16px 42px var(--kf-color-shadow);
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+.kfp-window-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3%, var(--kf-color-surface));
+}
+
+.kfp-window-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kfp-window-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-text) 20%, transparent);
+}
+
+.kfp-window-dot-r { background: var(--kf-color-danger); }
+.kfp-window-dot-y { background: var(--kf-color-warning); }
+.kfp-window-dot-g { background: var(--kf-color-success); }
+
+.kfp-window-title {
+  font-size: 14px;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  margin-right: auto;
+  margin-left: 6px;
+}
+
+.kfp-window-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--kf-font-mono);
+  font-size: 11px;
+  font-weight: var(--kf-weight-bold);
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kfp-window-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+}
+
+/* Elastic Rubber Stamp Badge */
+.kfp-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-stamp[data-tone="accent"] {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kfp-stamp[data-tone="success"] {
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-success);
+}
+
+.kfp-stamp[data-tone="warning"] {
+  background: var(--kf-color-warning);
+  color: var(--kf-color-on-warning);
+}
+
+.kfp-stamp[data-tone="danger"] {
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-danger);
+}
+
+/* Hand-Drawn Strike-Through Overlay */
+.kfp-strike-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kfp-strike-path {
+  fill: none;
+  stroke: var(--kf-color-danger);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.kfp-strike-svg[data-tone="accent"] .kfp-strike-path {
+  stroke: var(--kf-color-accent);
+}
+

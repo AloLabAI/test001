@@ -1,0 +1,283 @@
+/* kf-avatar-slot-cycle：句中四角对焦框角色轮换卡（card / inline / transparent） */
+
+.kf-avatar-slot-cycle-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-avatar-slot-cycle-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 3.4cqw 4.6cqw;
+  overflow: hidden;
+}
+
+.kf-avatar-slot-cycle-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 88cqw;
+  min-height: 58cqh;
+  padding: 4.5cqw 4.2cqw 5.6cqw;
+  border-radius: 2.2cqw;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 56%, transparent);
+  box-shadow: 0 2cqw 5cqw color-mix(in srgb, var(--kf-color-shadow) 84%, transparent);
+  gap: 2.8cqw;
+  overflow: hidden;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-variant="inline"] .kf-avatar-slot-cycle-surface,
+.kf-avatar-slot-cycle-root[data-kf-variant="transparent"] .kf-avatar-slot-cycle-surface {
+  width: 100%;
+  min-height: 100%;
+  padding: 3cqw 2cqw;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.kf-avatar-slot-cycle-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 1.3cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+  line-height: 1.2;
+}
+
+.kf-avatar-slot-cycle-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.2cqw;
+  width: 100%;
+}
+
+.kf-avatar-slot-cycle-word {
+  font-size: 4.8cqw;
+  font-weight: var(--kf-weight-black);
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+}
+
+/* 中央四角对焦槽 */
+.kf-avatar-slot-cycle-slot {
+  position: relative;
+  width: 13.8cqw;
+  height: 13.8cqw;
+  flex: none;
+}
+
+.kf-avatar-slot-cycle-halo {
+  position: absolute;
+  inset: -2.8cqw;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--kf-color-accent) 20%, transparent) 0%,
+    transparent 64%
+  );
+  pointer-events: none;
+}
+
+.kf-avatar-slot-cycle-reel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.kf-avatar-slot-cycle-disc {
+  position: absolute;
+  left: -4.4cqw;
+  top: -4.4cqw;
+  width: 8.8cqw;
+  height: 8.8cqw;
+  border-radius: 50%;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--kf-color-text) 14%, var(--kf-color-surface)) 0%,
+    var(--kf-color-surface) 58%,
+    color-mix(in srgb, var(--kf-color-line) 42%, var(--kf-color-surface)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 74%, transparent);
+  box-shadow: 0 1cqw 2.4cqw color-mix(in srgb, var(--kf-color-shadow) 86%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--kf-color-text);
+  transform-origin: 50% 50%;
+}
+
+.kf-avatar-slot-cycle-icon {
+  width: 4cqw;
+  height: 4cqw;
+}
+
+.kf-avatar-slot-cycle-mono {
+  font-family: var(--kf-font-sans);
+  font-size: 3cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.kf-avatar-slot-cycle-bracket {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: var(--kf-color-accent);
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+.kf-avatar-slot-cycle-bsvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* 同步角色胶囊（压在槽下方，内容随 pos 同向滚动） */
+.kf-avatar-slot-cycle-chip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  min-width: 12.6cqw;
+  height: 3.1cqw;
+  padding: 0 1.2cqw;
+  border-radius: 999px;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-accent) 44%, var(--kf-color-line));
+  box-shadow: 0 0.8cqw 1.8cqw color-mix(in srgb, var(--kf-color-shadow) 86%, transparent);
+  overflow: hidden;
+}
+
+.kf-avatar-slot-cycle-citem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  font-size: 1.42cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  white-space: nowrap;
+}
+
+.kf-avatar-slot-cycle-cdot {
+  width: 0.55cqw;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+  flex: none;
+}
+
+.kf-avatar-slot-cycle-subwrap {
+  position: relative;
+  width: 100%;
+  height: 2.8cqw;
+  margin-top: 1.8cqw;
+  overflow: hidden;
+}
+
+.kf-avatar-slot-cycle-subitem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 9:16 竖屏重排 */
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-surface {
+  width: 92cqw;
+  min-height: 46cqh;
+  padding: 7cqw 4.5cqw 7cqw;
+  border-radius: 3.4cqw;
+  gap: 4.5cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-kicker {
+  font-size: 2.4cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-line {
+  flex-direction: column;
+  gap: 6.8cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-word {
+  font-size: 7.4cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-slot {
+  width: 24cqw;
+  height: 24cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-disc {
+  left: -7.6cqw;
+  top: -7.6cqw;
+  width: 15.2cqw;
+  height: 15.2cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-icon {
+  width: 6.8cqw;
+  height: 6.8cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-mono {
+  font-size: 5.2cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-chip {
+  min-width: 24cqw;
+  height: 5.4cqw;
+  padding: 0 2.2cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-citem {
+  font-size: 2.5cqw;
+  gap: 1cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-cdot {
+  width: 1cqw;
+  height: 1cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-subwrap {
+  height: 4.8cqw;
+  margin-top: 2.4cqw;
+}
+
+.kf-avatar-slot-cycle-root[data-kf-ratio="9:16"] .kf-avatar-slot-cycle-subitem {
+  font-size: 2.8cqw;
+}

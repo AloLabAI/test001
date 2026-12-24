@@ -250,3 +250,85 @@
   height: 3.2cqh;
   transform: rotate(90deg);
 }
+
+/* converge：多源胶囊沿曲线物理汇聚吸入统一终点 */
+.kf-io-pipeline-conv-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 260;
+}
+
+.kf-io-pipeline-conv-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kf-io-pipeline-conv-curve {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-accent) 55%, var(--kf-color-line));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.kf-io-pipeline-conv-packet {
+  fill: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-io-pipeline-conv-src {
+  position: absolute;
+  padding: 0.42em 0.95em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 96%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 8px 20px var(--kf-color-shadow);
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: 1.25cqw;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.kf-io-pipeline-conv-hub {
+  position: absolute;
+  padding: 0.78em 1.5em;
+  border-radius: 1.2cqw;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--kf-color-accent) 34%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.kf-io-pipeline-conv-hub-lbl {
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-black);
+  font-size: 1.75cqw;
+}
+
+.kf-io-pipeline-conv-hub-sub {
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-regular);
+  font-size: 1.08cqw;
+  opacity: 0.9;
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-conv-src {
+  font-size: 2.8cqw;
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-conv-hub-lbl {
+  font-size: 4.0cqw;
+}
+
+.kf-io-pipeline[data-kf-ratio="9:16"] .kf-io-pipeline-conv-hub-sub {
+  font-size: 2.5cqw;
+}

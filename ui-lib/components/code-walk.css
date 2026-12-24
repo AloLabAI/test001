@@ -1,0 +1,175 @@
+/*
+  kf-code-walk：玻璃代码/Prompt 逐行跟焦走读窗口。
+  相机放大沿行平滑滑动，非当前行压暗，读完拉回全景；零硬编码色值，兼容 16:9 / 9:16。
+*/
+
+.kf-code-walk {
+  --kf-code-walk-w: 84cqw;
+  --kf-code-walk-radius: 1.6cqw;
+  --kf-code-walk-row-h: 3.1cqw;
+  --kf-code-walk-font: 1.34cqw;
+  --kf-code-walk-meta: 1.05cqw;
+  --kf-code-walk-pad-x: 2.2cqw;
+}
+
+.kf-code-walk[data-kf-ratio="9:16"] {
+  --kf-code-walk-w: 94cqw;
+  --kf-code-walk-radius: 3.2cqw;
+  --kf-code-walk-row-h: 5.8cqw;
+  --kf-code-walk-font: 2.55cqw;
+  --kf-code-walk-meta: 2.2cqw;
+  --kf-code-walk-pad-x: 3.8cqw;
+}
+
+.kf-code-walk-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+}
+
+.kf-code-walk-win {
+  position: relative;
+  width: var(--kf-code-walk-w);
+  max-width: 100%;
+  border-radius: var(--kf-code-walk-radius);
+  background: color-mix(in srgb, var(--kf-color-surface) 94%, transparent);
+  border: 1.5px solid var(--kf-color-line);
+  box-shadow: 0 22px 54px var(--kf-color-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+}
+
+.kf-code-walk[data-kf-variant="transparent"] .kf-code-walk-win {
+  background: color-mix(in srgb, var(--kf-color-surface) 76%, transparent);
+  box-shadow: none;
+}
+
+.kf-code-walk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85em var(--kf-code-walk-pad-x);
+  border-bottom: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 4%, transparent);
+}
+
+.kf-code-walk-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.kf-code-walk-dot {
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text-soft) 45%, transparent);
+}
+
+.kf-code-walk-dot-hot {
+  background: var(--kf-color-accent);
+}
+
+.kf-code-walk-title {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-code-walk-meta);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-code-walk-lang {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-code-walk-meta) * 0.86);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2em 0.6em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-accent) 16%, transparent);
+  color: var(--kf-color-accent);
+}
+
+.kf-code-walk-viewport {
+  position: relative;
+  overflow: hidden;
+  padding: 1.2em 0;
+}
+
+.kf-code-walk-canvas {
+  position: relative;
+  transform-origin: 50% 50%;
+}
+
+.kf-code-walk-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--kf-code-walk-row-h);
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, transparent);
+  border-left: 3.5px solid var(--kf-color-accent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-code-walk-row {
+  position: relative;
+  z-index: 2;
+  height: var(--kf-code-walk-row-h);
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 0 var(--kf-code-walk-pad-x);
+  opacity: 0;
+}
+
+.kf-code-walk-lno {
+  flex: 0 0 2.1em;
+  text-align: right;
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-code-walk-font) * 0.82);
+  color: var(--kf-color-text-soft);
+  user-select: none;
+}
+
+.kf-code-walk-text {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: var(--kf-code-walk-font);
+  line-height: 1.2;
+  color: var(--kf-color-text);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-code-walk-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.72em var(--kf-code-walk-pad-x);
+  border-top: 1px solid var(--kf-color-line);
+  background: color-mix(in srgb, var(--kf-color-text) 3%, transparent);
+}
+
+.kf-code-walk-note {
+  font-family: var(--kf-font-sans);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-code-walk-meta) * 1.05);
+  color: var(--kf-color-text);
+}
+
+.kf-code-walk-step {
+  font-family: var(--kf-font-mono);
+  font-weight: var(--kf-weight-bold);
+  font-size: calc(var(--kf-code-walk-meta) * 0.9);
+  color: var(--kf-color-accent);
+  flex: 0 0 auto;
+}

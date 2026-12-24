@@ -12,6 +12,8 @@ import {
 import {
   compileStoryboardToTimeline,
   compileTimelineToHyperFrames,
+  emitPrimitivesCss,
+  emitPrimitivesJs,
 } from '../packages/compiler/src/index.ts';
 
 function loadFullMitSandbox() {
@@ -128,13 +130,13 @@ function loadFullMitSandbox() {
   sandbox.globalThis = sandbox;
 
   const rootDir = process.cwd();
-  const files = [
-    'packages/runtime/kf-timeline.js',
-    'packages/runtime/kf-primitives.js',
-    'ui-lib/kf.js',
-    'ui-lib/components/clean-heading.js',
-  ];
-  for (const rel of files) {
+  vm.runInNewContext(
+    fs.readFileSync(path.join(rootDir, 'packages/runtime/kf-timeline.js'), 'utf8'),
+    sandbox,
+    { filename: 'packages/runtime/kf-timeline.js' },
+  );
+  vm.runInNewContext(emitPrimitivesJs(), sandbox, { filename: 'packages/runtime/primitives/bundle.js' });
+  for (const rel of ['ui-lib/kf.js', 'ui-lib/components/clean-heading.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(rootDir, rel), 'utf8'), sandbox, { filename: rel });
   }
 
@@ -226,9 +228,13 @@ test('ui-lib clean-heading registers cleanly, supports hero/header/centered fram
     });
   }, /升序/);
 
-  // 4. Token-lint check on both clean-heading.css & kf-primitives.css (zero raw colors/fonts/keyframes)
-  for (const rel of ['ui-lib/components/clean-heading.css', 'packages/runtime/kf-primitives.css']) {
-    const css = fs.readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  // 4. Token-lint check on both clean-heading.css & modular primitives CSS (zero raw colors/fonts/keyframes)
+  const cssTargets = [
+    { rel: 'ui-lib/components/clean-heading.css', raw: fs.readFileSync(path.join(process.cwd(), 'ui-lib/components/clean-heading.css'), 'utf8') },
+    { rel: 'packages/runtime/primitives/*.css', raw: emitPrimitivesCss() },
+  ];
+  for (const { rel, raw } of cssTargets) {
+    const css = raw.replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), `${rel} must not contain raw hex colors`);
     assert.ok(!/\b(?:rgba?|hsla?)\s*\(/i.test(css), `${rel} must not contain raw rgb/hsl colors`);
     assert.ok(!/@keyframes\b/i.test(css), `${rel} must not contain CSS @keyframes`);
@@ -441,11 +447,14 @@ test('compiler auto-infers page-peel for full->pip-canvas, supports rack-focus &
           variant: 'centered',
           exitEffect: 'rack-focus',
           props: { title: '翻页揭幕', accentTitle: '景深退场' },
-          secondaryOverlay: {
-            componentId: 'clean-heading',
-            variant: 'header',
-            props: { title: '顶置副标' },
-          },
+          overlays: [
+            {
+              mode: 'library',
+              componentId: 'clean-heading',
+              variant: 'header',
+              props: { title: '顶置副标' },
+            },
+          ],
           motionRationale: '验证自动 page-peel 与 rack-focus 退场',
         },
       },
@@ -475,7 +484,7 @@ test('compiler auto-infers page-peel for full->pip-canvas, supports rack-focus &
   const timeline = compileStoryboardToTimeline({ project, storyboard, transcript });
   const seg02Clip = timeline.bRollTrack.find((c) => c.segmentId === 'seg-02')!;
   const seg03Clip = timeline.bRollTrack.find((c) => c.segmentId === 'seg-03' && c.slotPlacement === 'primary')!;
-  const seg03Sec = timeline.bRollTrack.find((c) => c.segmentId === 'seg-03' && c.id.includes('-sec-'))!;
+  const seg03Sec = timeline.bRollTrack.find((c) => c.segmentId === 'seg-03' && c.role === 'overlay')!;
   const seg04Clip = timeline.bRollTrack.find((c) => c.segmentId === 'seg-04')!;
 
   assert.equal(seg02Clip.slotPlacement, 'overlay-left');

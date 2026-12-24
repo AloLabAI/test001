@@ -151,3 +151,37 @@
 .kf-title-card-sub[hidden] {
   display: none;
 }
+
+.kf-title-card[data-kf-variant="scramble-decode"] .kf-title-card-panel {
+  align-items: center;
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+  max-width: 92cqw;
+}
+
+.kf-title-card[data-kf-variant="scramble-decode"] .kf-title-card-bg-index {
+  position: static;
+  font-size: clamp(18px, 2.2cqw, 30px);
+  letter-spacing: 0.14em;
+  color: var(--kf-color-accent);
+  line-height: 1;
+}
+
+.kf-title-card[data-kf-variant="scramble-decode"] .kf-title-card-kicker-row {
+  justify-content: center;
+}
+
+.kf-title-card[data-kf-variant="scramble-decode"] .kf-title-card-title {
+  font-size: calc(var(--kf-title-card-title-size) * 1.12);
+  letter-spacing: 0.02em;
+}
+
+.kf-title-card-glyph {
+  display: inline-block;
+  color: var(--kf-color-text-soft);
+}
+
+.kf-title-card-glyph.is-locked {
+  color: var(--kf-color-text);
+}

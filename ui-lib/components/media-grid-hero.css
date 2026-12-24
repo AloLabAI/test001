@@ -1,0 +1,115 @@
+/* kf-media-grid-hero: 2x2 grid-to-hero morphing multi-media showcase */
+.kf-media-grid-hero-wrap {
+  width: 100%;
+  height: 100%;
+  padding: 2.2%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-media-grid-hero-wrap.is-bleed {
+  padding: 0;
+}
+
+.kf-media-grid-hero-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.kf-media-grid-hero-card {
+  position: absolute;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--kf-color-line);
+  background: var(--kf-color-surface);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 14%, transparent),
+    0 18px 42px var(--kf-color-shadow);
+  will-change: left, top, width, height, opacity;
+}
+
+.kf-media-grid-hero-card.is-hero {
+  border-color: var(--kf-color-accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--kf-color-accent) 46%, transparent),
+    0 28px 64px var(--kf-color-shadow);
+  z-index: 6;
+}
+
+.kf-media-grid-hero-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--kf-color-backdrop);
+}
+
+.kf-media-grid-hero-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-media-grid-hero-ph {
+  width: 100%;
+  height: 100%;
+  padding: 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(145deg, var(--kf-color-surface) 0%, var(--kf-color-backdrop) 100%);
+}
+
+.kf-media-grid-hero-ph-code {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(11px, 1.1cqw, 15px);
+  color: var(--kf-color-accent);
+  letter-spacing: 0.1em;
+}
+
+.kf-media-grid-hero-ph-title {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(14px, 1.65cqw, 24px);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+}
+
+.kf-media-grid-hero-meta {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 84%, transparent);
+  border: 1px solid var(--kf-color-line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kf-media-grid-hero-tag {
+  font-family: var(--kf-font-mono);
+  font-size: clamp(10px, 0.95cqw, 13px);
+  font-weight: var(--kf-weight-bold);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  white-space: nowrap;
+}
+
+.kf-media-grid-hero-lbl {
+  font-family: var(--kf-font-sans);
+  font-size: clamp(12px, 1.25cqw, 18px);
+  font-weight: var(--kf-weight-black);
+  color: var(--kf-color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

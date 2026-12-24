@@ -1,0 +1,217 @@
+/* kf-brace-expand：括号拉幕极简定调卡（braces / brackets / transparent） */
+
+.kf-brace-expand-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-brace-expand-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.kf-brace-expand-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 90cqw;
+  max-width: 92cqw;
+  min-height: 58cqh;
+  padding: 4.2cqw 4cqw;
+  border-radius: 2.2cqw;
+  background: var(--kf-color-surface);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 55%, transparent);
+  box-shadow: 0 2.2cqw 5.5cqw color-mix(in srgb, var(--kf-color-shadow) 88%, transparent);
+  overflow: hidden;
+}
+
+.kf-brace-expand-root[data-kf-variant="transparent"] .kf-brace-expand-surface {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  padding: 3cqw 2cqw;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.kf-brace-expand-glow {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 48cqw;
+  height: 12cqh;
+  transform: translate(-50%, 0);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 52% 50% at 50% 50%,
+    color-mix(in srgb, var(--kf-color-accent) 24%, transparent) 0%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.kf-brace-expand-cam {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 2.2cqw;
+  transform-origin: 50% 50%;
+}
+
+.kf-brace-expand-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 1.55cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.kf-brace-expand-hero {
+  position: relative;
+  width: 100%;
+  height: 15cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-brace-expand-caret {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.45cqw;
+  height: 6.4cqw;
+  margin-left: -0.225cqw;
+  margin-top: -3.2cqw;
+  border-radius: 0.2cqw;
+  background: var(--kf-color-accent);
+  box-shadow: 0 0 1.4cqw color-mix(in srgb, var(--kf-color-accent) 60%, transparent);
+}
+
+.kf-brace-expand-clip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 13cqw;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kf-brace-expand-title {
+  font-family: var(--kf-font-sans);
+  font-size: 6.8cqw;
+  font-weight: var(--kf-weight-black);
+  line-height: 1.08;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  text-align: center;
+  transform-origin: 50% 50%;
+}
+
+.kf-brace-expand-accent {
+  color: var(--kf-color-accent);
+}
+
+.kf-brace-expand-brace {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-family: var(--kf-font-mono);
+  font-size: 13.6cqw;
+  font-weight: var(--kf-weight-bold);
+  line-height: 1;
+  color: var(--kf-color-accent);
+  user-select: none;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+.kf-brace-expand-sub {
+  font-family: var(--kf-font-sans);
+  font-size: 2.15cqw;
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  line-height: 1.4;
+  text-align: center;
+  max-width: 72cqw;
+}
+
+.kf-brace-expand-svgdefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 9:16 竖屏重排 */
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-surface {
+  width: 92cqw;
+  min-height: 38cqh;
+  padding: 6.5cqw 4cqw;
+  border-radius: 3.4cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-cam {
+  gap: 3.6cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-kicker {
+  font-size: 2.8cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-hero {
+  height: 22cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-caret {
+  width: 0.75cqw;
+  height: 10cqw;
+  margin-left: -0.375cqw;
+  margin-top: -5cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-clip {
+  height: 19cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-title {
+  font-size: 9.2cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-brace {
+  font-size: 18cqw;
+}
+
+.kf-brace-expand-root[data-kf-ratio="9:16"] .kf-brace-expand-sub {
+  font-size: 3.4cqw;
+  max-width: 82cqw;
+}

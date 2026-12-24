@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 export interface MeasuredDomTarget {
   selector: string;
@@ -41,6 +42,9 @@ export interface WebCaptureTargetsFile {
   imageWidthPx: number;
   imageHeightPx: number;
   imageRelPath: string;
+  videoRelPath?: string;
+  videoDurationSec?: number;
+  videoFps?: number;
   targets: MeasuredDomTarget[];
   mediaFrameStops: MediaFrameStopSuggestion[];
 }
@@ -55,13 +59,76 @@ export interface WebCaptureOptions {
   dpr?: number;
   browserPath?: string;
   timeoutMs?: number;
+  /** Optional deterministic smooth scroll MP4 recording (zero extra deps; uses local Chromium + ffmpeg) */
+  recordVideo?: boolean;
+  videoDurationSec?: number;
+  videoFps?: number;
+  scrollStartPct?: number;
+  scrollEndPct?: number;
 }
 
 export interface WebCaptureResult {
   imagePath: string;
+  videoPath?: string;
   targetsPath: string;
   sourcesPath: string;
   meta: WebCaptureTargetsFile;
+}
+
+/**
+ * Pure deterministic scroll Y-position curve with gentle start/end holds and easeInOutCubic sweep.
+ */
+export function computeScrollTimelineY(params: {
+  frameIdx: number;
+  totalFrames: number;
+  startY: number;
+  endY: number;
+  fps?: number;
+  holdStartSec?: number;
+  holdEndSec?: number;
+}): number {
+  const fps = Math.max(1, params.fps ?? 30);
+  const total = Math.max(1, params.totalFrames);
+  const tSec = params.frameIdx / fps;
+  const totalSec = Math.max(1 / fps, (total - 1) / fps);
+  const holdStart = Math.max(0, Math.min(totalSec * 0.3, params.holdStartSec ?? 0.45));
+  const holdEnd = Math.max(0, Math.min(totalSec * 0.3, params.holdEndSec ?? 0.55));
+  const moveSpan = Math.max(0.05, totalSec - holdStart - holdEnd);
+  const rawP = Math.max(0, Math.min(1, (tSec - holdStart) / moveSpan));
+  const eased = rawP < 0.5 ? 4 * rawP * rawP * rawP : 1 - Math.pow(-2 * rawP + 2, 3) / 2;
+  return Math.round(params.startY + (params.endY - params.startY) * eased);
+}
+
+/**
+ * Builds deterministic libx264 MP4 encoding args for captured scroll frame sequences.
+ */
+export function buildFfmpegScrollVideoArgs(params: {
+  framePattern: string;
+  outVideoPath: string;
+  fps: number;
+}): string[] {
+  return [
+    '-y',
+    '-loglevel',
+    'error',
+    '-framerate',
+    String(Math.max(10, Math.min(60, Math.round(params.fps)))),
+    '-i',
+    params.framePattern,
+    '-vf',
+    'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'fast',
+    '-crf',
+    '19',
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+    params.outVideoPath,
+  ];
 }
 
 function clampPct(v: number): number {
@@ -227,13 +294,16 @@ export function recordWebCaptureSource(projectDir: string, meta: WebCaptureTarge
     '# 素材与实证来源登记表（Sources Ledger）\n\n' +
     '| Slug | 类型 | 原始 URL | 本地路径 | 分辨率 | 采集时间 |\n' +
     '| :--- | :--- | :--- | :--- | :--- | :--- |\n';
-  const row = `| \`${meta.slug}\` | 网页 2×长图 | ${meta.url} | \`${meta.imageRelPath}\` | ${meta.imageWidthPx}×${meta.imageHeightPx} | ${meta.capturedAt} |\n`;
+  let rows = `| \`${meta.slug}\` | 网页 2×长图 | ${meta.url} | \`${meta.imageRelPath}\` | ${meta.imageWidthPx}×${meta.imageHeightPx} | ${meta.capturedAt} |\n`;
+  if (meta.videoRelPath) {
+    rows += `| \`${meta.slug}-scroll\` | 网页平滑滚动录屏 | ${meta.url} | \`${meta.videoRelPath}\` | ${meta.viewportWidth}×${meta.viewportHeight}@${meta.videoFps ?? 30}fps (${meta.videoDurationSec ?? 5}s) | ${meta.capturedAt} |\n`;
+  }
 
   if (!fs.existsSync(sourcesPath)) {
-    fs.writeFileSync(sourcesPath, header + row, 'utf8');
+    fs.writeFileSync(sourcesPath, header + rows, 'utf8');
   } else {
     const existing = fs.readFileSync(sourcesPath, 'utf8');
-    fs.writeFileSync(sourcesPath, existing.endsWith('\n') ? existing + row : `${existing}\n${row}`, 'utf8');
+    fs.writeFileSync(sourcesPath, existing.endsWith('\n') ? existing + rows : `${existing}\n${rows}`, 'utf8');
   }
   return sourcesPath;
 }
@@ -302,6 +372,58 @@ export async function captureWebPageEvidence(options: WebCaptureOptions): Promis
     const pageHeightCss = Math.max(viewportHeight, Math.round(dims?.pageHeightCss || viewportHeight));
     const mediaFrameStops = computeMediaFrameStopsFromTargets(targets, pageWidthCss, pageHeightCss);
 
+    let videoPath: string | undefined;
+    let videoRelPath: string | undefined;
+    let videoDurationSec: number | undefined;
+    let videoFps: number | undefined;
+
+    if (options.recordVideo) {
+      videoDurationSec = Math.max(1.5, Math.min(20, options.videoDurationSec ?? 5));
+      videoFps = Math.max(15, Math.min(60, Math.round(options.videoFps ?? 30)));
+      const totalFrames = Math.max(2, Math.round(videoDurationSec * videoFps));
+      const maxScrollY = Math.max(0, pageHeightCss - viewportHeight);
+      const startPct = Math.max(0, Math.min(100, options.scrollStartPct ?? 0));
+      const endPct = Math.max(startPct, Math.min(100, options.scrollEndPct ?? 65));
+      const startY = Math.round((maxScrollY * startPct) / 100);
+      const endY = Math.round((maxScrollY * endPct) / 100);
+
+      await page.setViewport({
+        width: viewportWidth,
+        height: viewportHeight,
+        deviceScaleFactor: 1,
+      });
+
+      const tmpFramesDir = path.join(outDir, '.scroll-frames');
+      fs.rmSync(tmpFramesDir, { recursive: true, force: true });
+      fs.mkdirSync(tmpFramesDir, { recursive: true });
+
+      try {
+        for (let fi = 0; fi < totalFrames; fi += 1) {
+          const y = computeScrollTimelineY({
+            frameIdx: fi,
+            totalFrames,
+            startY,
+            endY,
+            fps: videoFps,
+          });
+          await page.evaluate(`window.scrollTo(0, ${y})`);
+          const frameFile = path.join(tmpFramesDir, `frame-${String(fi + 1).padStart(4, '0')}.jpg`);
+          await page.screenshot({ path: frameFile, fullPage: false, type: 'jpeg', quality: 92 });
+        }
+
+        videoPath = path.join(outDir, 'scroll.mp4');
+        const ffArgs = buildFfmpegScrollVideoArgs({
+          framePattern: path.join(tmpFramesDir, 'frame-%04d.jpg'),
+          outVideoPath: videoPath,
+          fps: videoFps,
+        });
+        execFileSync('ffmpeg', ffArgs, { stdio: 'pipe' });
+        videoRelPath = `assets/pages/${slug}/scroll.mp4`;
+      } finally {
+        fs.rmSync(tmpFramesDir, { recursive: true, force: true });
+      }
+    }
+
     const meta: WebCaptureTargetsFile = {
       url: options.url,
       slug,
@@ -314,6 +436,7 @@ export async function captureWebPageEvidence(options: WebCaptureOptions): Promis
       imageWidthPx: Math.round(pageWidthCss * dpr),
       imageHeightPx: Math.round(pageHeightCss * dpr),
       imageRelPath: `assets/pages/${slug}/page.png`,
+      ...(videoRelPath ? { videoRelPath, videoDurationSec, videoFps } : {}),
       targets,
       mediaFrameStops,
     };
@@ -321,7 +444,7 @@ export async function captureWebPageEvidence(options: WebCaptureOptions): Promis
     fs.writeFileSync(targetsPath, JSON.stringify(meta, null, 2) + '\n', 'utf8');
     const sourcesPath = recordWebCaptureSource(options.projectDir, meta);
 
-    return { imagePath, targetsPath, sourcesPath, meta };
+    return { imagePath, ...(videoPath ? { videoPath } : {}), targetsPath, sourcesPath, meta };
   } finally {
     await browser.close();
   }

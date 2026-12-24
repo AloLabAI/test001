@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const CLEANABLE_CACHE_DIRS = ['dist-hf', 'snapshots'] as const;
+export const CLEANABLE_CACHE_DIRS = [
+  'dist-hf',
+  'snapshots',
+  '.proxy-cache',
+  '.rough-cut-cache',
+  '.render-cache',
+] as const;
 
 /**
  * Cross-filesystem safe fast file copy.
@@ -118,7 +124,7 @@ export interface CleanProjectResult {
 }
 
 /**
- * Removes ONLY regenerable cache directories (`dist-hf/` and `snapshots/`) inside a project.
+ * Removes ONLY regenerable cache directories (`dist-hf/`, `snapshots/`, and `.proxy-cache/`) inside a project.
  * Strictly preserves `assets/`, `output/`, `custom-components/`, and all project files.
  */
 export function cleanProjectCache(projectDir: string): CleanProjectResult {

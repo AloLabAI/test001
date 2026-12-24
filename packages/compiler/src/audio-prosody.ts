@@ -3,6 +3,8 @@
  * Extracts vocal emphasis peaks, dramatic pause breaks, and per-cue speaking pace
  * from mono PCM audio (via ffmpeg or direct Float32Array for offline deterministic tests).
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   AudioProsodySchema,
@@ -11,6 +13,7 @@ import {
   type ProsodyEmphasisPeak,
   type ProsodyPauseBreak,
   type TranscriptCue,
+  type TranscriptFile,
 } from '@studio/schema';
 
 function median(values: number[]): number {
@@ -94,9 +97,29 @@ export function analyzeAudioProsodyFromPcm(
   }
   chosenPeaks.sort((a, b) => a.atSec - b.atSec);
 
+  // Dual-track emphasis peak grading:
+  // 1) Absolute strong peak (>= 7.2 dB above median) always qualifies as 'high'
+  // 2) Adaptive percentile promotion for loudness-compressed/normalized talking-head voiceovers
+  //    where peaks rarely exceed +7.2 dB: promote the top ~20% peaks (>= 4.8 dB and >= peakMedian + 0.35 dB)
+  //    so acoustic punch-in / snapToBeat / punch-out cadence stays alive.
+  const ABSOLUTE_HIGH_DB = 7.2;
+  const absHighCount = chosenPeaks.filter((p) => p.dbAboveMedian >= ABSOLUTE_HIGH_DB).length;
+  const adaptiveHighTimes = new Set<number>();
+  if (chosenPeaks.length >= 4 && absHighCount < Math.min(2, Math.floor(chosenPeaks.length / 4))) {
+    const peakMedianDb = median(chosenPeaks.map((p) => p.dbAboveMedian));
+    const targetCount = Math.min(6, Math.max(2, Math.round(chosenPeaks.length * 0.2)));
+    const ranked = [...chosenPeaks].sort((a, b) => b.dbAboveMedian - a.dbAboveMedian);
+    for (const p of ranked) {
+      if (adaptiveHighTimes.size >= targetCount) break;
+      if (p.dbAboveMedian >= 4.8 && p.dbAboveMedian >= peakMedianDb + 0.35) {
+        adaptiveHighTimes.add(p.atSec);
+      }
+    }
+  }
+
   const emphasisPeaks: ProsodyEmphasisPeak[] = chosenPeaks.map((p) => {
     const matchCue = cues.find((c) => p.atSec >= c.startSec - 0.1 && p.atSec <= c.endSec + 0.1);
-    const isHigh = p.dbAboveMedian >= 7.2;
+    const isHigh = p.dbAboveMedian >= ABSOLUTE_HIGH_DB || adaptiveHighTimes.has(p.atSec);
     return {
       atSec: p.atSec,
       dbAboveMedian: p.dbAboveMedian,
@@ -202,4 +225,72 @@ export function probeAudioProsody(
     samples[i] = buf.readFloatLE(i * 4);
   }
   return analyzeAudioProsodyFromPcm(samples, { sampleRate, cues });
+}
+
+/**
+ * Resolves AudioProsody from either inline `transcript.prosody` (legacy / in-memory tests)
+ * or externalized `transcript.prosodyPath` (e.g. `assets/prosody.json`) to keep transcript.json
+ * compact for LLM context efficiency.
+ */
+export function resolveTranscriptProsody(
+  projectDir: string | undefined,
+  transcript: TranscriptFile | null | undefined,
+): AudioProsody | undefined {
+  if (!transcript) return undefined;
+  if (transcript.prosody) return transcript.prosody;
+  if (!transcript.prosodyPath || !projectDir) return undefined;
+  const resolved = path.isAbsolute(transcript.prosodyPath)
+    ? transcript.prosodyPath
+    : path.resolve(projectDir, transcript.prosodyPath);
+  if (!fs.existsSync(resolved)) return undefined;
+  try {
+    return AudioProsodySchema.parse(JSON.parse(fs.readFileSync(resolved, 'utf8')));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Serializes `transcript.json` with one compact JSON object per cue / jump-cut line
+ * to save ~60% whitespace tokens while preserving human readability and 100% JSON validity.
+ */
+export function formatCompactTranscriptJson(transcript: TranscriptFile): string {
+  const formatInlineArray = (items: readonly unknown[]): string => {
+    if (items.length === 0) return '[]';
+    return '[\n' + items.map((it) => `    ${JSON.stringify(it)}`).join(',\n') + '\n  ]';
+  };
+  const entries: string[] = [
+    `  "projectId": ${JSON.stringify(transcript.projectId)}`,
+    `  "sourceSrt": ${JSON.stringify(transcript.sourceSrt)}`,
+    `  "durationSec": ${JSON.stringify(transcript.durationSec)}`,
+    `  "cues": ${formatInlineArray(transcript.cues)}`,
+  ];
+  if (transcript.wordsPath) {
+    entries.push(`  "wordsPath": ${JSON.stringify(transcript.wordsPath)}`);
+  }
+  if (transcript.words && transcript.words.length > 0) {
+    entries.push(`  "words": ${formatInlineArray(transcript.words)}`);
+  }
+  if (transcript.termConfirmations && transcript.termConfirmations.length > 0) {
+    entries.push(`  "termConfirmations": ${formatInlineArray(transcript.termConfirmations)}`);
+  }
+  if (transcript.prosodyPath) {
+    entries.push(`  "prosodyPath": ${JSON.stringify(transcript.prosodyPath)}`);
+  }
+  if (transcript.prosody) {
+    const p = transcript.prosody;
+    const pLines = [
+      `    "sampleRate": ${JSON.stringify(p.sampleRate)}`,
+      `    "windowSec": ${JSON.stringify(p.windowSec)}`,
+      `    "medianDb": ${JSON.stringify(p.medianDb)}`,
+      `    "emphasisPeaks": ${p.emphasisPeaks.length === 0 ? '[]' : '[\n' + p.emphasisPeaks.map((it) => `      ${JSON.stringify(it)}`).join(',\n') + '\n    ]'}`,
+      `    "pauseBreaks": ${p.pauseBreaks.length === 0 ? '[]' : '[\n' + p.pauseBreaks.map((it) => `      ${JSON.stringify(it)}`).join(',\n') + '\n    ]'}`,
+      `    "paceProfile": ${p.paceProfile.length === 0 ? '[]' : '[\n' + p.paceProfile.map((it) => `      ${JSON.stringify(it)}`).join(',\n') + '\n    ]'}`,
+    ];
+    entries.push(`  "prosody": {\n${pLines.join(',\n')}\n  }`);
+  }
+  if (transcript.roughCutJumpCuts && transcript.roughCutJumpCuts.length > 0) {
+    entries.push(`  "roughCutJumpCuts": ${formatInlineArray(transcript.roughCutJumpCuts)}`);
+  }
+  return `{\n${entries.join(',\n')}\n}\n`;
 }

@@ -1,0 +1,470 @@
+/*
+  kf-timeline-travel：时间轴横移旅行（缓起 → 冲刺 → 卡片弹簧过冲弹立 → 末刻度急停推近）。
+  移植并重构自 Vincentwei1021/video-shotcraft (Apache-2.0) timeline-travel。
+  全量消费 --kf-color-* 与 --kf-font-* 令牌，16:9 / 9:16 独立重排，零硬编码色值与字体。
+*/
+
+.kf-timeline-travel {
+  --kf-timeline-travel-kicker-size: 1.12cqw;
+  --kf-timeline-travel-title-size: 2.55cqw;
+  --kf-timeline-travel-far-size: 15.5cqw;
+  --kf-timeline-travel-far-top: 20cqh;
+  --kf-timeline-travel-axis-y: 66cqh;
+  --kf-timeline-travel-card-w: 22.5cqw;
+  --kf-timeline-travel-card-h: 25.5cqh;
+  --kf-timeline-travel-card-pad-y: 1.45cqw;
+  --kf-timeline-travel-card-pad-x: 1.55cqw;
+  --kf-timeline-travel-card-radius: 1.1cqw;
+  --kf-timeline-travel-chip-size: 0.92cqw;
+  --kf-timeline-travel-year-size: 0.98cqw;
+  --kf-timeline-travel-card-title: 1.55cqw;
+  --kf-timeline-travel-card-desc: 1.08cqw;
+  --kf-timeline-travel-metric-size: 0.96cqw;
+  --kf-timeline-travel-tick-label: 1.85cqw;
+  --kf-timeline-travel-tick-time: 1.15cqw;
+  --kf-timeline-travel-dot-size: 0.92cqw;
+  --kf-timeline-travel-halo-size: 1.9cqw;
+  --kf-timeline-travel-minor-h: 1.5cqh;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] {
+  --kf-timeline-travel-kicker-size: 2.5cqw;
+  --kf-timeline-travel-title-size: 5.4cqw;
+  --kf-timeline-travel-far-size: 32cqw;
+  --kf-timeline-travel-far-top: 23cqh;
+  --kf-timeline-travel-axis-y: 69cqh;
+  --kf-timeline-travel-card-w: 72cqw;
+  --kf-timeline-travel-card-h: 22cqh;
+  --kf-timeline-travel-card-pad-y: 3.8cqw;
+  --kf-timeline-travel-card-pad-x: 4.2cqw;
+  --kf-timeline-travel-card-radius: 2.8cqw;
+  --kf-timeline-travel-chip-size: 2.4cqw;
+  --kf-timeline-travel-year-size: 2.5cqw;
+  --kf-timeline-travel-card-title: 4.2cqw;
+  --kf-timeline-travel-card-desc: 2.85cqw;
+  --kf-timeline-travel-metric-size: 2.45cqw;
+  --kf-timeline-travel-tick-label: 4.6cqw;
+  --kf-timeline-travel-tick-time: 2.85cqw;
+  --kf-timeline-travel-dot-size: 2.2cqw;
+  --kf-timeline-travel-halo-size: 4.6cqw;
+  --kf-timeline-travel-minor-h: 1.15cqh;
+}
+
+.kf-timeline-travel-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.kf-timeline-travel-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.kf-timeline-travel-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+}
+
+/* 远景视差年份水印层（置于缩放层外，独立按 0.35x 速度与倍率联动） */
+.kf-timeline-travel-far-layer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 62%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.kf-timeline-travel-far-item {
+  position: absolute;
+  top: var(--kf-timeline-travel-far-top);
+  width: 58cqw;
+  text-align: center;
+  font-family: var(--kf-font-num);
+  font-size: var(--kf-timeline-travel-far-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--kf-color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-far-item {
+  width: 96cqw;
+}
+
+/* 急停推近层 */
+.kf-timeline-travel-zoom-layer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 62%;
+  will-change: transform;
+}
+
+.kf-timeline-travel-blur-layer {
+  position: absolute;
+  inset: 0;
+  will-change: filter;
+}
+
+/* 唯一横移的世界层 */
+.kf-timeline-travel-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  will-change: transform;
+}
+
+.kf-timeline-travel-axis {
+  position: absolute;
+  top: var(--kf-timeline-travel-axis-y);
+  height: 0.14cqw;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--kf-color-line) 5%,
+    var(--kf-color-line) 95%,
+    transparent 100%
+  );
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-axis {
+  height: 0.3cqw;
+}
+
+.kf-timeline-travel-minor {
+  position: absolute;
+  top: calc(var(--kf-timeline-travel-axis-y) - var(--kf-timeline-travel-minor-h) * 0.5);
+  width: 0.12cqw;
+  height: var(--kf-timeline-travel-minor-h);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 20%, transparent);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-minor {
+  width: 0.28cqw;
+}
+
+/* 刻度站点 */
+.kf-timeline-travel-stop {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+
+.kf-timeline-travel-halo {
+  position: absolute;
+  top: calc(var(--kf-timeline-travel-axis-y) - var(--kf-timeline-travel-halo-size) * 0.5);
+  left: calc(var(--kf-timeline-travel-halo-size) * -0.5);
+  width: var(--kf-timeline-travel-halo-size);
+  height: var(--kf-timeline-travel-halo-size);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 9%, transparent);
+  transform: scale(0.6);
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-halo {
+  background: color-mix(in srgb, var(--kf-color-accent) 20%, transparent);
+}
+
+.kf-timeline-travel-dot {
+  position: absolute;
+  top: calc(var(--kf-timeline-travel-axis-y) - var(--kf-timeline-travel-dot-size) * 0.5);
+  left: calc(var(--kf-timeline-travel-dot-size) * -0.5);
+  width: var(--kf-timeline-travel-dot-size);
+  height: var(--kf-timeline-travel-dot-size);
+  border-radius: 999px;
+  background: var(--kf-color-backdrop);
+  box-shadow: inset 0 0 0 0.16cqw var(--kf-color-text);
+  overflow: hidden;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-dot {
+  box-shadow: inset 0 0 0 0.34cqw var(--kf-color-text);
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-dot {
+  box-shadow: inset 0 0 0 0.16cqw var(--kf-color-accent);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-stop-hero .kf-timeline-travel-dot {
+  box-shadow: inset 0 0 0 0.34cqw var(--kf-color-accent);
+}
+
+.kf-timeline-travel-dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--kf-color-text);
+  opacity: 0;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-dot-fill {
+  background: var(--kf-color-accent);
+}
+
+/* 刻度标签（轴下方） */
+.kf-timeline-travel-tick-meta {
+  position: absolute;
+  top: calc(var(--kf-timeline-travel-axis-y) + 3.2cqh);
+  left: -10cqw;
+  width: 20cqw;
+  text-align: center;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-tick-meta {
+  left: -26cqw;
+  width: 52cqw;
+  top: calc(var(--kf-timeline-travel-axis-y) + 2.4cqh);
+}
+
+.kf-timeline-travel-tick-label {
+  font-size: var(--kf-timeline-travel-tick-label);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-tick-label {
+  color: var(--kf-color-accent);
+}
+
+.kf-timeline-travel-tick-time {
+  margin-top: 0.28cqw;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-timeline-travel-tick-time);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 发丝连杆 */
+.kf-timeline-travel-stem {
+  position: absolute;
+  left: -0.05cqw;
+  width: 0.1cqw;
+  background: color-mix(in srgb, var(--kf-color-text) 28%, transparent);
+  transform-origin: 50% 100%;
+  opacity: 0;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-stem {
+  left: -0.12cqw;
+  width: 0.24cqw;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-stem {
+  background: color-mix(in srgb, var(--kf-color-accent) 60%, transparent);
+}
+
+/* 弹簧弹立里程碑卡 */
+.kf-timeline-travel-card-wrap {
+  position: absolute;
+  left: calc(var(--kf-timeline-travel-card-w) * -0.5);
+  width: var(--kf-timeline-travel-card-w);
+  height: var(--kf-timeline-travel-card-h);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kf-timeline-travel-card {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: var(--kf-timeline-travel-card-radius);
+  padding: var(--kf-timeline-travel-card-pad-y) var(--kf-timeline-travel-card-pad-x);
+  background: var(--kf-color-surface);
+  border: 0.08cqw solid var(--kf-color-line);
+  box-shadow: 0 0.8cqw 2.4cqw var(--kf-color-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.kf-timeline-travel[data-kf-variant="transparent"] .kf-timeline-travel-card {
+  background: color-mix(in srgb, var(--kf-color-surface) 76%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-card {
+  background: linear-gradient(
+    180deg,
+    var(--kf-color-surface) 0%,
+    color-mix(in srgb, var(--kf-color-accent) 7%, var(--kf-color-surface)) 100%
+  );
+  border-color: color-mix(in srgb, var(--kf-color-accent) 48%, var(--kf-color-line));
+  box-shadow:
+    0 0 0 0.08cqw color-mix(in srgb, var(--kf-color-accent) 32%, transparent),
+    0 1.2cqw 3.4cqw color-mix(in srgb, var(--kf-color-accent) 16%, transparent),
+    0 1.6cqw 4.0cqw var(--kf-color-shadow);
+}
+
+.kf-timeline-travel-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+}
+
+.kf-timeline-travel-chip {
+  flex: none;
+  padding: 0.25cqw 0.68cqw;
+  border-radius: 0.45cqw;
+  background: color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  color: var(--kf-color-text-soft);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-timeline-travel-chip-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-chip {
+  padding: 0.6cqw 1.6cqw;
+  border-radius: 1.1cqw;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-chip {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-timeline-travel-card-year {
+  margin-left: auto;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-timeline-travel-year-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.kf-timeline-travel-card-title {
+  margin-top: 0.95cqw;
+  font-size: var(--kf-timeline-travel-card-title);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-card-title {
+  margin-top: 2.2cqw;
+}
+
+.kf-timeline-travel-card-desc {
+  margin-top: 0.45cqw;
+  font-size: var(--kf-timeline-travel-card-desc);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.38;
+  color: var(--kf-color-text-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-card-desc {
+  margin-top: 1.1cqw;
+}
+
+.kf-timeline-travel-metric {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.48cqw;
+  font-size: var(--kf-timeline-travel-metric-size);
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-metric {
+  gap: 1.2cqw;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-metric {
+  color: var(--kf-color-accent);
+}
+
+.kf-timeline-travel-metric-dot {
+  flex: none;
+  width: 0.45cqw;
+  height: 0.45cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 32%, transparent);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-metric-dot {
+  width: 1.1cqw;
+  height: 1.1cqw;
+}
+
+.kf-timeline-travel-stop-hero .kf-timeline-travel-metric-dot {
+  background: var(--kf-color-accent);
+}
+
+/* 固定页眉 */
+.kf-timeline-travel-header {
+  position: absolute;
+  left: var(--kf-inset-x);
+  top: var(--kf-inset-y);
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-timeline-travel-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6cqw;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-timeline-travel-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-kicker-row {
+  gap: 1.4cqw;
+}
+
+.kf-timeline-travel-mark {
+  flex: none;
+  width: 1.45cqw;
+  height: 1.45cqw;
+  color: var(--kf-color-accent);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-mark {
+  width: 3.2cqw;
+  height: 3.2cqw;
+}
+
+.kf-timeline-travel-title {
+  margin-top: 0.32cqw;
+  font-size: var(--kf-timeline-travel-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-text);
+}
+
+.kf-timeline-travel[data-kf-ratio="9:16"] .kf-timeline-travel-title {
+  margin-top: 0.8cqw;
+}

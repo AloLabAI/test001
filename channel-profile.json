@@ -1,0 +1,259 @@
+{
+  "version": "1.0",
+  "channelName": "AI Talking-Head Channel",
+  "defaultThemeId": "matte-charcoal",
+  "defaultSubtitleStyle": "cinema-clean",
+  "cooldownEpisodes": 2,
+  "visualWeightBudget": {
+    "maxMediaFrameRatio": 0.35,
+    "maxCustomRatio": 0.25
+  },
+  "brandAssets": {},
+  "disabledLayouts": [
+    "pip-canvas-right",
+    "pip-rect-right",
+    "pip-rect-left"
+  ],
+  "tasteRules": [
+    {
+      "id": "rule-001",
+      "date": "2026-12-22",
+      "category": "visual",
+      "rule": "单镜单强调色克制：仅用于关键数字、当前激活标签、核心高亮卡与单句至多 1 处字幕重点词，严禁堆砌多强调色"
+    },
+    {
+      "id": "rule-002",
+      "date": "2026-12-22",
+      "category": "pacing",
+      "rule": "暗棚实拍优先匹配 matte-charcoal、smoked-ember、studio-obsidian 或 espresso-amber 暗色舞台，避免暗棚真人与纯白画布高频高反差闪跳"
+    },
+    {
+      "id": "rule-003",
+      "date": "2026-12-22",
+      "category": "component",
+      "rule": "有真实网页/软件实证素材优先用 media-stage（支持 focus 放大与 marks 划线圈重点）/ media-crash-zoom / media-grid-hero / media-live-bento，复杂多幕联动优先用通用卡槽编排（sequence[] / sharedTransition / annotations）而非手写 custom"
+    },
+    {
+      "id": "rule-004",
+      "date": "2026-12-22",
+      "category": "pacing",
+      "rule": "开篇首镜人物必须在场，优先用左侧无框大标配合全屏人物缩放推进，避免黑/白幕布遮挡讲者",
+      "sourceEpisode": "ep-20261222001"
+    },
+    {
+      "id": "rule-005",
+      "date": "2026-12-22",
+      "category": "visual",
+      "rule": "多工具/多章节顺序讲解时，统一在每章开篇复用「章节露出→缩至左上角常驻导航」连续镜头撑起骨架，严禁跨章位置前后不一",
+      "sourceEpisode": "ep-20261222001"
+    },
+    {
+      "id": "rule-006",
+      "date": "2026-12-22",
+      "category": "component",
+      "rule": "截图推拉聚光组件必须全程满幅填充并做边界钳位（杜绝拉镜露空白边）；信息偏少的观点卡避免僵硬分屏，优先用全高 A-roll 左侧羽化融底",
+      "sourceEpisode": "ep-20261222001"
+    },
+    {
+      "id": "rule-007",
+      "date": "2026-12-23",
+      "category": "visual",
+      "rule": "每期固定 1 种底床（模糊视频/压暗截图墙/点阵纹理/纯白），全出血镜头不允许空底"
+    },
+    {
+      "id": "rule-008",
+      "date": "2026-12-23",
+      "category": "component",
+      "rule": "双栏允许一主一辅：主窗承载素材，辅栏为无卡底纯排印"
+    },
+    {
+      "id": "rule-009",
+      "date": "2026-12-23",
+      "category": "visual",
+      "rule": "排印栏统一 4 级字阶：英文眉标→中文巨标→副句→强调色数字"
+    },
+    {
+      "id": "rule-010",
+      "date": "2026-12-23",
+      "category": "component",
+      "rule": "数据优先用排印（巨字+大数字）表达，仅趋势/排名才用图表"
+    },
+    {
+      "id": "rule-011",
+      "date": "2026-12-23",
+      "category": "visual",
+      "rule": "教程类默认 R4 控制台：常驻面包屑+步骤条+进度"
+    },
+    {
+      "id": "rule-012",
+      "date": "2026-12-23",
+      "category": "visual",
+      "rule": "列表当前项高亮、其余退暗；有后续内容时可留空位暗示还有"
+    },
+    {
+      "id": "rule-013",
+      "date": "2026-12-23",
+      "category": "subtitle",
+      "rule": "字幕一次只显示 1 行，不在 SRT 中插折行符且单条严格控制在 17 字以内",
+      "sourceEpisode": "ep-20261223001"
+    }
+  ],
+  "recentEpisodes": [
+    {
+      "projectId": "ep-20261221002",
+      "title": "我用 AI 一个月全自动做了 90 条视频，涨粉 3 万（全流程拆解）",
+      "recordedAt": "2026-12-22T03:49:29.170Z",
+      "durationSec": 87.3,
+      "themeId": "studio-obsidian",
+      "openingComponent": "kpi-row",
+      "closingComponent": "myth-vs-fact",
+      "topComponents": [
+        "kinetic-phrase",
+        "bar-chart-grow",
+        "bento-grid",
+        "checklist-pop"
+      ],
+      "modeRatios": {
+        "library": 0.908,
+        "mediaFrame": 0.092,
+        "custom": 0,
+        "none": 0
+      }
+    },
+    {
+      "projectId": "ep-20261221001",
+      "title": "5 款 AI 剪视频核心 Skill · 开篇与首选推荐（新版实测）",
+      "recordedAt": "2026-12-22T03:49:29.166Z",
+      "durationSec": 45.933,
+      "themeId": "studio-obsidian",
+      "openingComponent": "kinetic-phrase",
+      "closingComponent": "media-frame",
+      "topComponents": [
+        "kinetic-phrase",
+        "app-dock-hub",
+        "media-frame",
+        "drag-files-to-ai"
+      ],
+      "modeRatios": {
+        "library": 0.738,
+        "mediaFrame": 0.207,
+        "custom": 0.056,
+        "none": 0
+      }
+    },
+    {
+      "projectId": "ep-20261220001",
+      "title": "AI 剪视频 5 款核心 Skill · 开篇与首选推荐",
+      "recordedAt": "2026-12-22T03:49:29.163Z",
+      "durationSec": 45.933,
+      "themeId": "tech-light",
+      "openingComponent": "skill-overload-rail",
+      "closingComponent": "motion-world",
+      "topComponents": [
+        "doc-cta-rail",
+        "motion-world",
+        "motiongit-spotlight",
+        "skill-overload-rail"
+      ],
+      "modeRatios": {
+        "library": 0,
+        "mediaFrame": 0,
+        "custom": 0.64,
+        "none": 0.36
+      }
+    },
+    {
+      "projectId": "ep-20261219001",
+      "title": "让它快100倍：一条500万人看过的AI提示词",
+      "recordedAt": "2026-12-22T03:49:29.158Z",
+      "durationSec": 75.8,
+      "themeId": "tech-dark",
+      "openingComponent": "tweet-spotlight",
+      "closingComponent": "big-left",
+      "topComponents": [
+        "beat-stack",
+        "tweet-spotlight",
+        "big-left",
+        "branch-tree"
+      ],
+      "modeRatios": {
+        "library": 0.724,
+        "mediaFrame": 0,
+        "custom": 0.119,
+        "none": 0.157
+      }
+    },
+    {
+      "projectId": "ep01",
+      "title": "我一秒都没剪！AI 口播工具「小米 Skill」全自动出片",
+      "recordedAt": "2026-12-22T03:49:29.149Z",
+      "durationSec": 30,
+      "themeId": "dark",
+      "openingComponent": "title-card",
+      "closingComponent": "director-flow",
+      "topComponents": [
+        "beat-checklist",
+        "director-flow",
+        "handoff-stage",
+        "line-swap"
+      ],
+      "modeRatios": {
+        "library": 0.393,
+        "mediaFrame": 0,
+        "custom": 0.485,
+        "none": 0.122
+      }
+    }
+  ],
+  "typography": {
+    "autoScale": true,
+    "exponent": 0.85,
+    "minScale": 1.35,
+    "maxScale": 1.7,
+    "boost": 1,
+    "displayCap": 0.08
+  },
+  "componentTiers": {
+    "signature": [
+      "clean-heading",
+      "kinetic-phrase",
+      "kpi-row",
+      "rank-bars",
+      "checklist-pop",
+      "beat-stack",
+      "media-stage",
+      "media-crash-zoom",
+      "media-grid-hero",
+      "media-live-bento"
+    ],
+    "preferred": [
+      "title-card",
+      "title-demote",
+      "number-roll",
+      "bar-chart-grow",
+      "slider-pill",
+      "metric-sparkline",
+      "comparison-split",
+      "three-step-flow",
+      "bento-grid",
+      "card-stack",
+      "chapter-toc",
+      "app-dock-hub",
+      "code-diff",
+      "terminal-window",
+      "text-highlight"
+    ],
+    "caution": [
+      "card-flip-reveal",
+      "terminal-3d",
+      "brace-expand",
+      "avatar-slot-cycle",
+      "danmu-praise",
+      "map-route",
+      "annotation-cue",
+      "icon-pop",
+      "countdown-cue"
+    ],
+    "banned": []
+  }
+}

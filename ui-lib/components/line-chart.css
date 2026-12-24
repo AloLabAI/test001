@@ -243,3 +243,31 @@
   font-weight: var(--kf-weight-black);
   opacity: 0;
 }
+
+.kf-line-chart-band {
+  fill: color-mix(in srgb, var(--kf-color-accent) 12%, transparent);
+  opacity: 0;
+}
+
+.kf-line-chart-band-lbl {
+  fill: var(--kf-color-accent);
+  font-family: var(--kf-font-mono);
+  font-size: 11px;
+  font-weight: var(--kf-weight-bold);
+  opacity: 0;
+}
+
+.kf-line-chart-branch {
+  fill: none;
+  stroke: color-mix(in srgb, var(--kf-color-text-soft) 85%, var(--kf-color-accent));
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.kf-line-chart-branch-lbl {
+  fill: var(--kf-color-text-soft);
+  font-family: var(--kf-font-sans);
+  font-size: 12px;
+  font-weight: var(--kf-weight-bold);
+  opacity: 0;
+}

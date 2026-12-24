@@ -119,10 +119,50 @@
   opacity: 0;
 }
 
-.kf-annotation-cue[data-kf-variant="underline"] .kf-annotation-cue-label {
+.kf-annotation-cue[data-kf-variant="underline"] .kf-annotation-cue-label,
+.kf-annotation-cue[data-kf-variant="ink-underline"] .kf-annotation-cue-label {
   background: transparent;
   box-shadow: none;
   padding: 0.1em 0.3em;
+}
+
+.kf-annotation-cue[data-kf-variant="ink-underline"] .kf-annotation-cue-svg {
+  width: 88%;
+  max-height: 4.2cqh;
+}
+
+.kf-annotation-cue-ink {
+  fill: var(--kf-color-accent);
+}
+
+.kf-annotation-cue[data-kf-variant="callout"] .kf-annotation-cue-box {
+  padding: 1.4cqw 2cqw;
+}
+
+.kf-annotation-cue[data-kf-variant="callout"] .kf-annotation-cue-svg {
+  width: 100%;
+  max-height: 16cqh;
+}
+
+.kf-annotation-cue-dot {
+  fill: var(--kf-color-accent);
+  stroke: var(--kf-color-surface);
+  stroke-width: 2.5;
+}
+
+.kf-annotation-cue-ripple {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 2.2;
+  opacity: 0;
+}
+
+.kf-annotation-cue-leader {
+  fill: none;
+  stroke: var(--kf-color-accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .kf-annotation-cue-sub {
