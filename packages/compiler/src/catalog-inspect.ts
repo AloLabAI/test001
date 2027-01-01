@@ -2,16 +2,19 @@
  * Unified On-Demand Catalog Inspector (MIT).
  *
  * Single-source-of-truth contract & example lookup across ALL visual asset & director grammar layers:
- * - 91 `ui-lib` components (including 4 first-class `media-*` components & 9 `optional` hybrid components):
- *   live-extracted via `node:vm` from `ui-lib/kf.js` + `ui-lib/components/<name>.js`
+ * - All `ui-lib` components (including 4 first-class `media-*` components & `optional` hybrid components):
+ *   live-extracted via `node:vm` from `ui-lib/kf.js` + `ui-lib/components/<name>.js` & `ui-lib/INDEX.md`
  * - 9 universal slot-choreography modes (`bRoll.sharedTransition`, intra-segment `sequence[]` & cross-segment) + zero-code `bRoll.annotations` & `cameraBeats[]`
  * - 4 `transitionIn` whitelisted cut types, 23 physical `enterEffect`/`exitEffect` slot effects,
  *   9 active `cameraMove` primitives, and 13 `speakerLayout` staging presets
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { COMPONENT_SEMANTIC_CATALOG, type ComponentSemanticEntry } from './component-semantics.ts';
+import {
+  getUnifiedSemanticCatalog,
+  loadUiLibComponentMetaMap,
+  type ComponentSemanticEntry,
+  type RawUiLibInfo,
+} from './component-registry.ts';
+import { COMPONENT_DISTINCTIONS } from './component-catalog.ts';
 
 export type CatalogEntryKind =
   | 'library'
@@ -172,8 +175,8 @@ export const SHARED_TRANSITION_SPECS: readonly DirectorGrammarSpec[] = [
     recommendedLayouts: ['pip-canvas', 'cutaway-full-broll', 'split-primary'],
     whenToUse: '镜内 sequence[] 让旧主槽缩到角落/底条给新主角让位，或将左半屏卡片横向扩宽为全宽展示，或跨镜停靠角落留空间锚点。',
     notFor: '需要两卡槽原地互换（改用 swap 或 flip-to-next）。',
-    pitfalls: '必须提供 targetRect（舞台百分比 x/y/w/h）；在 sequence[] 内默认保持可见至本镜结束，也可传 keepVisibleUntilSec。',
-    propsSchema: '{ mode: "dock", targetRect: { x, y, w, h }, durSec?: 0.48, borderRadiusPx?: 16, keepVisibleUntilSec?: number }',
+    pitfalls: '必须提供 targetRect（舞台百分比 x/y/w/h）；在 sequence[] 内默认保持可见至本镜结束，也可传 keepVisibleUntilSec；无框透明文字组件缩移时传 shadow: false 或 borderRadiusPx: 0 自动关闭外槽阴影底框。',
+    propsSchema: '{ mode: "dock", targetRect: { x, y, w, h }, durSec?: 0.48, borderRadiusPx?: 16, shadow?: boolean, keepVisibleUntilSec?: number }',
     example: {
       bRoll: {
         mode: 'library',
@@ -442,24 +445,6 @@ const ALL_DIRECTOR_GRAMMAR_SPECS: readonly DirectorGrammarSpec[] = [
   ...SLOT_EFFECT_SPECS,
 ];
 
-interface RawUiLibInfo {
-  name: string;
-  variants: string[];
-  defaultDur: number;
-  defaultVariant: string;
-  doc: string;
-  mediaPolicy?: 'none' | 'optional' | 'required';
-  capabilities?: string[];
-  mediaSlots?: string[];
-  demo?: { at?: number; dur?: number; variant?: string; props: Record<string, unknown> };
-  demoAlt?: { at?: number; dur?: number; variant?: string; props: Record<string, unknown> };
-}
-
-const uiLibCache = new Map<string, Map<string, RawUiLibInfo>>();
-const semanticById = new Map<string, ComponentSemanticEntry>(
-  COMPONENT_SEMANTIC_CATALOG.map((e) => [e.id, e]),
-);
-
 const PREFIX_KIND_MAP: Record<string, CatalogEntryKind> = {
   library: 'library',
   'ui-lib': 'library',
@@ -502,66 +487,10 @@ function normalizeKey(raw: string): string {
     .replace(/[-_\s]+/g, '');
 }
 
-function loadUiLibInfoMap(studioRoot: string): Map<string, RawUiLibInfo> {
-  const rootKey = path.resolve(studioRoot);
-  const cached = uiLibCache.get(rootKey);
-  if (cached) return cached;
-
-  const kfPath = path.join(rootKey, 'ui-lib', 'kf.js');
-  const compsDir = path.join(rootKey, 'ui-lib', 'components');
-  const map = new Map<string, RawUiLibInfo>();
-  if (!fs.existsSync(kfPath) || !fs.existsSync(compsDir)) {
-    uiLibCache.set(rootKey, map);
-    return map;
-  }
-
-  const sandbox: Record<string, unknown> = {
-    document: {},
-    Math,
-    Number,
-    String,
-    Array,
-    Object,
-    Boolean,
-    Date,
-    RegExp,
-    JSON,
-    isFinite,
-    isNaN,
-    parseFloat,
-    parseInt,
-    Error,
-    TypeError,
-  };
-  sandbox.window = sandbox;
-  sandbox.globalThis = sandbox;
-  const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(kfPath, 'utf8'), ctx, { filename: 'kf.js' });
-
-  const files = fs
-    .readdirSync(compsDir)
-    .filter((f) => f.endsWith('.js') && f !== 'sample.js')
-    .sort();
-
-  for (const file of files) {
-    const id = file.slice(0, -3);
-    try {
-      vm.runInContext(fs.readFileSync(path.join(compsDir, file), 'utf8'), ctx, { filename: file });
-      const kf = sandbox.KF as { info?: (name: string) => RawUiLibInfo } | undefined;
-      if (kf && typeof kf.info === 'function') {
-        const info = kf.info(id);
-        map.set(id, info);
-      }
-    } catch {
-      // Skip broken or non-standard component files gracefully
-    }
-  }
-
-  uiLibCache.set(rootKey, map);
-  return map;
-}
-
-function buildUiLibEntry(info: RawUiLibInfo): InspectedCatalogEntry {
+function buildUiLibEntry(
+  info: RawUiLibInfo,
+  semanticById: ReadonlyMap<string, ComponentSemanticEntry>,
+): InspectedCatalogEntry {
   const sem = semanticById.get(info.name);
   const demo = info.demo ?? { props: {} };
   const example: Record<string, unknown> = {
@@ -581,12 +510,15 @@ function buildUiLibEntry(info: RawUiLibInfo): InspectedCatalogEntry {
       }
     : undefined;
 
+  const distinction = COMPONENT_DISTINCTIONS[info.name];
+  const baseSummary = sem?.summary ?? info.doc.split('\n')[0]?.slice(0, 80) ?? info.name;
+
   return {
     id: info.name,
     kind: 'library',
     bRollMode: 'library',
     category: sem?.category ?? 'library',
-    summary: sem?.summary ?? info.doc.split('\n')[0]?.slice(0, 80) ?? info.name,
+    summary: distinction ? `${baseSummary}（区分：${distinction}）` : baseSummary,
     defaultDur: info.defaultDur,
     variants: info.variants,
     defaultVariant: info.defaultVariant,
@@ -618,10 +550,13 @@ function buildDirectorGrammarEntry(spec: DirectorGrammarSpec): InspectedCatalogE
 }
 
 export function listAllCatalogEntries(studioRoot: string): InspectedCatalogEntry[] {
-  const uiMap = loadUiLibInfoMap(studioRoot);
+  const uiMap = loadUiLibComponentMetaMap(studioRoot);
+  const semanticById = new Map<string, ComponentSemanticEntry>(
+    getUnifiedSemanticCatalog(studioRoot).map((e) => [e.id, e]),
+  );
   const out: InspectedCatalogEntry[] = [];
   for (const info of uiMap.values()) {
-    out.push(buildUiLibEntry(info));
+    out.push(buildUiLibEntry(info, semanticById));
   }
   for (const spec of ALL_DIRECTOR_GRAMMAR_SPECS) {
     out.push(buildDirectorGrammarEntry(spec));

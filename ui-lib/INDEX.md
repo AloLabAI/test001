@@ -8,7 +8,7 @@
 全部组件物理文件平铺在 `components/` 下，逻辑上分为 7 大语义层；每个组件只列一行“什么时候用”。
 
 ### `framing` · 节奏定调与结构层（开场 / 章节 / 角标 / 侧边速弹 / 片尾）
-- `title-card` — 开场前 3 秒主题钩子、大章节切换或科技感乱码解码定调（hook / chapter / scramble-decode），约 2.2s
+- `title-card` — 大章节切换或科技感乱码解码定调（hook / chapter / scramble-decode），约 2.2s
 - `clean-heading` — 无背景无边框的纯粹大小标题排印（hero / header / centered；支持 `reveal`: `mask` 常规 / `baseline-grow` 杂志裂升 / `cinematic-focus` 电影收拢 / `wave-rise` 轻升，及 `serif-contrast` 衬线重音），约 2.2s
 - `keyword-callout` — 透明底核心关键词或短金句轻浮层强化（不挡脸，banner / stamp），约 1.8s
 - `lower-third` — 主讲人身份、嘉宾头衔或专业术语角标（card / transparent），约 2.2s
@@ -62,6 +62,9 @@
 - `entity-card` — 书/AI 工具/模型/人物结构化实体档案自建卡（封面/标签/价格/荧光划重点逐字段涌现，支持可选 `coverSrc`），约 3.2s
 - `card-flip-reveal` — 2–4 张功能卡逐张错峰沿 Y 轴 3D 翻面（预备后仰 + 侧棱掠光 + 弹簧落定），正面功能 UI 翻出背面量化成果大数（`row` / `single` / `transparent`），约 4.6s
 - `card-stack` — 3–9 张模板/方案卡从底部越落越快弹簧叠成有分量的一摞（落座整摞下压），再绕手腕支点一次性展成对称扇面并抽出主角卡升起主副标题（`fan` / `compact` / `transparent`，支持可选 `imageSrc`），约 5.0s
+- `drift-wall` — 3D 倾斜多列交替漂移卡片墙（纯文字/工具卡片墙，支持混入 1–3 张可选图片并精准相位锁定居中抬升高亮指定卡片，`spotlight` / `focus-front` / `ambient`），约 4.4s
+- `circular-gallery` — 弧形/3D 环轨旋转卡片画廊（默认无图纯文字/工具卡片墙，支持混入可选图片并相位锁定居中抬升指定卡片与自适应比例，`arc` / `orbit` / `ambient`），约 4.4s
+- `reflective-card` — 金属拉丝/烟熏玻璃反光 3D 倾角卡片（默认 `hero` 单卡 320:500 铭牌特写，另支持 `showcase` 三联竖卡与 `wall` 2–6 卡反光工具墙，默认纯文字并支持传入图片与指定高亮），约 3.8s
 
 ### `logic` · 逻辑模型与因果道具层（流程 / 时间线 / 因果 / 闭环 / 公式 / 拓扑结构）
 - `three-step-flow` — 2–4 步方法论或操作流程横向/纵向轨道依次揭示（经典三步法），约 3.4s
@@ -90,6 +93,7 @@
 - `social-card` — 社交评论区高赞留言、新闻头条快讯或手机推送通知弹窗卡（comment / news / notify），约 2.8s
 - `code-diff` — 代码 / Prompt 改前改后逐行 Diff 对比窗口（`-` 划掉旧写法、`+` 高亮新写法，支持可选 `cues`），约 3.4s
 - `danmu-praise` — 3–5 条评论区/弹幕高赞气泡左右错峰飘入并高亮 1 条核心共鸣（支持可选 `cues`），约 3.0s
+- `comment-storm` — 6–24 条拟物评论卡微距 240Hz 弹簧逐卡甩焦跟拍 → 拉远全景加速爆发 + 120Hz 2D 刚体碰撞推挤铺满全屏 → 可选重力集体坠落清场（`drop-clear` / `hold-wall` / `transparent`），约 4.0s
 - `daw-waveform-editor` — macOS 音频波形编辑器 + 同步字幕对齐轨 + 错词修正脉冲（配音/声音复刻/自动对齐），约 4.8s
 - `feedback-to-doc` — 审片吐槽气泡动态写入 `SKILL.md` 决定表 + 规则计数增长（越改越懂我闭环），约 5.5s
 - `multi-phone-showcase` — 2–4 台竖屏真机并排或扇形展示多赛道/多案例预览，约 4.8s
@@ -118,8 +122,8 @@
 
 **推荐零噪音秒查（省去整份读取 10–33 KB `.js` 源码）**：
 ```bash
-npm run inspect -- <name1> <name2> ...   # 支持同时查全量 91 个 ui-lib 组件与卡槽编排/转场/运镜语法
-npm run inspect -- --search <关键词>      # 跨全库按语义关键词检索
+npm run inspect -- <name1> <name2> ...   # 支持同时查全量 94 个 ui-lib 组件与卡槽编排/转场/运镜语法
+npm run catalog -- --tier all            # 按分类/定级/槽位/素材依赖检索单源组件能力目录
 ```
 
 也可直接打开 `components/<name>.js`，读文件内 `KF.define` 里的两项（浏览器控制台用 `KF.info(name)` 取同一份信息）：

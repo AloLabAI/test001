@@ -172,6 +172,7 @@ export async function handleCompilePreviewCommand(cmd, projectId, flags) {
           noCache: Boolean(flags['no-render-cache']),
           bitrate: flags.bitrate ? String(flags.bitrate) : undefined,
           fpsOverride: flags.fps ? Number(flags.fps) : undefined,
+          workers: flags.workers ? Math.max(1, Number(flags.workers)) : undefined,
           onProgress: (msg) => console.log(msg),
         });
         const totalSec = (res.elapsedMs / 1000).toFixed(2);

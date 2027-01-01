@@ -21,4 +21,4 @@ description: >-
 2. 阅读 `projects/<projectId>/rough-cut/takes-packed.md`（及逐字稿），编写 `rough-cut/cut-plan.json`（严禁脚本代做删留决策）；无稿模式可编辑 `review-script.md` 后运行 `npm run rough-cut -- sync-review <projectId>`。
 3. 运行 `npm run rough-cut -- check <projectId> [--seam-asr]` 与只读 `npm run rough-cut -- snap <projectId>`，排查中文声学三件套、尾字截断、异常拉长词与接缝扫雷风险。
 4. 运行 `npm run rough-cut -- preview-audio <projectId>` 生成纯音频预览（`review.html` + `ed_*.mp3`），**在门禁 0 暂停等待用户听审确认**；用户报任意时间点时用 `npm run rough-cut -- map <projectId> <MM:SS>` 反查原片微调。
-5. 获批置 `approvedByUser: true` 后运行 `npm run rough-cut -- render <projectId> [--hw] [--fix-vfr]`；若继续进入动效精剪，直接运行 `npm run init -- <projectId> --from-rough-cut --theme espresso-amber`。
+5. 获批置 `approvedByUser: true` 后运行 `npm run rough-cut -- render <projectId> [--hw] [--fix-vfr]`；若继续进入动效精剪，直接运行 `npm run init -- <projectId> --from-rough-cut --theme matte-charcoal`。

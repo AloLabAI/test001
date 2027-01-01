@@ -159,30 +159,7 @@ function findBestWordBreak(
   return bestBreakIdx;
 }
 
-/**
- * Splits subtitle text cleanly into 1–2 lines respecting aspect ratio maxCharsPerLine.
- * - Supports explicit manual break via `|` (e.g. "前半句|后半句")
- * - Uses native `Intl.Segmenter('zh')` so Chinese words are never split mid-word
- * - Protects Latin proper-noun phrases (e.g. "Claude Code") and numeric units
- * - Hard-bans line-leading particles (的/了/吗/呢/啊/嘛/吧/呀) and orphan 1-char lines
- */
-export function wrapSubtitleLines(cleanedText: string, aspectRatio: AspectRatio): string[] {
-  const manualIdx = cleanedText.indexOf('|');
-  if (manualIdx > 0 && manualIdx < cleanedText.length - 1) {
-    return finalizeTwoLines(
-      cleanedText.slice(0, manualIdx),
-      cleanedText.slice(manualIdx + 1).replace(/\|/g, ' '),
-    );
-  }
-
-  const normalized = cleanedText.replace(/\|/g, '').trim();
-  const spec = SAFE_ZONES[aspectRatio];
-  const maxW = spec.maxCharsPerLine;
-
-  if (textWeight(normalized) <= maxW) {
-    return [normalized];
-  }
-
+function splitOnceOnWordBoundary(normalized: string, maxW: number): [string, string] | null {
   const hasCjk = CJK_RE.test(normalized);
 
   // Pass 1: Strict word-boundary split protecting Latin phrases in mixed CJK subtitles
@@ -196,6 +173,7 @@ export function wrapSubtitleLines(cleanedText: string, aspectRatio: AspectRatio)
   // Pass 3: Safe fallback avoiding banned line-leading particles
   if (bestBreakIdx <= 0) {
     const chars = Array.from(normalized);
+    if (chars.length < 4) return null;
     let mid = Math.ceil(chars.length / 2);
     while (
       mid < chars.length - 2 &&
@@ -203,10 +181,85 @@ export function wrapSubtitleLines(cleanedText: string, aspectRatio: AspectRatio)
     ) {
       mid += 1;
     }
-    return finalizeTwoLines(chars.slice(0, mid).join(''), chars.slice(mid).join(''));
+    const pair = finalizeTwoLines(chars.slice(0, mid).join(''), chars.slice(mid).join(''));
+    return pair.length === 2 ? [pair[0]!, pair[1]!] : null;
   }
 
-  return finalizeTwoLines(normalized.slice(0, bestBreakIdx), normalized.slice(bestBreakIdx));
+  const pair = finalizeTwoLines(normalized.slice(0, bestBreakIdx), normalized.slice(bestBreakIdx));
+  return pair.length === 2 ? [pair[0]!, pair[1]!] : null;
+}
+
+/**
+ * Splits over-limit subtitle text into sequential single-line chunks strictly respecting
+ * aspect-ratio single-line budgets (`16:9` <= 17 CJK weight, `9:16` <= 13 CJK weight),
+ * honoring explicit `|` markers, `Intl.Segmenter('zh')` word boundaries, Latin phrases,
+ * and line-leading particle bans.
+ */
+export function splitSubtitleIntoSingleLineChunks(
+  cleanedText: string,
+  aspectRatio: AspectRatio,
+): string[] {
+  const spec = SAFE_ZONES[aspectRatio];
+  const maxW = spec.maxCharsPerLine;
+
+  const initialParts = cleanedText.includes('|')
+    ? cleanedText
+        .split('|')
+        .map((p) => cleanSubtitleText(p).replace(/^[，,。、；;]+/u, '').trim())
+        .filter(Boolean)
+    : [cleanedText.trim()].filter(Boolean);
+
+  const chunks: string[] = [];
+  const queue = [...initialParts];
+  let safety = 0;
+  while (queue.length > 0 && safety < 24) {
+    safety += 1;
+    const part = queue.shift()!;
+    if (!part) continue;
+    if (textWeight(part) <= maxW) {
+      chunks.push(part);
+      continue;
+    }
+    const split = splitOnceOnWordBoundary(part, maxW);
+    if (!split || split[0] === part || split[1] === part) {
+      chunks.push(part);
+      continue;
+    }
+    queue.unshift(split[0], split[1]);
+  }
+  return chunks.length > 0 ? chunks : [cleanedText.replace(/\|/g, '').trim()];
+}
+
+/**
+ * Splits subtitle text cleanly into lines respecting aspect ratio `maxCharsPerLine` and `maxLines`.
+ * Under global single-line discipline (`maxLines: 1`), `wrapSubtitleLines` always returns 1 line
+ * (never stacking 2 simultaneous lines); multi-chunk temporal splitting is performed by
+ * `splitSubtitleIntoSingleLineChunks` inside `buildSubtitleTrack`.
+ */
+export function wrapSubtitleLines(cleanedText: string, aspectRatio: AspectRatio): string[] {
+  const spec = SAFE_ZONES[aspectRatio];
+  if (spec.maxLines <= 1) {
+    const single = cleanSubtitleText(cleanedText.replace(/\|/g, ' '));
+    return [single || cleanedText.replace(/\|/g, '').trim()];
+  }
+
+  const manualIdx = cleanedText.indexOf('|');
+  if (manualIdx > 0 && manualIdx < cleanedText.length - 1) {
+    return finalizeTwoLines(
+      cleanedText.slice(0, manualIdx),
+      cleanedText.slice(manualIdx + 1).replace(/\|/g, ' '),
+    );
+  }
+
+  const normalized = cleanedText.replace(/\|/g, '').trim();
+  const maxW = spec.maxCharsPerLine;
+
+  if (textWeight(normalized) <= maxW) {
+    return [normalized];
+  }
+
+  const split = splitOnceOnWordBoundary(normalized, maxW);
+  return split ?? [normalized];
 }
 
 function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
@@ -230,7 +283,10 @@ export function buildSubtitleTrack(params: {
     termDictionary = DEFAULT_TERM_DICTIONARY,
   } = params;
 
-  return cues.map((cue) => {
+  const spec = SAFE_ZONES[aspectRatio];
+  const out: SubtitleRenderCue[] = [];
+
+  for (const cue of cues) {
     // Apply high-confidence terminology fixes (changes text only; timestamps stay untouched)
     const termCorrected = applyTermDictionary(cue.text, {
       dict: termDictionary,
@@ -238,56 +294,80 @@ export function buildSubtitleTrack(params: {
       startSec: cue.startSec,
     }).text;
     const cleaned = cleanSubtitleText(termCorrected);
-    const lines = wrapSubtitleLines(cleaned || termCorrected, aspectRatio);
-    const plainCleaned = cleaned.replace(/\|/g, '');
+    const sourceText = cleaned || termCorrected;
 
-    // Determine dynamic collision avoidance
-    let avoidCollision = false;
+    const chunks =
+      spec.maxLines <= 1
+        ? splitSubtitleIntoSingleLineChunks(sourceText, aspectRatio)
+        : [sourceText];
 
-    for (const seg of aRollSegments) {
-      if (overlaps(cue.startSec, cue.endSec, seg.startSec, seg.endSec)) {
-        const geom = STAGING_GEOMETRY[aspectRatio][seg.layout];
-        if (geom.subtitleNeedsAvoidance) {
-          avoidCollision = true;
-          break;
-        }
-      }
-    }
+    const weights = chunks.map((ch) => Math.max(1, textWeight(ch)));
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    const totalDur = Math.max(0.08, cue.endSec - cue.startSec);
 
-    if (!avoidCollision) {
-      for (const clip of bRollClips) {
-        if (!overlaps(cue.startSec, cue.endSec, clip.startSec, clip.endSec)) {
-          continue;
-        }
-        if (clip.slotPlacement === 'overlay-bottom') {
-          avoidCollision = true;
-          break;
-        }
-      }
-    }
+    let cursor = cue.startSec;
+    for (let ci = 0; ci < chunks.length; ci += 1) {
+      const chunkText = chunks[ci]!;
+      const chunkStart = ci === 0 ? cue.startSec : Number(cursor.toFixed(3));
+      const chunkEnd =
+        ci === chunks.length - 1
+          ? cue.endSec
+          : Number(Math.min(cue.endSec - 0.04, cursor + (totalDur * weights[ci]!) / totalWeight).toFixed(3));
+      cursor = chunkEnd;
 
-    // Inherit emphasis words from overlapping storyboard segment
-    const emphasisSet = new Set<string>();
-    for (const seg of storyboardSegments) {
-      if (overlaps(cue.startSec, cue.endSec, seg.startSec, seg.endSec)) {
-        for (const word of seg.subtitleEmphasisWords) {
-          const trimmed = word.trim();
-          if (trimmed && plainCleaned.includes(trimmed)) {
-            emphasisSet.add(trimmed);
+      const lines = spec.maxLines <= 1 ? [chunkText] : wrapSubtitleLines(chunkText, aspectRatio);
+      const plainCleaned = chunkText.replace(/\|/g, '');
+
+      // Determine dynamic collision avoidance
+      let avoidCollision = false;
+
+      for (const seg of aRollSegments) {
+        if (overlaps(chunkStart, chunkEnd, seg.startSec, seg.endSec)) {
+          const geom = STAGING_GEOMETRY[aspectRatio][seg.layout];
+          if (geom.subtitleNeedsAvoidance) {
+            avoidCollision = true;
+            break;
           }
         }
       }
-    }
 
-    return {
-      index: cue.index,
-      startSec: cue.startSec,
-      endSec: cue.endSec,
-      rawText: cue.text,
-      lines,
-      // Enforce AGENTS.md single-emphasis restraint: at most 1 highlighted term per subtitle cue
-      emphasisWords: Array.from(emphasisSet).slice(0, 1),
-      avoidCollision,
-    };
-  });
+      if (!avoidCollision) {
+        for (const clip of bRollClips) {
+          if (!overlaps(chunkStart, chunkEnd, clip.startSec, clip.endSec)) {
+            continue;
+          }
+          if (clip.slotPlacement === 'overlay-bottom') {
+            avoidCollision = true;
+            break;
+          }
+        }
+      }
+
+      // Inherit emphasis words from overlapping storyboard segment
+      const emphasisSet = new Set<string>();
+      for (const seg of storyboardSegments) {
+        if (overlaps(chunkStart, chunkEnd, seg.startSec, seg.endSec)) {
+          for (const word of seg.subtitleEmphasisWords) {
+            const trimmed = word.trim();
+            if (trimmed && plainCleaned.includes(trimmed)) {
+              emphasisSet.add(trimmed);
+            }
+          }
+        }
+      }
+
+      out.push({
+        index: out.length + 1,
+        startSec: chunkStart,
+        endSec: Math.max(chunkStart + 0.04, chunkEnd),
+        rawText: chunks.length === 1 ? cue.text : chunkText,
+        lines,
+        // Enforce AGENTS.md single-emphasis restraint: at most 1 highlighted term per subtitle cue
+        emphasisWords: Array.from(emphasisSet).slice(0, 1),
+        avoidCollision,
+      });
+    }
+  }
+
+  return out;
 }

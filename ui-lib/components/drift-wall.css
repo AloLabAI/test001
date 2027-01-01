@@ -1,0 +1,624 @@
+/* kf-type-scale: off */
+/*
+  kf-drift-wall：3D 倾斜多列交替漂移卡片墙（spotlight / focus-front / ambient）。
+  默认纯文字/工具卡片矩阵，可选混入 1–3 张真实图片（items[].media），支持确定性相位锁定并沿 Z 轴抬升高亮指定卡片。
+  全量消费 --kf-color-* 与 --kf-font-* 令牌，16:9 / 9:16 独立重排，零硬编码色值与字体，零 CSS 动画。
+*/
+
+.kf-drift-wall {
+  --kf-drift-wall-radius: 1.05cqw;
+  --kf-drift-wall-pad-y: 1.05cqw;
+  --kf-drift-wall-pad-x: 1.25cqw;
+  --kf-drift-wall-tag-size: 0.78cqw;
+  --kf-drift-wall-title-size: 1.56cqw;
+  --kf-drift-wall-sub-size: 0.98cqw;
+  --kf-drift-wall-metric-size: 0.78cqw;
+  --kf-drift-wall-badge-size: 0.76cqw;
+  --kf-drift-wall-kicker-size: 0.86cqw;
+  --kf-drift-wall-headline-size: 2.35cqw;
+  --kf-drift-wall-note-size: 1.08cqw;
+  --kf-drift-wall-corner-len: 1.15cqw;
+  --kf-drift-wall-corner-thick: 0.16cqw;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] {
+  --kf-drift-wall-radius: 2.1cqw;
+  --kf-drift-wall-pad-y: 2.1cqw;
+  --kf-drift-wall-pad-x: 2.4cqw;
+  --kf-drift-wall-tag-size: 1.52cqw;
+  --kf-drift-wall-title-size: 2.9cqw;
+  --kf-drift-wall-sub-size: 1.88cqw;
+  --kf-drift-wall-metric-size: 1.55cqw;
+  --kf-drift-wall-badge-size: 1.5cqw;
+  --kf-drift-wall-kicker-size: 1.85cqw;
+  --kf-drift-wall-headline-size: 4.8cqw;
+  --kf-drift-wall-note-size: 2.25cqw;
+  --kf-drift-wall-corner-len: 2.2cqw;
+  --kf-drift-wall-corner-thick: 0.32cqw;
+}
+
+.kf-drift-wall-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+}
+
+/* 3D 透视相机视口 */
+.kf-drift-wall-viewport {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+
+.kf-drift-wall-plane {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.kf-drift-wall-col {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+/* 单张瓦片定位壳（承载 3D 位移、抬升与退暗） */
+.kf-drift-wall-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* 悬空时的深部接触阴影层 */
+.kf-drift-wall-tile-shadow {
+  position: absolute;
+  inset: 6% 4% -10% 4%;
+  border-radius: var(--kf-drift-wall-radius);
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 50%,
+    color-mix(in srgb, var(--kf-color-shadow) 85%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-accent) 18%, transparent) 46%,
+    transparent 76%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(-1.6cqw);
+}
+
+/* 卡片本体（默认暗棚阳极质感 / 浅色编辑质感） */
+.kf-drift-wall-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--kf-drift-wall-radius);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-surface) 94%, var(--kf-color-backdrop));
+  box-shadow:
+    inset 0 0.08cqw 0 color-mix(in srgb, var(--kf-color-text) 12%, transparent),
+    0 0 0 0.08cqw color-mix(in srgb, var(--kf-color-line) 95%, transparent),
+    0 0.9cqw 2.2cqw color-mix(in srgb, var(--kf-color-shadow) 88%, transparent);
+}
+
+/* 纯文字 / 工具卡内部布局 */
+.kf-drift-wall-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: var(--kf-drift-wall-pad-y) var(--kf-drift-wall-pad-x);
+  gap: 0.45cqw;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-body {
+  gap: 1.0cqw;
+}
+
+.kf-drift-wall-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5cqw;
+  min-width: 0;
+}
+
+.kf-drift-wall-tag-wrap {
+  position: relative;
+  display: inline-grid;
+  min-width: 0;
+  max-width: 72%;
+}
+
+.kf-drift-wall-tag-base,
+.kf-drift-wall-tag-hot {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36cqw;
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-drift-wall-tag-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-drift-wall-tag-base {
+  color: var(--kf-color-text-soft);
+}
+
+.kf-drift-wall-tag-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-drift-wall-dot {
+  flex: none;
+  width: 0.44cqw;
+  height: 0.44cqw;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kf-color-text-soft) 55%, transparent);
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-dot {
+  width: 0.9cqw;
+  height: 0.9cqw;
+}
+
+.kf-drift-wall-tag-hot .kf-drift-wall-dot {
+  background: var(--kf-color-accent);
+}
+
+.kf-drift-wall-metric {
+  flex: none;
+  padding: 0.16cqw 0.48cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 7%, transparent);
+  box-shadow: inset 0 0 0 0.06cqw color-mix(in srgb, var(--kf-color-line) 90%, transparent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-drift-wall-metric-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text-soft);
+  white-space: nowrap;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-metric {
+  padding: 0.34cqw 0.95cqw;
+}
+
+.kf-drift-wall-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32cqw;
+  min-width: 0;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-main {
+  gap: 0.72cqw;
+}
+
+.kf-drift-wall-title-wrap {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.kf-drift-wall-title-base,
+.kf-drift-wall-title-hot {
+  grid-area: 1 / 1;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-drift-wall-title-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.kf-drift-wall-title-base {
+  color: var(--kf-color-text);
+}
+
+.kf-drift-wall-title-hot {
+  color: var(--kf-color-accent);
+  opacity: 0;
+}
+
+.kf-drift-wall-sub {
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-drift-wall-sub-size);
+  font-weight: var(--kf-weight-regular);
+  line-height: 1.38;
+  color: var(--kf-color-text-soft);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.kf-drift-wall-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5cqw;
+}
+
+.kf-drift-wall-rail {
+  position: relative;
+  flex: 1;
+  height: 0.16cqw;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-line) 85%, transparent);
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-rail {
+  height: 0.32cqw;
+}
+
+.kf-drift-wall-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--kf-color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* 图片瓦片层（可选 1–3 张真实图片，与文字卡混排） */
+.kf-drift-wall-media-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.kf-drift-wall-media-el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kf-drift-wall-media-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--kf-color-backdrop) 84%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 30%, transparent) 44%,
+    transparent 74%
+  );
+}
+
+.kf-drift-wall-tile-has-media .kf-drift-wall-body {
+  justify-content: space-between;
+}
+
+.kf-drift-wall-tile-has-media .kf-drift-wall-tag-base {
+  padding: 0.18cqw 0.52cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 72%, transparent);
+  color: var(--kf-color-text);
+}
+
+.kf-drift-wall-tile-has-media .kf-drift-wall-tag-hot {
+  padding: 0.18cqw 0.52cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+}
+
+.kf-drift-wall-tile-has-media .kf-drift-wall-tag-hot .kf-drift-wall-dot {
+  background: var(--kf-color-on-accent);
+}
+
+.kf-drift-wall-tile-has-media .kf-drift-wall-title-hot {
+  color: var(--kf-color-text);
+}
+
+/* 休眠压暗蒙层（选中时退至 0，未选中时强化焦点层次） */
+.kf-drift-wall-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--kf-color-backdrop) 52%, transparent);
+  opacity: 0;
+}
+
+/* 选中高光描边 + 轻柔顶部反光 + 右上角 SELECTED 微标 */
+.kf-drift-wall-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: var(--kf-drift-wall-radius);
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 0.16cqw var(--kf-color-accent),
+    0 0 0 0.08cqw color-mix(in srgb, var(--kf-color-accent) 70%, transparent),
+    0 1.2cqw 3.2cqw color-mix(in srgb, var(--kf-color-accent) 26%, transparent),
+    0 2.4cqw 5.2cqw var(--kf-color-shadow);
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-glow {
+  box-shadow:
+    inset 0 0 0 0.32cqw var(--kf-color-accent),
+    0 0 0 0.14cqw color-mix(in srgb, var(--kf-color-accent) 70%, transparent),
+    0 2.0cqw 5.2cqw color-mix(in srgb, var(--kf-color-accent) 26%, transparent),
+    0 4.0cqw 8.0cqw var(--kf-color-shadow);
+}
+
+/* 选中卡外延四角精密对焦括号 */
+.kf-drift-wall-reticle {
+  position: absolute;
+  inset: -0.58cqw;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-reticle {
+  inset: -1.1cqw;
+}
+
+.kf-drift-wall-corner {
+  position: absolute;
+  width: var(--kf-drift-wall-corner-len);
+  height: var(--kf-drift-wall-corner-len);
+  border-color: var(--kf-color-accent);
+  border-style: solid;
+  border-width: 0;
+}
+
+.kf-drift-wall-corner-tl {
+  top: 0;
+  left: 0;
+  border-top-width: var(--kf-drift-wall-corner-thick);
+  border-left-width: var(--kf-drift-wall-corner-thick);
+  border-top-left-radius: 0.36cqw;
+}
+
+.kf-drift-wall-corner-tr {
+  top: 0;
+  right: 0;
+  border-top-width: var(--kf-drift-wall-corner-thick);
+  border-right-width: var(--kf-drift-wall-corner-thick);
+  border-top-right-radius: 0.36cqw;
+}
+
+.kf-drift-wall-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: var(--kf-drift-wall-corner-thick);
+  border-left-width: var(--kf-drift-wall-corner-thick);
+  border-bottom-left-radius: 0.36cqw;
+}
+
+.kf-drift-wall-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: var(--kf-drift-wall-corner-thick);
+  border-right-width: var(--kf-drift-wall-corner-thick);
+  border-bottom-right-radius: 0.36cqw;
+}
+
+/* 选中悬浮微标（位于卡片右上外沿） */
+.kf-drift-wall-badge {
+  position: absolute;
+  top: -1.32cqw;
+  right: 1.15cqw;
+  z-index: 6;
+  padding: 0.22cqw 0.65cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-drift-wall-badge-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 0.4cqw 1.2cqw color-mix(in srgb, var(--kf-color-accent) 42%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-badge {
+  top: -2.45cqw;
+  right: 2.0cqw;
+  padding: 0.44cqw 1.2cqw;
+}
+
+/* 四周景深渐隐雾层（指向舞台底床，替代重开销 mask-image） */
+.kf-drift-wall-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.kf-drift-wall-fade-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24%;
+  background: linear-gradient(
+    to bottom,
+    var(--kf-color-backdrop) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 62%, transparent) 42%,
+    transparent 100%
+  );
+}
+
+.kf-drift-wall-fade-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 26%;
+  background: linear-gradient(
+    to top,
+    var(--kf-color-backdrop) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 66%, transparent) 44%,
+    transparent 100%
+  );
+}
+
+.kf-drift-wall-fade-left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14%;
+  background: linear-gradient(
+    to right,
+    var(--kf-color-backdrop) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 52%, transparent) 46%,
+    transparent 100%
+  );
+}
+
+.kf-drift-wall-fade-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 14%;
+  background: linear-gradient(
+    to left,
+    var(--kf-color-backdrop) 0%,
+    color-mix(in srgb, var(--kf-color-backdrop) 52%, transparent) 46%,
+    transparent 100%
+  );
+}
+
+/* 可选克制标题与底部结语叠层 */
+.kf-drift-wall-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--kf-inset-y) var(--kf-inset-x);
+  pointer-events: none;
+}
+
+.kf-drift-wall-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.42cqw;
+  max-width: 68%;
+  opacity: 0;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-header {
+  max-width: 92%;
+  gap: 0.9cqw;
+}
+
+.kf-drift-wall[data-kf-variant="ambient"] .kf-drift-wall-hud {
+  justify-content: center;
+  align-items: center;
+}
+
+.kf-drift-wall[data-kf-variant="ambient"] .kf-drift-wall-header {
+  align-items: center;
+  text-align: center;
+  max-width: 82%;
+}
+
+.kf-drift-wall-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: var(--kf-drift-wall-kicker-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-drift-wall-headline {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-drift-wall-headline-size);
+  font-weight: var(--kf-weight-black);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  color: var(--kf-color-text);
+  text-shadow: 0 0.4cqw 1.6cqw color-mix(in srgb, var(--kf-color-backdrop) 86%, transparent);
+}
+
+.kf-drift-wall-note-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65cqw;
+  align-self: flex-start;
+  max-width: 78%;
+  padding: 0.52cqw 1.05cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 88%, var(--kf-color-backdrop));
+  box-shadow:
+    0 0 0 0.08cqw color-mix(in srgb, var(--kf-color-line) 95%, transparent),
+    0 0.8cqw 2.0cqw var(--kf-color-shadow);
+  opacity: 0;
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-note-bar {
+  max-width: 96%;
+  padding: 1.1cqw 2.0cqw;
+  gap: 1.2cqw;
+}
+
+.kf-drift-wall-note-dot {
+  flex: none;
+  width: 0.5cqw;
+  height: 0.5cqw;
+  border-radius: 50%;
+  background: var(--kf-color-accent);
+}
+
+.kf-drift-wall[data-kf-ratio="9:16"] .kf-drift-wall-note-dot {
+  width: 1.0cqw;
+  height: 1.0cqw;
+}
+
+.kf-drift-wall-note {
+  margin: 0;
+  font-family: var(--kf-font-sans);
+  font-size: var(--kf-drift-wall-note-size);
+  font-weight: var(--kf-weight-bold);
+  line-height: 1.35;
+  color: var(--kf-color-text);
+}

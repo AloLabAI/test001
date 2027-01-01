@@ -1226,8 +1226,495 @@
     };
   }
 
+  // Logarithmic zoom interpolation for uniform perceptual push/pull speed
+  function lnLerp(a, b, t) {
+    var u = clamp01(Number(t) || 0);
+    var v0 = Number(a);
+    var v1 = Number(b);
+    if (Number.isFinite(v0) && Number.isFinite(v1) && v0 > 0 && v1 > 0) {
+      return v0 * Math.pow(v1 / v0, u);
+    }
+    return v0 + (v1 - v0) * u;
+  }
+
+  // 240Hz RK2 (midpoint) pre-baked multi-dimensional spring track solver (100% deterministic random-access seek)
+  function springTrack(opts) {
+    var o = opts || {};
+    var durationSec = Math.max(0.05, Number(o.durationSec) || 4);
+    var stepHz = Math.max(60, Math.min(480, Math.round(Number(o.stepHz) || 240)));
+    var defaultStiffness = typeof o.stiffness === 'number' && o.stiffness > 0 ? o.stiffness : 180;
+    var defaultDamping = typeof o.damping === 'number' && o.damping >= 0 ? o.damping : 19;
+    var targetAt = typeof o.targetAt === 'function' ? o.targetAt : function () { return { x: 0, y: 0, z: 0 }; };
+
+    var initRaw = o.initial;
+    var isScalar = typeof initRaw === 'number';
+    var x = isScalar ? initRaw : Number((initRaw && initRaw.x) || 0);
+    var y = isScalar ? 0 : Number((initRaw && initRaw.y) || 0);
+    var z = isScalar ? 0 : Number((initRaw && initRaw.z) || 0);
+    var vx = 0;
+    var vy = 0;
+    var vz = 0;
+
+    var dt = 1 / stepHz;
+    var totalSteps = Math.min(120000, Math.ceil(durationSec * stepHz) + 4);
+    var xs = new Float64Array(totalSteps);
+    var ys = new Float64Array(totalSteps);
+    var zs = new Float64Array(totalSteps);
+    var vxs = new Float64Array(totalSteps);
+    var vys = new Float64Array(totalSteps);
+    var vzs = new Float64Array(totalSteps);
+
+    function readTarget(t) {
+      var raw = targetAt(t);
+      if (typeof raw === 'number') {
+        return { x: raw, y: 0, z: 0, k: defaultStiffness, c: defaultDamping };
+      }
+      var r = raw || {};
+      var tx = typeof r.value === 'number' ? r.value : Number(r.x || 0);
+      var ty = Number(r.y || 0);
+      var tz = Number(r.z || 0);
+      var k = typeof r.stiffness === 'number' && r.stiffness > 0 ? r.stiffness : defaultStiffness;
+      var c = typeof r.damping === 'number' && r.damping >= 0 ? r.damping : defaultDamping;
+      return { x: tx, y: ty, z: tz, k: k, c: c };
+    }
+
+    for (var i = 0; i < totalSteps; i += 1) {
+      var t = i * dt;
+      xs[i] = x;
+      ys[i] = y;
+      zs[i] = z;
+      vxs[i] = vx;
+      vys[i] = vy;
+      vzs[i] = vz;
+
+      var tgt = readTarget(t);
+      var ax1 = tgt.k * (tgt.x - x) - tgt.c * vx;
+      var ay1 = tgt.k * (tgt.y - y) - tgt.c * vy;
+      var az1 = tgt.k * (tgt.z - z) - tgt.c * vz;
+
+      var xm = x + vx * dt * 0.5;
+      var ym = y + vy * dt * 0.5;
+      var zm = z + vz * dt * 0.5;
+      var vxm = vx + ax1 * dt * 0.5;
+      var vym = vy + ay1 * dt * 0.5;
+      var vzm = vz + az1 * dt * 0.5;
+
+      var tgtMid = readTarget(t + dt * 0.5);
+      var ax2 = tgtMid.k * (tgtMid.x - xm) - tgtMid.c * vxm;
+      var ay2 = tgtMid.k * (tgtMid.y - ym) - tgtMid.c * vym;
+      var az2 = tgtMid.k * (tgtMid.z - zm) - tgtMid.c * vzm;
+
+      x += vxm * dt;
+      y += vym * dt;
+      z += vzm * dt;
+      vx += ax2 * dt;
+      vy += ay2 * dt;
+      vz += az2 * dt;
+    }
+
+    function sample(tSec) {
+      var f = Math.max(0, Math.min(totalSteps - 1.0001, (Number(tSec) || 0) * stepHz));
+      var i0 = Math.floor(f);
+      var i1 = i0 + 1;
+      var a = f - i0;
+      var sx = xs[i0] + (xs[i1] - xs[i0]) * a;
+      var sy = ys[i0] + (ys[i1] - ys[i0]) * a;
+      var sz = zs[i0] + (zs[i1] - zs[i0]) * a;
+      return {
+        value: sx,
+        x: sx,
+        y: sy,
+        z: sz,
+        vx: vxs[i0] + (vxs[i1] - vxs[i0]) * a,
+        vy: vys[i0] + (vys[i1] - vys[i0]) * a,
+        vz: vzs[i0] + (vzs[i1] - vzs[i0]) * a,
+      };
+    }
+
+    return { sample: sample, durationSec: durationSec, stepHz: stepHz };
+  }
+
+  // MIT cursor gesture curves, adaptive tilt, click compression, spline routing & 240Hz drag pendulum
+  // (Cursor route & dragSwing math adapted from Shouzhuo-Video-Projects/05-cursor-video/video/shared/cursor, MIT License)
+  var CURSOR_GESTURE_CURVES = {
+    approach: cubicBezier(0.18, 0.88, 0.28, 1),
+    strike: cubicBezier(0.45, 0, 0.22, 1),
+    exit: cubicBezier(0.42, 0, 1, 0.6),
+    softLand: MOTION_CURVES.softLand,
+  };
+
+  function adaptiveTiltDeg(opts) {
+    var o = opts || {};
+    var vx = Number(o.vx) || 0;
+    var vy = Number(o.vy) || 0;
+    var refSpeed = Number(o.refSpeed) || 60;
+    var maxTilt = typeof o.maxTiltDeg === 'number' && Number.isFinite(o.maxTiltDeg) ? Math.max(0, o.maxTiltDeg) : 26;
+    var exp = typeof o.speedExponent === 'number' && Number.isFinite(o.speedExponent) ? o.speedExponent : 0.85;
+    var speed = Math.hypot(vx, vy);
+    if (speed < 1e-5 || refSpeed <= 1e-5 || maxTilt <= 0) return 0;
+    var speedNorm = clamp01(speed / refSpeed);
+    var dirX = Math.tanh(vx / (0.35 * refSpeed));
+    var dirFallback = (1 - Math.abs(dirX)) * Math.tanh(vy / (1.2 * refSpeed)) * 0.25;
+    var dirFactor = Math.max(-1, Math.min(1, dirX + dirFallback));
+    return maxTilt * Math.pow(speedNorm, exp) * dirFactor;
+  }
+
+  function clickScale(elapsedSec, clickDurSec) {
+    var dur = typeof clickDurSec === 'number' && clickDurSec > 0 ? clickDurSec : 4 / 30;
+    var dt = Number(elapsedSec);
+    if (!Number.isFinite(dt) || dt <= 0 || dt >= dur) return 1;
+    var u = clamp01(dt / dur);
+    return 1 - 0.18 * Math.sin(Math.PI * Math.pow(u, 0.75));
+  }
+
+  // Natural cubic spline + arc-length parameterized cursor route (2pt quad arc or Npt spline)
+  function cursorRoute(opts) {
+    var o = opts || {};
+    var rawPts = Array.isArray(o.points) ? o.points : [];
+    var pts = rawPts.map(function (p) {
+      return { x: Number(p && p.x || 0), y: Number(p && p.y || 0) };
+    });
+    var start = Number(o.start) || 0;
+    var duration = Math.max(0.05, Number(o.duration) || 0.8);
+    var arc = typeof o.arc === 'number' && Number.isFinite(o.arc) ? o.arc : 0.12;
+    var maxTiltDeg = typeof o.maxTiltDeg === 'number' && Number.isFinite(o.maxTiltDeg) ? o.maxTiltDeg : 26;
+    var curveFn = typeof o.curve === 'function'
+      ? o.curve
+      : (CURSOR_GESTURE_CURVES[o.curve] || resolveEase(o.curve || 'approach'));
+
+    if (pts.length === 0) {
+      return {
+        start: start,
+        end: start + duration,
+        totalLength: 0,
+        sample: function () { return { x: 0, y: 0, vx: 0, vy: 0, progress: 0, tiltDeg: 0, headingDeg: 0 }; },
+      };
+    }
+    if (pts.length === 1) {
+      return {
+        start: start,
+        end: start + duration,
+        totalLength: 0,
+        sample: function () { return { x: pts[0].x, y: pts[0].y, vx: 0, vy: 0, progress: 1, tiltDeg: 0, headingDeg: 0 }; },
+      };
+    }
+
+    // Deduplicate near-identical consecutive points safely
+    var clean = [pts[0]];
+    for (var di = 1; di < pts.length; di += 1) {
+      var prevP = clean[clean.length - 1];
+      if (Math.hypot(pts[di].x - prevP.x, pts[di].y - prevP.y) > 1e-4) {
+        clean.push(pts[di]);
+      }
+    }
+    if (clean.length === 1) {
+      return {
+        start: start,
+        end: start + duration,
+        totalLength: 0,
+        sample: function () { return { x: clean[0].x, y: clean[0].y, vx: 0, vy: 0, progress: 1, tiltDeg: 0, headingDeg: 0 }; },
+      };
+    }
+
+    var evalRaw;
+    var segCount;
+    if (clean.length === 2) {
+      var p0 = clean[0];
+      var p1 = clean[1];
+      var ddx = p1.x - p0.x;
+      var ddy = p1.y - p0.y;
+      var dist01 = Math.hypot(ddx, ddy) || 1;
+      var ctrlX = (p0.x + p1.x) * 0.5 + (-ddy / dist01) * dist01 * arc;
+      var ctrlY = (p0.y + p1.y) * 0.5 + (ddx / dist01) * dist01 * arc;
+      segCount = 1;
+      evalRaw = function (_seg, u) {
+        var inv = 1 - u;
+        var x = inv * inv * p0.x + 2 * inv * u * ctrlX + u * u * p1.x;
+        var y = inv * inv * p0.y + 2 * inv * u * ctrlY + u * u * p1.y;
+        var tx = 2 * inv * (ctrlX - p0.x) + 2 * u * (p1.x - ctrlX);
+        var ty = 2 * inv * (ctrlY - p0.y) + 2 * u * (p1.y - ctrlY);
+        return { x: x, y: y, tx: tx, ty: ty };
+      };
+    } else {
+      // Natural cubic spline parameterized by chord length
+      var n = clean.length - 1;
+      var h = [];
+      for (var si = 0; si < n; si += 1) {
+        h.push(Math.max(1e-4, Math.hypot(clean[si + 1].x - clean[si].x, clean[si + 1].y - clean[si].y)));
+      }
+      function solveAxis(key) {
+        var vals = clean.map(function (pt) { return pt[key]; });
+        var slopes = [];
+        for (var k = 0; k < n; k += 1) slopes.push((vals[k + 1] - vals[k]) / h[k]);
+        var upper = new Float64Array(n + 1);
+        var second = new Float64Array(n + 1);
+        for (var k2 = 1; k2 < n; k2 += 1) {
+          var left = h[k2 - 1];
+          var right = h[k2];
+          var delta = slopes[k2] - slopes[k2 - 1];
+          var pivot = 2 * (left + right) - left * upper[k2 - 1];
+          upper[k2] = right / pivot;
+          second[k2] = (6 * delta - left * second[k2 - 1]) / pivot;
+        }
+        for (var k3 = n - 1; k3 >= 0; k3 -= 1) {
+          second[k3] -= upper[k3] * second[k3 + 1];
+        }
+        return function (seg, u) {
+          var v = 1 - u;
+          var d = h[seg];
+          var a = second[seg];
+          var b = second[seg + 1];
+          return [
+            v * vals[seg] + u * vals[seg + 1] + ((d * d) / 6) * ((v * v * v - v) * a + (u * u * u - u) * b),
+            slopes[seg] + (d / 6) * ((1 - 3 * v * v) * a + (3 * u * u - 1) * b),
+          ];
+        };
+      }
+      var axisX = solveAxis('x');
+      var axisY = solveAxis('y');
+      segCount = n;
+      evalRaw = function (seg, u) {
+        var rx = axisX(seg, u);
+        var ry = axisY(seg, u);
+        return { x: rx[0], y: ry[0], tx: rx[1], ty: ry[1] };
+      };
+    }
+
+    var STEPS = 96;
+    var totalSamples = segCount * STEPS;
+    var lengths = new Float64Array(totalSamples + 1);
+    var totalLen = 0;
+    var prevSample = evalRaw(0, 0);
+    for (var sIdx = 0; sIdx < segCount; sIdx += 1) {
+      for (var step = 1; step <= STEPS; step += 1) {
+        var curSample = evalRaw(sIdx, step / STEPS);
+        totalLen += Math.hypot(curSample.x - prevSample.x, curSample.y - prevSample.y);
+        lengths[sIdx * STEPS + step] = totalLen;
+        prevSample = curSample;
+      }
+    }
+
+    function poseAtArc(arcS) {
+      if (arcS <= 0 || totalLen < 1e-6) {
+        var pStart = evalRaw(0, 0);
+        return { x: pStart.x, y: pStart.y, headingDeg: (Math.atan2(pStart.ty, pStart.tx) * 180) / Math.PI };
+      }
+      if (arcS >= totalLen) {
+        var pEnd = evalRaw(segCount - 1, 1);
+        return { x: pEnd.x, y: pEnd.y, headingDeg: (Math.atan2(pEnd.ty, pEnd.tx) * 180) / Math.PI };
+      }
+      var lo = 0;
+      var hi = totalSamples;
+      while (hi - lo > 1) {
+        var mid = (lo + hi) >> 1;
+        if (lengths[mid] < arcS) lo = mid;
+        else hi = mid;
+      }
+      var span = Math.max(1e-9, lengths[hi] - lengths[lo]);
+      var frac = (arcS - lengths[lo]) / span;
+      var seg = Math.min(segCount - 1, Math.floor(lo / STEPS));
+      var localU = ((lo % STEPS) + frac) / STEPS;
+      var res = evalRaw(seg, clamp01(localU));
+      return { x: res.x, y: res.y, headingDeg: (Math.atan2(res.ty, res.tx) * 180) / Math.PI };
+    }
+
+    var refSpeed = Math.max(10, (totalLen / duration) * 1.45);
+    function sample(tSec) {
+      var rawU = clamp01(((Number(tSec) || 0) - start) / duration);
+      var prog = curveFn(rawU);
+      var pose = poseAtArc(prog * totalLen);
+      var eps = 0.004;
+      var u0 = clamp01(rawU - eps);
+      var u1 = clamp01(rawU + eps);
+      var vx = 0;
+      var vy = 0;
+      if (u1 > u0 && rawU > 0.001 && rawU < 0.999) {
+        var pA = poseAtArc(curveFn(u0) * totalLen);
+        var pB = poseAtArc(curveFn(u1) * totalLen);
+        var dtSec = (u1 - u0) * duration;
+        vx = (pB.x - pA.x) / dtSec;
+        vy = (pB.y - pA.y) / dtSec;
+      }
+      var tiltDeg = adaptiveTiltDeg({ vx: vx, vy: vy, refSpeed: refSpeed, maxTiltDeg: maxTiltDeg });
+      return {
+        x: pose.x,
+        y: pose.y,
+        vx: vx,
+        vy: vy,
+        progress: prog,
+        tiltDeg: tiltDeg,
+        headingDeg: pose.headingDeg,
+      };
+    }
+
+    return { start: start, end: start + duration, totalLength: totalLen, sample: sample };
+  }
+
+  // 240Hz analytical damped pendulum drag-swing solver (MIT port from 05-cursor-video/video/shared/cursor/drag-swing.js)
+  function dragSwing(opts) {
+    var o = opts || {};
+    var from = o.from || { x: 0, y: 0 };
+    var to = o.to || { x: 0, y: 0 };
+    var via = Array.isArray(o.via) ? o.via : [];
+    var at = typeof o.at === 'number' && Number.isFinite(o.at) ? o.at : 0;
+    var duration = typeof o.duration === 'number' && o.duration > 0 ? o.duration : 1.52;
+    var arc = typeof o.arc === 'number' && Number.isFinite(o.arc) ? o.arc : -0.09;
+    var pin = o.pin || { x: 0, y: -82 };
+    var tilt = typeof o.tilt === 'number' && o.tilt >= 0 ? o.tilt : 30;
+    var swing = typeof o.swing === 'number' && o.swing >= 0 ? o.swing : 0.33;
+    var settle = typeof o.settle === 'number' && o.settle >= 0 ? o.settle : 0.075;
+
+    function bx(t) { return 3 * (1 - t) * t * (0.58 * (1 - t) + 0.22 * t) + t * t * t; }
+    function dragCurve(u) {
+      if (u <= 0 || u >= 1) return [clamp01(u), 0];
+      var lo = 0;
+      var hi = 1;
+      for (var i = 0; i < 28; i += 1) {
+        var m = (lo + hi) * 0.5;
+        if (bx(m) < u) lo = m;
+        else hi = m;
+      }
+      var t = (lo + hi) * 0.5;
+      var q = 1 - t;
+      return [t * t * (3 - 2 * t), (2 * q * t) / (0.58 * q * q - 0.72 * q * t + 0.78 * t * t)];
+    }
+    var peakU = bx(Math.sqrt(0.58) / (Math.sqrt(0.58) + Math.sqrt(0.78)));
+    function smooth(v) { var c = clamp01(v); return c * c * (3 - 2 * c); }
+
+    function legPosition(leg, t) {
+      var dx = leg.to.x - leg.from.x;
+      var dy = leg.to.y - leg.from.y;
+      var dur = leg.end - leg.start;
+      var cv = dragCurve((t - leg.start) / dur);
+      var v = cv[0];
+      var d = cv[1];
+      var bow = 2 * leg.arc * v * (1 - v);
+      var bend = 2 * leg.arc * (1 - 2 * v);
+      return {
+        x: leg.from.x + dx * v - dy * bow,
+        y: leg.from.y + dy * v + dx * bow,
+        vx: ((dx - dy * bend) * d) / dur,
+        vy: ((dy + dx * bend) * d) / dur,
+        progress: v,
+      };
+    }
+
+    var px = Number(pin.x || 0);
+    var py = Number(pin.y || 0);
+    var arm = Math.max(48, Math.hypot(px, py));
+    var curStart = at;
+    var origin = { x: Number(from.x || 0), y: Number(from.y || 0) };
+    var waypoints = via.concat([to]);
+    var legs = waypoints.map(function (pt, idx) {
+      var hold = idx < via.length && typeof pt.hold === 'number' && pt.hold > 0 ? pt.hold : 0;
+      var legEnd = curStart + duration;
+      var target = { x: Number(pt.x || 0), y: Number(pt.y || 0) };
+      var leg = { from: origin, to: target, start: curStart, end: legEnd, peak: curStart + peakU * duration, arc: arc };
+      origin = target;
+      curStart = legEnd + hold;
+      return leg;
+    });
+    var totalEnd = legs[legs.length - 1].end;
+
+    // Bake 240Hz exact damped harmonic pendulum + wrist tilt
+    var wrist = 0;
+    var angle = 0;
+    var rate = 0;
+    var body = 0;
+    var prevV = 0;
+    var tracks = [];
+    for (var li = 0; li < legs.length; li += 1) {
+      var leg = legs[li];
+      var finish = li + 1 < legs.length ? legs[li + 1].start : leg.end;
+      var dir = Math.sign(leg.to.x - leg.from.x);
+      var rest = finish - leg.end >= 0.5 - 1e-9;
+      var place = li === legs.length - 1;
+
+      function bakeSegment(a, b, moving) {
+        var n = Math.min(16384, Math.max(4, Math.ceil((b - a) * 240 - 1e-8)));
+        var dt = (b - a) / n;
+        var handArr = new Float64Array(n + 1);
+        var angleArr = new Float64Array(n + 1);
+        var decay = 6.35;
+        var freq = 6.8;
+        var fall = Math.exp(-decay * dt);
+        var cosF = fall * Math.cos(freq * dt);
+        var sinF = (fall * Math.sin(freq * dt)) / freq;
+        var wristFollow = 1 - Math.exp(-dt / 0.032);
+        var bodyFollow = 1 - Math.exp(-dt / 0.084);
+        angleArr[0] = body;
+        for (var j = 1; j <= n; j += 1) {
+          var t = j === n ? b : a + j * dt;
+          var v = moving && dir ? legPosition(leg, t).vx : 0;
+          wrist += (v - wrist) * wristFollow;
+          var closing = smooth((leg.end - t) / Math.min(0.26, (leg.end - leg.start) * 0.24));
+          handArr[j] = tilt * Math.tanh((wrist * 0.042) / arm) * closing;
+          rate += (v - prevV) / (0.55 * arm);
+          prevV = v;
+          var nextAngle = (cosF + decay * sinF) * angle + sinF * rate;
+          rate = (cosF - decay * sinF) * rate - (freq * freq + decay * decay) * sinF * angle;
+          angle = nextAngle;
+          var limit = dir * angle >= 0 ? swing : Math.min(swing, settle);
+          var target = limit ? limit * Math.tanh((swing * angle) / limit) : 0;
+          body += (target - body) * bodyFollow;
+          var levelAt = dir ? finish : Math.min(leg.start + 0.55, leg.end);
+          var level = !dir || place || rest ? smooth((levelAt - t) / Math.min(0.16, (leg.end - leg.start) * 0.2)) : 1;
+          angleArr[j] = body * level;
+        }
+        return function (t) {
+          var f = clamp01((t - a) / Math.max(1e-6, b - a)) * n;
+          var idx = Math.min(n - 1, Math.floor(f));
+          var frac = f - idx;
+          return [
+            handArr[idx] + (handArr[idx + 1] - handArr[idx]) * frac,
+            angleArr[idx] + (angleArr[idx + 1] - angleArr[idx]) * frac,
+          ];
+        };
+      }
+
+      var moveFn = bakeSegment(leg.start, leg.end, true);
+      wrist = 0;
+      if (!dir) { angle = 0; rate = 0; body = 0; }
+      var holdFn = finish > leg.end ? bakeSegment(leg.end, finish, false) : null;
+      if (rest) { angle = 0; rate = 0; body = 0; }
+      tracks.push({ move: moveFn, hold: holdFn, end: leg.end });
+    }
+
+    function sample(tSec) {
+      var t = Number(tSec) || 0;
+      var i = 0;
+      for (var k = legs.length - 1; k >= 0; k -= 1) {
+        if (legs[k].start <= t) { i = k; break; }
+      }
+      var pos = legPosition(legs[i], t);
+      var tr = tracks[i];
+      var swingPair = t <= at || t >= totalEnd ? [0, 0] : (tr.hold && t >= tr.end ? tr.hold(t) : tr.move(t));
+      var tiltDeg = swingPair[0];
+      var bodyAngle = swingPair[1];
+      var co = Math.cos(bodyAngle);
+      var si = Math.sin(bodyAngle);
+      return {
+        x: pos.x,
+        y: pos.y,
+        vx: pos.vx,
+        vy: pos.vy,
+        progress: (i + pos.progress) / legs.length,
+        tiltDeg: tiltDeg,
+        body: {
+          x: pos.x - px * co + py * si,
+          y: pos.y - px * si - py * co,
+          angle: bodyAngle,
+          angleDeg: (bodyAngle * 180) / Math.PI,
+        },
+        released: t >= totalEnd,
+      };
+    }
+
+    return { sample: sample, peak: legs[0].peak, end: totalEnd, legs: legs };
+  }
+
   var KFTimeline = {
-    version: '1.3.0',
+    version: '1.4.0',
     license: 'MIT',
     timeline: createTimeline,
     resolveEase: resolveEase,
@@ -1235,10 +1722,13 @@
     motion: {
       cubicBezier: cubicBezier,
       curves: MOTION_CURVES,
+      cursorCurves: CURSOR_GESTURE_CURVES,
+      lnLerp: lnLerp,
       staggerAt: staggerAt,
       accelStaggerAt: accelStaggerAt,
       aliveOffset: aliveOffset,
       hitScale: hitScale,
+      clickScale: clickScale,
       glowAt: glowAt,
       beats: beats,
       morphRect: morphRect,
@@ -1248,6 +1738,10 @@
       pathPointAt: pathPointAt,
       countValue: countValue,
       spring: spring,
+      springTrack: springTrack,
+      adaptiveTiltDeg: adaptiveTiltDeg,
+      cursorRoute: cursorRoute,
+      dragSwing: dragSwing,
       velocityBlur: velocityBlur,
       ensureDirectionalBlurSvg: ensureDirectionalBlurSvg,
     },

@@ -292,6 +292,44 @@ function extractFrameFromMp4(mp4Path: string, atSec: number, outPath: string): v
  * - `mobile-preview.jpg`: 1/3 mobile-scale readability check sheet
  * - `manifest.json`: clean metadata for spawning an uncontaminated blind-review subagent
  */
+export function filterReviewGroupsBySegments(
+  groups: readonly ReviewGroupSpec[],
+  segmentIds: readonly string[],
+): ReviewGroupSpec[] {
+  if (groups.length === 0 || segmentIds.length === 0) return [...groups];
+  const want = new Set(segmentIds.map((s) => s.trim()).filter(Boolean));
+  if (want.size === 0) return [...groups];
+  const includeIndices = new Set<number>([0]); // Always keep baseline opening group for A/B pairs
+  groups.forEach((g, idx) => {
+    const matched =
+      want.has(g.id) || Array.from(want).some((sid) => g.label.includes(sid));
+    if (matched) {
+      includeIndices.add(idx);
+      if (idx > 0) includeIndices.add(idx - 1);
+      if (idx + 1 < groups.length) includeIndices.add(idx + 1);
+    }
+  });
+  return groups.filter((_, idx) => includeIndices.has(idx));
+}
+
+/**
+ * Sorts HyperFrames snapshot PNGs numerically by frame index (`frame-00-at-...` .. `frame-100-at-...`).
+ * Plain lexicographic `.sort()` misorders index >= 100 (`frame-100` before `frame-11`).
+ */
+export function sortSnapshotFrameFiles(files: readonly string[]): string[] {
+  const parseIdx = (name: string): number => {
+    const m = /^frame-(\d+)-at-/i.exec(name);
+    return m ? Number(m[1]) : Number.POSITIVE_INFINITY;
+  };
+  return files
+    .filter((f) => /^frame-\d+-at-.*\.png$/i.test(f))
+    .slice()
+    .sort((a, b) => {
+      const diff = parseIdx(a) - parseIdx(b);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    });
+}
+
 export function generateReviewPack(options: {
   studioRoot: string;
   projectDir: string;
@@ -299,6 +337,8 @@ export function generateReviewPack(options: {
   fromSnapshots?: boolean;
   intervalSec?: number;
   framesPerStrip?: number;
+  /** Optional segment IDs (e.g. ['seg-03','seg-07']) for targeted post-fix re-review (includes baseline + ±1 neighbors). */
+  segmentIds?: string[];
 }): ReviewPackManifest {
   const { studioRoot, projectDir } = options;
   const framesPerStrip = options.framesPerStrip ?? 6;
@@ -330,7 +370,11 @@ export function generateReviewPack(options: {
   fs.rmSync(reviewDir, { recursive: true, force: true });
   fs.mkdirSync(tmpFramesDir, { recursive: true });
 
-  const groups = buildReviewGroups(storyboard, framesPerStrip);
+  const allGroups = buildReviewGroups(storyboard, framesPerStrip);
+  const groups =
+    options.segmentIds && options.segmentIds.length > 0
+      ? filterReviewGroupsBySegments(allGroups, options.segmentIds)
+      : allGroups;
   const overviewTimes = buildOverviewTimestamps(storyboard.durationSec, intervalSec);
   const mobileTimes = groups.map((g) => roundTime((g.startSec + g.endSec) / 2));
 
@@ -367,10 +411,7 @@ export function generateReviewPack(options: {
         `hyperframes snapshot 执行失败：${snapRes.stderr || snapRes.stdout || `exit ${snapRes.status}`}`,
       );
     }
-    const produced = fs
-      .readdirSync(tmpFramesDir)
-      .filter((f) => /^frame-\d+-at-.*\.png$/i.test(f))
-      .sort();
+    const produced = sortSnapshotFrameFiles(fs.readdirSync(tmpFramesDir));
     if (produced.length !== sortedKeys.length) {
       throw new Error(
         `snapshot 产出帧数 (${produced.length}) 与请求时间戳数 (${sortedKeys.length}) 不匹配`,

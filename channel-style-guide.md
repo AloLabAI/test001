@@ -1,61 +1,42 @@
 # 频道视觉宪法 · Channel Style Guide
 
-> 剪辑出片前必读。来源：`assets/taste-board/` 9 张参考截图（文件名 = 喜欢理由）的拆解结论。
-> 配方的可复制 JSON 见 [composition-recipes.md](.agents/skills/talking-head-editor/references/composition-recipes.md)；组件分级用 `npm run tier -- list` 查看。
+> 剪辑出片前必读（由 `assets/taste-board/` 9 张参考图沉淀）。R0–R6 构图配方、修辞视听语法与最小 JSON 见 [director-playbook.md](.agents/skills/talking-head-editor/references/director-playbook.md)；单源组件主力池查 `npm run catalog`，分级管理查 `npm run tier -- list`。
 
 ## 一句话审美：满而不乱
 
-- **饱满**不靠堆卡片，靠三件事：
-  1. **内容铺得开、字够大**：16:9 画面内内容区横向占 85–90%，两侧边距 5–8%；正文字高约占画面高度 3.5–5%，标题 7–15%。引擎已自动放大分屏 / 侧栏里的字（槽位感知字阶），**不要再手写字号补偿**。
-  2. **底下永远有一层有质感的底床**：模糊视频 / 压暗截图墙 / 点阵纹理 / 干净纯白，四选一，一期固定一种。
-  3. **模块内字号反差大**：英文小眉标 → 中文巨标题 → 小副句 → 强调色大数字。
-- **克制**体现在：一个画面只用一个强调色；不加装饰图标、霓虹、3D 翻转等炫技；用细线分隔代替卡片底；角落固定 Logo。
+- **饱满**：16:9 横向占 85–90%（留边 5–8%）、重心靠中轴拒贴边；正文 3.5–5%、大标 7–15%；字号由引擎按槽位自动放大，**禁手写补偿**。
+- **克制**：单镜 1 个 `--kf-color-accent`（关键数字/激活标/高亮卡/单句≤1词）；禁霓虹/渐变/多层卡底/假底框/半透明标注字/穿中退场；同素材跨镜统一比例与卡片质感，具名工具配 Logo。
 
-## 五条共同 DNA
+## 五条视觉 DNA
 
-1. **一期一个强调色**，单镜只消费当前 `--kf-color-accent`，每句字幕最多 1 处重点词。
-2. **4 级字阶**：英文眉标（字距拉开）→ 中文巨标 → 副句 → 强调色数字。
-3. **底床永不空**：全出血镜头不允许纯平空底。
-4. **网格占满 + 一主一辅**：左文右窗（约 35 : 55）、三等分、三栏对称；主窗承载素材，辅栏是无卡底纯排印。
-5. **常驻导航**：角标 Logo、顶部面包屑、步骤条、STEP 进度，观众随时知道在哪。
+1. **单强调色**：默认皮肤 `matte-charcoal`（阳极炭黑 `#161617` 零点阵纯底 + 陶土暖橙 `#e0824c` + `cinema-clean` 字幕），可选 `smoked-ember` / `espresso-amber` / `studio-obsidian`；仅多工具横评可按章节切换 `accentOverride`。
+2. **4 级字阶**：英文小眉标（字距拉开）→ 中文巨标 → 副句 → 强调色大数字；数据优先巨字排印，仅趋势/排名才用图表。
+3. **底床统一**：全期固定 1 种底床风格（默认 `matte-charcoal` 阳极炭黑纯底，或按需启用统一 `backdropMedia` 模糊视频 / 压暗截图墙 / 浅色纯白），全出血镜头不留呆板孤卡。
+4. **一主一辅**：双栏最多 1 个主窗（素材/图表）+ 1 个无卡底纯排印辅栏（`transparent` 变体），禁止两张重卡底同屏。
+5. **常驻导航**：教程与多章盘点用角标 Logo、顶部 `stageChrome` / `subTabs` / `sectionHeader` 固定骨架，位置前后统一。
 
-## 六个构图配方（分镜每镜必填 `recipe`）
+## 构图配方与密度底线
 
-| `recipe` | 名称 | 参考图 | 结构（从底到顶） | 典型用途 |
-|---|---|---|---|---|
-| `hero-type` | R1 巨字宣言 | 喜欢大字、画面克制 | 底床（压暗截图墙 / 纯色）→ 巨字栈（眉标 + 巨标 + 强调数字 + 副句）→ 可选浮动实证卡 | 开场钩子、核心结论 |
-| `speaker-sidebar` | R2 真人侧栏 | 喜欢左侧排版 | 真人全屏 → 单侧压暗（`scrimStrength: "strong"`）→ 侧栏模块栈（标题 → 重点句 → 编号行 → 数值/进度） | 观点陈述、列要点，真人不退场 |
-| `text-window` | R3 左文右窗 | 喜欢左右排版、喜欢左右组件排版、喜欢整体排版2 | 底床 → `window-right` 主窗（截图 / 录屏 / 图表）→ `column-left` 排印栏（眉标 + 标题 + 清单 / 榜单）→ 可选左下圆头像 | 工具实测、评测、数据互证 |
-| `tutorial-console` | R4 教程控制台 | 喜欢整体排版 | 浅底 → 顶部面包屑 + 步骤条（`stageChrome: stepper`）→ 中设备 / 截图 → 放大引线框 + STEP 进度 → 左下圆头像 | 手把手教程、多步操作 |
-| `triptych` | R5 三联 | 喜欢画面干净、画面克制干净 | 底床（模糊视频 / 纯白）→ 三等分列（巨字 + 细线 + 标签 + 大数字，或三张异构白卡） | 三个并列卖点 / 数据 / 步骤 |
-| `chapter-page` | R6 章节页 | 画面克制 | 纯色 → 强调色编号 + 巨标 + 小副标 + 角标 Logo | 章节切换（一期固定一种样式） |
-
-**密度底线**（`storyboard-lint` 会提醒）：全出血镜头至少「底床 + 主模块 + 1 个辅助层或常驻导航」；真人全屏镜头至少「真人 + 侧栏 / 叠层 1 个」。
+- 每镜必填 `segment.recipe`（`R0 pure-speaker` 与 `R1–R6` 完整结构与 JSON 模板见 [director-playbook.md](.agents/skills/talking-head-editor/references/director-playbook.md)）。
+- 密度底线：全出血镜头至少「底床 + 主模块 + 1 个辅助层/常驻导航」；真人全屏有内容时至少「真人 + 1 个侧栏/叠层」（纯过渡/呼吸句标 `pure-speaker`）。
 
 ## 组件分级（`channel-profile.json` → `componentTiers`）
 
-| 档位 | 推荐打分 | 规则 |
-|---|---|---|
-| 招牌 | +1.2，且不受跨期冷却影响 | 频道的视觉语言，优先用、可以反复用 |
-| 常用 | +0.6 | 风格兼容，按语义用 |
-| 慎用 | −1.5 | 偏炫技或装饰；要用必须在 `motionRationale` 写「慎用理由：……」 |
-| 禁用 | 不进候选，`validate` 报错 | 明确不要的 |
+| 档位 | 规则 |
+| :--- | :--- |
+| 招牌 `signature` | 频道核心视觉语言，进入 `npm run brief` / `npm run catalog` 主力池且豁免跨期高频标记 |
+| 常用 `preferred` | 频道兼容主力，进入主力池，按修辞语法与本期语汇包选用 |
+| 慎用 `caution` | 偏炫技/装饰；不进默认主力池，启用须在 `motionRationale` 写「慎用理由：…」 |
+| 禁用 `banned` | 不进目录，`validate` 硬拦截 |
 
 ```bash
 npm run tier -- list
-npm run tier -- set signature <id...>       # 也支持 media-frame:stops 这类相机模式
+npm run tier -- set signature <id...>   # 例：media-stage clean-heading
 npm run tier -- set caution <id...>
 npm run tier -- clear <id...>
 ```
 
-## 字阶（引擎自动）
+## 字阶与参考板维护
 
-- 组件放进分屏、侧栏、文字栏时，引擎按格子宽度自动放大字号（全出血 ×1.35，半宽分屏约 ×1.69，窄栏封顶 ×1.7），超大标题不再放大。
-- 整体再大 / 小一点：改 `channel-profile.json` → `typography.boost`（如 1.1 / 0.9）。一键关闭：`typography.autoScale: false`。
-- 单镜手动覆盖：`bRoll.typeScale` 或 `overlays[].typeScale`（0.8–2.2）。
-- 新组件或改组件后，用 `npm run studio -- slot-gallery` 生成「组件 × 槽位」接触表目检。
-
-## 参考板维护
-
-- 新的喜欢的截图直接放进 `assets/taste-board/`，文件名写喜欢理由；不喜欢的也可以放，文件名以「不要」开头。
-- 参考板积累到一定量后，让 AI 重新拆解并更新本文件与配方。
+- 自动字阶由 `channel-profile.json` → `typography` 控制（`boost` 微调、`autoScale: false` 关闭；单镜用 `typeScale: 0.8–2.2`）；改组件后跑 `npm run studio -- slot-gallery` 目检。
+- 新参考截图放入 `assets/taste-board/`（文件名写喜欢理由，不喜欢以「不要」开头），积累后更新本文件。

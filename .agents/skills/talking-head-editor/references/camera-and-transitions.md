@@ -55,7 +55,7 @@
 | **`extract-box`** | 前槽 / 前镜 | ✅ | 原图退暗，高亮焦点框带单强调边原地抽离放大成下槽（`media-stage` / `media-crash-zoom` 可省 `targetRect`） |
 | **`absorb`** | 副槽 / 前槽 / 前镜 | 自动绑定目标槽 | 整卡微倾缩小吸入目标槽并淡出（可省 `targetRect`）；设 **`keepSource: true`** 可实现**分身飞入**（源槽留守原地，仅副本飞入） |
 | **`expand-from`** | 后槽 / 后镜 | 自动绑定前槽 | 新卡槽从 `originRect`（可省略自动继承前槽）原地炸开铺满 |
-| **`dock`** | 前槽 / 前镜 | 仅离场 | 任意 `targetRect` 几何重排（缩角停靠、压成底条让位、或半屏横向扩宽） |
+| **`dock`** | 前槽 / 前镜 | 仅离场 | 任意 `targetRect` 几何重排（缩角停靠、压成底条让位、或半屏横向扩宽）；透明无框文字缩移时设 `shadow: false` 或 `borderRadiusPx: 0` 抑制外槽阴影底框 |
 | **`demote-backdrop`** | 前槽 / 前镜 | 仅离场 | 原 B-roll 主槽微缩 `0.94×` + 压暗 `0.45` + 暗肤轻模糊 `8px`（浅底 0 模糊防灰纱）沉底让位 |
 | **`stageDim`** | 任意新槽（`bRoll` / `sequence[]` / `overlays[]`） | 自动整幅压暗 | 镜内**整个原画面**（含全屏真人 A-roll、底床与旧槽）均匀压暗并可选虚化（`#layer-stage-dim` z:31），仅保留上层新组件（`#layer-broll-focus` z:32）、PiP 头像层（若有，z:33）、导航栏（z:35）与字幕层（z:50）；推荐配透明居中槽 `slotPlacement: "overlay-center"` |
 
@@ -68,4 +68,4 @@
 3. **细纹理禁入缩放层**：特征 ≤2px / 间距 ≤24px 的细点阵不得放进缩放容器，防亚像素闪烁。
 4. **运动减法与同起同收**：底床/推镜与镜头严格同起同收，禁无意义全局晃动或假呼吸闪烁。
 5. **声学韵律与 2.5D 景深**：强重音峰优先 `punch-in` + `snapToBeat: true`，长停顿 ≥0.65s 用 `reframe-slide`；用 `behind-speaker` 前须确认 `project.json` 已配 `aRollMattePath`。
-6. **`crash-zoom-punch` 节制**：全片（A-roll + 槽位 + `media-frame`）合计 **≤ 2 次**；`rebound` 与 `slam` 严格二选一，落定/震屏严格 0 模糊。
+6. **`crash-zoom-punch` 节制**：全片（A-roll + 槽位 + `media-crash-zoom`）合计 **≤ 2 次**；`rebound` 与 `slam` 严格二选一，落定/震屏严格 0 模糊。

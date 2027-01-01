@@ -453,8 +453,24 @@
     var perspectivePx = Number(cfg.perspective || 1350);
     var defaultLiftZ = Number(cfg.liftZ || 115);
     var enableMotionBlur = cfg.velocityBlur !== false;
-    var clipStartAt = Number(cfg.clipStartAt || 0);
-    var clipDur = Math.max(0.5, Number(cfg.clipDur || 10));
+    var spriteWin =
+      root && root.KFSpritePlayer && typeof root.KFSpritePlayer.getActiveMountWindow === 'function'
+        ? root.KFSpritePlayer.getActiveMountWindow()
+        : null;
+    var clipStartAt =
+      typeof cfg.clipStartAt === 'number' && Number.isFinite(cfg.clipStartAt)
+        ? cfg.clipStartAt
+        : spriteWin
+          ? spriteWin.at
+          : 0;
+    var clipDur = Math.max(
+      0.5,
+      typeof cfg.clipDur === 'number' && cfg.clipDur > 0
+        ? cfg.clipDur
+        : spriteWin
+          ? spriteWin.dur
+          : 10,
+    );
 
     var stage = el('div', 'kfp-s3d-stage' + (cfg.className ? ' ' + cfg.className : ''));
     stage.setAttribute('data-layout-allow-overflow', 'true');
@@ -756,13 +772,27 @@
       var surface = null;
       if (f.src) {
         if (spriteApi && typeof spriteApi.createMediaSurface === 'function') {
+          var flyWin =
+            spriteApi && typeof spriteApi.getActiveMountWindow === 'function'
+              ? spriteApi.getActiveMountWindow()
+              : null;
           surface = spriteApi.createMediaSurface({
             src: String(f.src),
             mediaType: f.mediaType,
             fit: 'cover',
             className: 'kfp-fly-media',
-            clipStartAt: typeof cfg.clipStartAt === 'number' ? cfg.clipStartAt : 0,
-            clipDur: typeof cfg.clipDur === 'number' ? cfg.clipDur : Math.max(0.2, Number(f.dur || 3)),
+            clipStartAt:
+              typeof cfg.clipStartAt === 'number' && Number.isFinite(cfg.clipStartAt)
+                ? cfg.clipStartAt
+                : flyWin
+                  ? flyWin.at
+                  : 0,
+            clipDur:
+              typeof cfg.clipDur === 'number' && cfg.clipDur > 0
+                ? cfg.clipDur
+                : flyWin
+                  ? flyWin.dur
+                  : Math.max(0.2, Number(f.dur || 3)),
             loop: true,
           });
           if (surface.el) card.appendChild(surface.el);
@@ -1035,13 +1065,27 @@
     var previewSurface = null;
     if (cfg.previewSrc) {
       if (spriteApi && typeof spriteApi.createMediaSurface === 'function') {
+        var wsWin =
+          spriteApi && typeof spriteApi.getActiveMountWindow === 'function'
+            ? spriteApi.getActiveMountWindow()
+            : null;
         previewSurface = spriteApi.createMediaSurface({
           src: String(cfg.previewSrc),
           mediaType: cfg.previewMediaType,
           fit: 'cover',
           className: 'kfp-ws-preview-media',
-          clipStartAt: typeof cfg.clipStartAt === 'number' ? cfg.clipStartAt : 0,
-          clipDur: typeof cfg.clipDur === 'number' ? cfg.clipDur : Math.max(0.2, Number(cfg.dur || 3.4)),
+          clipStartAt:
+            typeof cfg.clipStartAt === 'number' && Number.isFinite(cfg.clipStartAt)
+              ? cfg.clipStartAt
+              : wsWin
+                ? wsWin.at
+                : 0,
+          clipDur:
+            typeof cfg.clipDur === 'number' && cfg.clipDur > 0
+              ? cfg.clipDur
+              : wsWin
+                ? wsWin.dur
+                : Math.max(0.2, Number(cfg.dur || 3.4)),
           loop: true,
         });
         if (previewSurface.el) canvasFrame.appendChild(previewSurface.el);

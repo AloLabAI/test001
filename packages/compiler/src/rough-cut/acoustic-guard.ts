@@ -8,7 +8,7 @@
  * 4. Comprehensive non-destructive boundary audit & read-only snap suggestions
  * 5. Anchor-verified timestamp patching (never overwrites cuts by array index)
  */
-import { execFileSync } from 'node:child_process';
+import { decodeFfmpegMonoFloat32 } from '../ffmpeg-pcm.ts';
 import type {
   RoughCutPlan,
   RoughCutSegment,
@@ -303,34 +303,35 @@ export function buildAcousticTrackFromPcm(
 }
 
 export function loadAcousticTrackFromMedia(mediaPath: string): AcousticTrack {
-  const rawFull = execFileSync(
-    'ffmpeg',
-    ['-v', 'error', '-i', mediaPath, '-vn', '-ac', '1', '-ar', String(ACOUSTIC_SR), '-f', 'f32le', '-'],
-    { maxBuffer: 128 * 1024 * 1024 },
-  );
-  const fullSamples = new Float32Array(rawFull.buffer, rawFull.byteOffset, Math.floor(rawFull.byteLength / 4));
+  const fullSamples = decodeFfmpegMonoFloat32([
+    '-v',
+    'error',
+    '-i',
+    mediaPath,
+    '-vn',
+    '-ac',
+    '1',
+    '-ar',
+    String(ACOUSTIC_SR),
+    '-f',
+    'f32le',
+  ]);
 
-  const rawBand = execFileSync(
-    'ffmpeg',
-    [
-      '-v',
-      'error',
-      '-i',
-      mediaPath,
-      '-vn',
-      '-af',
-      'highpass=f=250,lowpass=f=3500',
-      '-ac',
-      '1',
-      '-ar',
-      String(ACOUSTIC_SR),
-      '-f',
-      'f32le',
-      '-',
-    ],
-    { maxBuffer: 128 * 1024 * 1024 },
-  );
-  const bandSamples = new Float32Array(rawBand.buffer, rawBand.byteOffset, Math.floor(rawBand.byteLength / 4));
+  const bandSamples = decodeFfmpegMonoFloat32([
+    '-v',
+    'error',
+    '-i',
+    mediaPath,
+    '-vn',
+    '-af',
+    'highpass=f=250,lowpass=f=3500',
+    '-ac',
+    '1',
+    '-ar',
+    String(ACOUSTIC_SR),
+    '-f',
+    'f32le',
+  ]);
 
   return buildAcousticTrackFromPcm(fullSamples, { bandSamples, sampleRate: ACOUSTIC_SR });
 }

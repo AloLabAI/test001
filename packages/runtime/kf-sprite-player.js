@@ -255,6 +255,27 @@
     };
   }
 
+  var mountWindowStack = [];
+
+  function pushMountWindow(startAt, dur) {
+    var s = Number(startAt);
+    var d = Number(dur);
+    mountWindowStack.push({
+      at: Number.isFinite(s) && s >= 0 ? s : 0,
+      dur: Number.isFinite(d) && d > 0 ? d : 3,
+    });
+  }
+
+  function popMountWindow() {
+    if (mountWindowStack.length > 0) {
+      mountWindowStack.pop();
+    }
+  }
+
+  function getActiveMountWindow() {
+    return mountWindowStack.length > 0 ? mountWindowStack[mountWindowStack.length - 1] : null;
+  }
+
   /**
    * Dual-mode media surface wrapper (Sprite Preview <-> Smart/Full LOD Conform).
    * In 'sprite-preview' mode, NEVER creates a <video> decoder element unless user toggles to original.
@@ -265,8 +286,21 @@
     var isVideo = isVideoSrc(src, o.mediaType);
     var fit = o.fit === 'contain' ? 'contain' : 'cover';
     var className = o.className || 'studio-media-spotlight-img';
-    var clipStartAt = Number(o.clipStartAt || 0);
-    var clipDur = Math.max(0.2, Number(o.clipDur || 3));
+    var activeWin = getActiveMountWindow();
+    var clipStartAt =
+      typeof o.clipStartAt === 'number' && Number.isFinite(o.clipStartAt) && o.clipStartAt >= 0
+        ? o.clipStartAt
+        : activeWin
+          ? activeWin.at
+          : 0;
+    var clipDur = Math.max(
+      0.2,
+      typeof o.clipDur === 'number' && Number.isFinite(o.clipDur) && o.clipDur > 0
+        ? o.clipDur
+        : activeWin
+          ? activeWin.dur
+          : 3,
+    );
     var loop = o.loop !== undefined ? Boolean(o.loop) : false;
     var defaultStartOffset = typeof o.startOffsetSec === 'number' && Number.isFinite(o.startOffsetSec) ? o.startOffsetSec : 0;
     var defaultRate = typeof o.playbackRate === 'number' && o.playbackRate > 0 ? o.playbackRate : 1;
@@ -349,6 +383,16 @@
       videoEl.preload = 'auto';
       videoEl.setAttribute('data-start', String(clipStartAt));
       videoEl.setAttribute('data-duration', String(clipDur));
+      if (lastOffset > 0) {
+        videoEl.setAttribute('data-media-start', String(lastOffset));
+      }
+      if (Math.abs(lastRate - 1) > 0.0001) {
+        videoEl.setAttribute('data-playback-rate', String(lastRate));
+      }
+      if (loop) {
+        videoEl.loop = true;
+        videoEl.setAttribute('loop', '');
+      }
       videoEl.style.position = 'absolute';
       videoEl.style.inset = '0';
       videoEl.style.width = '100%';
@@ -357,7 +401,9 @@
       if (o.objectPosition) videoEl.style.objectPosition = o.objectPosition;
       videoEl.style.display = 'none';
       videoEl.style.zIndex = '2';
-      videoEl.style.opacity = '0';
+      // In headless HyperFrames render/snapshot, HyperFrames hides <video> via visibility:hidden
+      // and copies computed opacity onto its injected <img class="__render_frame__">, so opacity MUST stay 1.
+      videoEl.style.opacity = isHeadlessEnv() ? '1' : '0';
       if (typeof videoEl.addEventListener === 'function') {
         var revealVideo = function () {
           if (videoEl && typeof videoEl.readyState === 'number' && videoEl.readyState >= 2) {
@@ -406,7 +452,8 @@
         }
         if (vid) {
           vid.style.display = 'block';
-          vid.style.opacity = typeof vid.readyState === 'number' && vid.readyState >= 2 ? '1' : '0';
+          vid.style.opacity =
+            isHeadlessEnv() || (typeof vid.readyState === 'number' && vid.readyState >= 2) ? '1' : '0';
           var target = Math.max(0, lastOffset + lastLocalSec * lastRate);
           if (Number.isFinite(vid.duration) && vid.duration > 0) {
             target = loop
@@ -428,9 +475,23 @@
       lastLocalSec = Math.max(0, Number(localSec || 0));
       if (typeof startOffsetSec === 'number' && Number.isFinite(startOffsetSec)) {
         lastOffset = Math.max(0, startOffsetSec);
+        if (videoEl) {
+          if (lastOffset > 0 && typeof videoEl.setAttribute === 'function') {
+            videoEl.setAttribute('data-media-start', String(lastOffset));
+          } else if (lastOffset <= 0 && typeof videoEl.removeAttribute === 'function') {
+            videoEl.removeAttribute('data-media-start');
+          }
+        }
       }
       if (typeof playbackRate === 'number' && playbackRate > 0) {
         lastRate = playbackRate;
+        if (videoEl) {
+          if (Math.abs(lastRate - 1) > 0.0001 && typeof videoEl.setAttribute === 'function') {
+            videoEl.setAttribute('data-playback-rate', String(lastRate));
+          } else if (Math.abs(lastRate - 1) <= 0.0001 && typeof videoEl.removeAttribute === 'function') {
+            videoEl.removeAttribute('data-playback-rate');
+          }
+        }
       }
       applyModeAndSync();
     }
@@ -489,6 +550,9 @@
     registerToggleListener: registerToggleListener,
     createCanvasPlayer: createCanvasPlayer,
     createMediaSurface: createMediaSurface,
+    pushMountWindow: pushMountWindow,
+    popMountWindow: popMountWindow,
+    getActiveMountWindow: getActiveMountWindow,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

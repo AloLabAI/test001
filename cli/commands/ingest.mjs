@@ -26,10 +26,10 @@ import {
   COMPONENT_TIER_LABELS,
 } from '../../packages/compiler/src/index.ts';
 import {
+  CLI_TOOLS,
   printPromotableHints,
   projectPath,
   runSubcommand,
-  SKILL_SCRIPTS,
   STUDIO_ROOT,
 } from './context.mjs';
 
@@ -72,7 +72,7 @@ export function handleIngestCommand(cmd, projectId, positional, flags) {
         process.exit(1);
       }
       const args = [
-        path.join(SKILL_SCRIPTS, 'probe_project.mjs'),
+        path.join(CLI_TOOLS, 'probe-project.mjs'),
         '--project', projectId,
         '--video', video,
         '--srt', srt,

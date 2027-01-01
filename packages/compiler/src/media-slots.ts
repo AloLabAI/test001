@@ -5,26 +5,17 @@
  * video-proxy, image-probe, sfx-plan, and channel-brain with unified component metadata.
  */
 
+import { buildMediaComponentPolicySets } from './component-registry.ts';
+
 export type MediaPolicy = 'none' | 'optional' | 'required';
 
-export const MEDIA_REQUIRED_COMPONENTS = new Set<string>([
-  'media-stage',
-  'media-crash-zoom',
-  'media-grid-hero',
-  'media-live-bento',
-]);
+const _liveMediaPolicies = buildMediaComponentPolicySets();
 
-export const MEDIA_OPTIONAL_COMPONENTS = new Set<string>([
-  'card-stack',
-  'multi-phone-showcase',
-  'entity-card',
-  'clock-timeline-case',
-  'social-card',
-  'creator-follow-card',
-  'app-dock-hub',
-  'logo-reveal',
-  'rank-bars',
-]);
+/** Derived directly from `ui-lib/components/*.js` `KF.define.mediaPolicy === 'required'`. */
+export const MEDIA_REQUIRED_COMPONENTS: Set<string> = _liveMediaPolicies.required;
+
+/** Derived directly from `ui-lib/components/*.js` `KF.define.mediaPolicy === 'optional'`. */
+export const MEDIA_OPTIONAL_COMPONENTS: Set<string> = _liveMediaPolicies.optional;
 
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|mkv)(\?|#|$)/i;
 

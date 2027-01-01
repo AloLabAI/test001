@@ -34,9 +34,12 @@ export interface AudioMixResult {
 const MIX_SR = 48000;
 
 function runFfmpegChecked(args: string[]): string {
-  const res = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { encoding: 'utf8' });
-  if (res.status !== 0) {
-    throw new Error(`ffmpeg 混音失败：${res.stderr || res.stdout || `exit ${res.status}`}`);
+  const res = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], {
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (res.error || res.status !== 0) {
+    throw new Error(`ffmpeg 混音失败：${res.error?.message || res.stderr || res.stdout || `exit ${res.status}`}`);
   }
   return res.stderr || '';
 }
@@ -48,7 +51,7 @@ export function measureLoudnessEbuR128(mediaPath: string): LoudnessMeasurement {
   const res = spawnSync(
     'ffmpeg',
     ['-nostats', '-i', mediaPath, '-map', '0:a:0', '-af', 'ebur128=peak=true', '-f', 'null', '-'],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
   );
   const log = `${res.stderr || ''}\n${res.stdout || ''}`;
   const iMatches = Array.from(log.matchAll(/^\s+I:\s+(-?\d+(?:\.\d+)?)\s+LUFS/gm));
@@ -111,9 +114,9 @@ export function measureLoudnormPass1(
       'null',
       '-',
     ],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
   );
-  if (res.status !== 0) return null;
+  if (res.error || res.status !== 0) return null;
   return parseLoudnormPass1Json(`${res.stderr || ''}\n${res.stdout || ''}`);
 }
 
@@ -153,7 +156,14 @@ function decodeClipStereo48k(absPath: string, pitch = 1): { left: Float32Array; 
   }
   args.push('-ac', '2', '-ar', String(MIX_SR), '-f', 'f32le', '-');
 
-  const raw = execFileSync('ffmpeg', args, { maxBuffer: 32 * 1024 * 1024 });
+  let raw: Buffer;
+  try {
+    raw = execFileSync('ffmpeg', args, { maxBuffer: 128 * 1024 * 1024 });
+  } catch (err) {
+    throw new Error(
+      `解码音效文件失败（文件过大或格式损坏）：${absPath} — ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
   const floats = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
   const frames = Math.floor(floats.length / 2);
   const left = new Float32Array(frames);

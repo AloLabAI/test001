@@ -423,6 +423,7 @@ export function transcribeOrLoadCachedWords(options: {
   externalWordsJsonPath?: string;
   termDictionary?: TermDictionary;
   extraPromptTerms?: string[];
+  timeoutMs?: number;
 }): { words: TranscriptWord[]; fromCache: boolean; backend: string; model: string } {
   const model = options.model ?? process.env.STUDIO_WHISPER_MODEL ?? 'large-v3-turbo';
   const language = options.language ?? 'zh';
@@ -477,9 +478,8 @@ export function transcribeOrLoadCachedWords(options: {
 
   const scriptPath = path.join(
     options.studioRoot,
-    '.agents',
-    'skills',
-    'talking-head-editor',
+    'packages',
+    'compiler',
     'scripts',
     'whisper_transcribe.py',
   );
@@ -509,9 +509,15 @@ export function transcribeOrLoadCachedWords(options: {
       '--prompt',
       promptHint,
     ];
-    const run = spawnSync(runtime.command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    if (run.status !== 0 || !fs.existsSync(tmpOut)) {
-      throw new Error(`Whisper 转写失败 (${runtime.label})：${run.stderr || run.stdout || `exit ${run.status}`}`);
+    const run = spawnSync(runtime.command, args, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 32 * 1024 * 1024,
+      timeout: options.timeoutMs ?? 20 * 60 * 1000,
+    });
+    if (run.error || run.status !== 0 || !fs.existsSync(tmpOut)) {
+      const detail = run.error?.message || run.stderr || run.stdout || `exit ${run.status}`;
+      throw new Error(`Whisper 转写失败 (${runtime.label})：${detail}`);
     }
     const rawResult = JSON.parse(fs.readFileSync(tmpOut, 'utf8')) as {
       backend?: string;
@@ -554,6 +560,7 @@ export function auditJumpCutSeamsWithAsr(options: {
   words: TranscriptWord[];
   termDictionary?: TermDictionary;
   model?: string;
+  timeoutMs?: number;
 }): { issues: RoughCutAuditIssue[]; seamsChecked: number; skippedReason?: string } {
   const runtime = resolveWhisperRuntime();
   if (!runtime) {
@@ -566,9 +573,8 @@ export function auditJumpCutSeamsWithAsr(options: {
 
   const scriptPath = path.join(
     options.studioRoot,
-    '.agents',
-    'skills',
-    'talking-head-editor',
+    'packages',
+    'compiler',
     'scripts',
     'whisper_transcribe.py',
   );
@@ -676,14 +682,20 @@ export function auditJumpCutSeamsWithAsr(options: {
         '--prompt',
         promptHint,
       ],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 32 * 1024 * 1024,
+        timeout: options.timeoutMs ?? 10 * 60 * 1000,
+      },
     );
 
-    if (run.status !== 0 || !fs.existsSync(outPath)) {
+    if (run.error || run.status !== 0 || !fs.existsSync(outPath)) {
+      const detail = run.error?.message || run.stderr || run.stdout || `exit ${run.status}`;
       return {
         issues: [],
         seamsChecked: 0,
-        skippedReason: `接缝二次转写失败：${run.stderr || run.stdout || `exit ${run.status}`}`,
+        skippedReason: `接缝二次转写失败：${detail}`,
       };
     }
 

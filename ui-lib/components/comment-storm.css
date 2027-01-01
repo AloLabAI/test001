@@ -1,0 +1,274 @@
+/*
+  comment-storm.css — 100% MIT, zero-hardcoding tokenized styles.
+  Reproduces macro spring-tracked hero comment cards -> panorama rigid-body collision storm -> optional gravity clear.
+*/
+/* kf-type-scale: off */
+
+.kf-comment-storm {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  container-type: size;
+}
+
+.kf-comment-storm-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--kf-radius-lg, 18px);
+  background: var(--kf-color-backdrop);
+  box-shadow: inset 0 0 84px color-mix(in srgb, var(--kf-color-shadow) 70%, transparent);
+}
+
+.kf-comment-storm[data-kf-variant="transparent"] .kf-comment-storm-frame {
+  background: transparent;
+  box-shadow: none;
+}
+
+.kf-comment-storm-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.kf-comment-storm-world {
+  position: absolute;
+  inset: 0;
+}
+
+.kf-comment-storm-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(40.5cqw * var(--kf-cs-scale, 1));
+  min-width: 190px;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(1.3cqw * var(--kf-cs-scale, 1));
+  padding: calc(1.55cqw * var(--kf-cs-scale, 1)) calc(1.85cqw * var(--kf-cs-scale, 1)) calc(1.35cqw * var(--kf-cs-scale, 1)) calc(1.6cqw * var(--kf-cs-scale, 1));
+  border-radius: calc(1.15cqw * var(--kf-cs-scale, 1));
+  background: var(--kf-color-surface);
+  border: 1.5px solid color-mix(in srgb, var(--kf-color-text) 14%, var(--kf-color-line));
+  box-shadow:
+    0 22px 48px color-mix(in srgb, var(--kf-color-shadow) 95%, transparent),
+    0 4px 14px color-mix(in srgb, var(--kf-color-shadow) 80%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  color: var(--kf-color-text);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  box-sizing: border-box;
+}
+
+.kf-comment-storm-card.kf-comment-storm-is-hero {
+  width: calc(42.5cqw * var(--kf-cs-scale, 1));
+  box-shadow:
+    0 26px 56px color-mix(in srgb, var(--kf-color-shadow) 98%, transparent),
+    0 6px 16px color-mix(in srgb, var(--kf-color-shadow) 84%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 18%, transparent);
+}
+
+.kf-comment-storm-card.kf-comment-storm-is-accent {
+  border-color: var(--kf-color-accent);
+  background: color-mix(in srgb, var(--kf-color-accent) 14%, var(--kf-color-surface));
+  box-shadow:
+    0 28px 62px color-mix(in srgb, var(--kf-color-shadow) 98%, transparent),
+    0 0 0 1.5px color-mix(in srgb, var(--kf-color-accent) 55%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-accent) 38%, transparent);
+}
+
+.kf-comment-storm-avatar {
+  flex: 0 0 auto;
+  width: calc(3.65cqw * var(--kf-cs-scale, 1));
+  height: calc(3.65cqw * var(--kf-cs-scale, 1));
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(1.55cqw * var(--kf-cs-scale, 1));
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-text) 20%, var(--kf-color-surface)),
+    color-mix(in srgb, var(--kf-color-text) 8%, var(--kf-color-backdrop))
+  );
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 90%, transparent);
+}
+
+.kf-comment-storm-card[data-av="1"] .kf-comment-storm-avatar {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-info) 30%, var(--kf-color-surface)),
+    color-mix(in srgb, var(--kf-color-info) 12%, var(--kf-color-backdrop))
+  );
+}
+
+.kf-comment-storm-card[data-av="2"] .kf-comment-storm-avatar {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-success) 26%, var(--kf-color-surface)),
+    color-mix(in srgb, var(--kf-color-success) 10%, var(--kf-color-backdrop))
+  );
+}
+
+.kf-comment-storm-card[data-av="3"] .kf-comment-storm-avatar {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-warning) 26%, var(--kf-color-surface)),
+    color-mix(in srgb, var(--kf-color-warning) 10%, var(--kf-color-backdrop))
+  );
+}
+
+.kf-comment-storm-card.kf-comment-storm-is-accent .kf-comment-storm-avatar {
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  border-color: var(--kf-color-accent);
+}
+
+.kf-comment-storm-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.48cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm-user {
+  font-size: calc(1.22cqw * var(--kf-cs-scale, 1));
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text-soft);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-comment-storm-card.kf-comment-storm-is-accent .kf-comment-storm-user {
+  color: var(--kf-color-accent);
+}
+
+.kf-comment-storm-text {
+  font-size: calc(1.78cqw * var(--kf-cs-scale, 1));
+  font-weight: var(--kf-weight-bold);
+  color: var(--kf-color-text);
+  line-height: 1.34;
+  word-break: break-word;
+  text-wrap: balance;
+}
+
+.kf-comment-storm-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(1.65cqw * var(--kf-cs-scale, 1));
+  margin-top: calc(0.32cqw * var(--kf-cs-scale, 1));
+  color: var(--kf-color-text-soft);
+  font-family: var(--kf-font-num);
+  font-size: calc(1.12cqw * var(--kf-cs-scale, 1));
+  font-weight: var(--kf-weight-bold);
+}
+
+.kf-comment-storm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.36cqw * var(--kf-cs-scale, 1));
+  opacity: 0.84;
+  white-space: nowrap;
+}
+
+.kf-comment-storm-act-lbl {
+  font-family: var(--kf-font-sans);
+  font-size: calc(1.02cqw * var(--kf-cs-scale, 1));
+  font-weight: var(--kf-weight-normal, 400);
+}
+
+.kf-comment-storm-card.kf-comment-storm-is-accent .kf-comment-storm-act.kf-comment-storm-is-like {
+  color: var(--kf-color-accent);
+  opacity: 1;
+}
+
+.kf-comment-storm-ico {
+  width: calc(1.22cqw * var(--kf-cs-scale, 1));
+  height: calc(1.22cqw * var(--kf-cs-scale, 1));
+  min-width: 11px;
+  min-height: 11px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kf-comment-storm-header {
+  position: absolute;
+  left: 50%;
+  top: 4.5%;
+  z-index: 70;
+  padding: 0.55cqw 1.4cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-surface) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-line) 90%, transparent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--kf-color-shadow) 85%, transparent);
+  font-size: 1.25cqw;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.04em;
+  color: var(--kf-color-text);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Vertical 9:16 adaptation */
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-card {
+  width: calc(64cqw * var(--kf-cs-scale, 1));
+  min-width: 180px;
+  gap: calc(2.3cqw * var(--kf-cs-scale, 1));
+  padding: calc(2.8cqw * var(--kf-cs-scale, 1)) calc(3.2cqw * var(--kf-cs-scale, 1)) calc(2.4cqw * var(--kf-cs-scale, 1)) calc(2.8cqw * var(--kf-cs-scale, 1));
+  border-radius: calc(2.2cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-card.kf-comment-storm-is-hero {
+  width: calc(68cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-avatar {
+  width: calc(6.8cqw * var(--kf-cs-scale, 1));
+  height: calc(6.8cqw * var(--kf-cs-scale, 1));
+  font-size: calc(2.9cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-user {
+  font-size: calc(2.45cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-text {
+  font-size: calc(3.45cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-actions {
+  gap: calc(3.0cqw * var(--kf-cs-scale, 1));
+  font-size: calc(2.2cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-act-lbl {
+  font-size: calc(2.0cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-ico {
+  width: calc(2.4cqw * var(--kf-cs-scale, 1));
+  height: calc(2.4cqw * var(--kf-cs-scale, 1));
+}
+
+.kf-comment-storm[data-kf-ratio="9:16"] .kf-comment-storm-header {
+  font-size: 2.6cqw;
+  padding: 1.2cqw 3cqw;
+}

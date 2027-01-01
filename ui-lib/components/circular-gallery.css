@@ -1,0 +1,468 @@
+/* kf-type-scale: off */
+/*
+  kf-circular-gallery：弧形/环轨 3D 卡片画廊（arc / orbit / ambient）。
+  默认无图纯文字/工具卡片墙，可选混入 1–N 张真实图片，支持指定焦点卡相位锁定居中抬升与自适应纵横比。
+  零硬编码色值/字体，零 @keyframes，所有动效由 JS 单时钟确定性驱动。
+*/
+
+.kf-circular-gallery {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  container-type: inline-size;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  box-sizing: border-box;
+  isolation: isolate;
+}
+
+.kf-circular-gallery *,
+.kf-circular-gallery *::before,
+.kf-circular-gallery *::after {
+  box-sizing: border-box;
+}
+
+/* 顶栏标题区 */
+.kf-circular-gallery-header {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  padding: 0 5cqw;
+  margin-bottom: 1.6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55cqw;
+  pointer-events: none;
+}
+
+.kf-circular-gallery-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-circular-gallery-title {
+  font-size: 2.55cqw;
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+/* 3D 弧形画廊舞台 */
+.kf-circular-gallery-stage {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 110cqw;
+  transform-style: preserve-3d;
+}
+
+/* 底部微弱地平弧线氛围 */
+.kf-circular-gallery-floor {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 8%;
+  height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--kf-color-accent) 14%, transparent) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 单张卡片（绝对定位在舞台中心，由 JS 精确计算弧线坐标与旋转） */
+.kf-circular-gallery-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24.5cqw;
+  height: 31cqw;
+  border-radius: var(--kf-radius-card);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--kf-color-surface) 94%, var(--kf-color-text) 6%) 0%,
+    var(--kf-color-surface) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--kf-color-border) 88%, var(--kf-color-text) 12%);
+  box-shadow:
+    0 1.4cqw 3.2cqw color-mix(in srgb, var(--kf-color-bg) 56%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 14%, transparent);
+  overflow: visible;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.kf-circular-gallery-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2cqw 2cqw 1.85cqw;
+  background: inherit;
+}
+
+.kf-circular-gallery-card--media .kf-circular-gallery-card-inner {
+  padding: 0;
+}
+
+/* 顶部微光泽条 */
+.kf-circular-gallery-card-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-text) 8%, transparent) 0%,
+    transparent 38%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 纯文字 / 工具卡片内部排印 */
+.kf-circular-gallery-card-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.kf-circular-gallery-card-idx {
+  font-family: var(--kf-font-mono);
+  font-size: 1.05cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--kf-color-muted);
+}
+
+.kf-circular-gallery-card-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 0.98cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.34cqw 0.78cqw;
+  border-radius: 999px;
+  color: var(--kf-color-text);
+  background: color-mix(in srgb, var(--kf-color-text) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-circular-gallery-card-body {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85cqw;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: 1.2cqw 0;
+}
+
+.kf-circular-gallery-card-title {
+  font-size: 2.05cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  word-break: break-word;
+}
+
+.kf-circular-gallery-card-sub {
+  font-size: 1.22cqw;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--kf-color-muted);
+  word-break: break-word;
+}
+
+.kf-circular-gallery-card-foot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+  padding-top: 1.1cqw;
+  border-top: 1px solid color-mix(in srgb, var(--kf-color-border) 78%, transparent);
+}
+
+.kf-circular-gallery-card-metric {
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--kf-color-accent);
+}
+
+.kf-circular-gallery-card-rail {
+  width: 2.8cqw;
+  height: 0.28cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 18%, transparent);
+}
+
+/* 图片媒体槽与浮层标题 */
+.kf-circular-gallery-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-bg) 88%, var(--kf-color-surface) 12%);
+}
+
+.kf-circular-gallery-media > img,
+.kf-circular-gallery-media > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-circular-gallery-media-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 2.8cqw 1.7cqw 1.45cqw;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--kf-color-bg) 78%, transparent) 55%,
+    color-mix(in srgb, var(--kf-color-bg) 92%, transparent) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+}
+
+.kf-circular-gallery-media-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 0.92cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-circular-gallery-media-title {
+  font-size: 1.65cqw;
+  font-weight: 800;
+  line-height: 1.22;
+  color: var(--kf-color-text);
+}
+
+.kf-circular-gallery-media-sub {
+  font-size: 1.08cqw;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--kf-color-text) 78%, var(--kf-color-muted));
+}
+
+/* 焦点高亮精描边与四角对焦括号 */
+.kf-circular-gallery-ring {
+  position: absolute;
+  inset: -0.22cqw;
+  border-radius: calc(var(--kf-radius-card) + 0.22cqw);
+  border: 0.2cqw solid var(--kf-color-accent);
+  box-shadow:
+    0 0 2.4cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent),
+    0 1.8cqw 4.2cqw color-mix(in srgb, var(--kf-color-bg) 68%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+}
+
+.kf-circular-gallery-corner {
+  position: absolute;
+  width: 1.45cqw;
+  height: 1.45cqw;
+  border-color: var(--kf-color-accent);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 6;
+}
+
+.kf-circular-gallery-corner--tl {
+  top: -0.75cqw;
+  left: -0.75cqw;
+  border-top-width: 0.24cqw;
+  border-left-width: 0.24cqw;
+  border-top-left-radius: 0.35cqw;
+}
+
+.kf-circular-gallery-corner--tr {
+  top: -0.75cqw;
+  right: -0.75cqw;
+  border-top-width: 0.24cqw;
+  border-right-width: 0.24cqw;
+  border-top-right-radius: 0.35cqw;
+}
+
+.kf-circular-gallery-corner--bl {
+  bottom: -0.75cqw;
+  left: -0.75cqw;
+  border-bottom-width: 0.24cqw;
+  border-left-width: 0.24cqw;
+  border-bottom-left-radius: 0.35cqw;
+}
+
+.kf-circular-gallery-corner--br {
+  bottom: -0.75cqw;
+  right: -0.75cqw;
+  border-bottom-width: 0.24cqw;
+  border-right-width: 0.24cqw;
+  border-bottom-right-radius: 0.35cqw;
+}
+
+.kf-circular-gallery-badge {
+  position: absolute;
+  top: -2.25cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.36cqw 0.95cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-bg);
+  font-family: var(--kf-font-mono);
+  font-size: 0.96cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 7;
+  box-shadow: 0 0.6cqw 1.8cqw color-mix(in srgb, var(--kf-color-accent) 42%, transparent);
+}
+
+/* 底部进度点轨 */
+.kf-circular-gallery-dots {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75cqw;
+  margin-top: 1.4cqw;
+  padding-bottom: 1.2cqw;
+}
+
+.kf-circular-gallery-dot {
+  width: 0.68cqw;
+  height: 0.68cqw;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+  transition: none;
+}
+
+/* 9:16 竖屏适配 */
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-header {
+  margin-bottom: 3cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-kicker {
+  font-size: 2.3cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-title {
+  font-size: 5.2cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card {
+  width: 52cqw;
+  height: 64cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-inner {
+  padding: 4.2cqw 4.2cqw 3.8cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card--media .kf-circular-gallery-card-inner {
+  padding: 0;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-idx {
+  font-size: 2.1cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-tag {
+  font-size: 2cqw;
+  padding: 0.7cqw 1.6cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-title {
+  font-size: 4.4cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-sub {
+  font-size: 2.6cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-card-metric {
+  font-size: 2.4cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-media-tag {
+  font-size: 1.9cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-media-title {
+  font-size: 3.6cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-media-sub {
+  font-size: 2.2cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-badge {
+  top: -4.4cqw;
+  font-size: 2cqw;
+  padding: 0.75cqw 1.9cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-corner {
+  width: 2.9cqw;
+  height: 2.9cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-dots {
+  gap: 1.5cqw;
+  margin-top: 2.6cqw;
+}
+
+.kf-circular-gallery[data-kf-ratio='9:16'] .kf-circular-gallery-dot {
+  width: 1.4cqw;
+  height: 1.4cqw;
+}

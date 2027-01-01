@@ -36,7 +36,7 @@
     defaults: { dur: 2.2, variant: 'hook' },
 
     doc: [
-      '适用：开场前 3 秒抛出核心主题钩子（hook），大章节切换定调（chapter），或极简无框科技感乱码解码章节卡（scramble-decode）；约 2.2s 窗口。',
+      '适用：大章节切换定调（chapter），或极简无框科技感乱码解码章节卡（scramble-decode）；约 2.2s 窗口。',
       '不适用：长段落正文、多条目列表。',
       'props：title 必填非空字符串（建议 16:9 ≤ 18 字、9:16 ≤ 14 字）；kicker 可选顶部眉标；subtitle 可选副标题；index 可选大号背景编号（如 01 / 02）；留空均自动隐藏。',
       '默认 dur：2.2。',

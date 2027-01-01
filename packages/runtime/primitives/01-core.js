@@ -61,163 +61,165 @@
     return 'var(--kf-color-on-accent)';
   }
 
-  /**
-   * 1. Universal realistic pointer cursor (arc movement, velocity lean, press squash)
-   * cfg: { path: [{ at, x, y }], clicks?: number[], exitAt?: number, size?: number, arc?: number }
-   */
+  /* 1. Cursor (arc/spline route, spring tilt, arrow/pointer/grab, optional spring-lagged tag) */
   function createCursor(container, cfg) {
-    var conf = cfg || {};
-    var waypoints = Array.isArray(conf.path)
-      ? conf.path.map(function (pt) {
+    var c = cfg || {};
+    var M = root && root.KFTimeline && root.KFTimeline.motion;
+    var wps = Array.isArray(c.path)
+      ? c.path.map(function (pt) {
           return {
             at: Number(pt.at || 0),
             x: Number(pt.x || 50),
             y: Number(pt.y || 50),
-            shape: pt.shape === 'pointer' ? 'pointer' : 'arrow',
+            shape: pt && (pt.shape === 'pointer' || pt.shape === 'grab') ? pt.shape : 'arrow',
           };
         })
       : [];
-    if (waypoints.length === 0) {
-      return { el: null, update: function () {} };
+    if (!wps.length) {
+      return { el: null, tagEl: null, update: function () {}, sample: function () { return { x: 50, y: 50, tiltDeg: 0, shape: 'arrow' }; } };
     }
-    var clicks = Array.isArray(conf.clicks)
-      ? conf.clicks.map(Number).filter(function (v) { return Number.isFinite(v); })
-      : [];
-    var autoPointer = conf.autoPointer !== false;
-    var exitAt = typeof conf.exitAt === 'number' && Number.isFinite(conf.exitAt) ? conf.exitAt : null;
-    var sizePx = typeof conf.size === 'number' && Number.isFinite(conf.size) ? conf.size : 40;
-    var arcFactor = typeof conf.arc === 'number' && Number.isFinite(conf.arc) ? conf.arc : 0.12;
-    var scaleUnit = sizePx / 34;
-    var ENTER_SEC = 0.42;
-    var EXIT_SEC = 0.30;
-
-    var ezSnap = easeCurve('snapSettle');
-    var ezSoft = easeCurve('softLand');
-    var ezGlide = easeCurve('glide');
-    var ezExit = easeCurve('accelExit');
+    var clicks = Array.isArray(c.clicks) ? c.clicks.map(Number).filter(Number.isFinite) : [];
+    var autoPtr = c.autoPointer !== false;
+    var exitAt = typeof c.exitAt === 'number' && Number.isFinite(c.exitAt) ? c.exitAt : null;
+    var su = (typeof c.size === 'number' && Number.isFinite(c.size) ? c.size : 40) / 34;
+    var arc = typeof c.arc === 'number' && Number.isFinite(c.arc) ? c.arc : 0.12;
+    var maxTilt = typeof c.maxTiltDeg === 'number' && Number.isFinite(c.maxTiltDeg) ? Math.max(0, c.maxTiltDeg) : 22;
+    var curveKey = typeof c.curve === 'string' ? c.curve : 'softLand';
+    var ENT = 0.42, EXT = 0.30;
+    var ezSnap = easeCurve('snapSettle'), ezExit = easeCurve('accelExit'), ezGlide = easeCurve('glide');
+    var ezSoft = (M && M.cursorCurves && M.cursorCurves[curveKey]) || easeCurve('softLand');
 
     var curEl = el('div', 'kfp-cursor');
     var rippleEl = el('div', 'kfp-cursor-ripple');
     curEl.appendChild(rippleEl);
-
-    var svg = svgEl('svg', {
-      class: 'kfp-cursor-svg',
-      width: (32 * scaleUnit).toFixed(2),
-      height: (40 * scaleUnit).toFixed(2),
-      viewBox: '-3 -3 32 40',
-      'aria-hidden': 'true',
-    });
-    var pathEl = svgEl('path', {
-      class: 'kfp-cursor-path',
-      d: 'M0 0 L0 29 L7.5 22.5 L12.5 33.5 L17.5 31.3 L12.6 20.6 L22.5 20.6 Z',
-    });
-    svg.appendChild(pathEl);
-    var handEl = svgEl('path', {
-      class: 'kfp-cursor-hand',
-      d: 'M9 2 C9 0.4 11.8 0.4 11.8 2 L11.8 14 L13.4 12.6 C14.6 11.7 16.4 12.2 16.4 13.7 L16.4 15.2 L17.9 14.1 C19.1 13.3 20.8 14 20.8 15.5 L20.8 17 L22.2 16.2 C23.5 15.6 25 16.5 25 18.2 L25 23.6 C25 29.2 21.3 33.2 15.8 33.2 L13.2 33.2 C9.4 33.2 6.8 31 5.1 27.6 L1.5 21.1 C0.7 19.6 1.5 17.8 3.2 17.5 C4.5 17.3 5.7 17.9 6.6 19.1 L9 22.2 Z',
-    });
+    var svg = svgEl('svg', { class: 'kfp-cursor-svg', width: (32 * su).toFixed(2), height: (40 * su).toFixed(2), viewBox: '-3 -3 32 40', 'aria-hidden': 'true' });
+    var pathEl = svgEl('path', { class: 'kfp-cursor-path', d: 'M0 0 L0 29 L7.5 22.5 L12.5 33.5 L17.5 31.3 L12.6 20.6 L22.5 20.6 Z' });
+    var handEl = svgEl('path', { class: 'kfp-cursor-hand', d: 'M9 2 C9 0.4 11.8 0.4 11.8 2 L11.8 14 L13.4 12.6 C14.6 11.7 16.4 12.2 16.4 13.7 L16.4 15.2 L17.9 14.1 C19.1 13.3 20.8 14 20.8 15.5 L20.8 17 L22.2 16.2 C23.5 15.6 25 16.5 25 18.2 L25 23.6 C25 29.2 21.3 33.2 15.8 33.2 L13.2 33.2 C9.4 33.2 6.8 31 5.1 27.6 L1.5 21.1 C0.7 19.6 1.5 17.8 3.2 17.5 C4.5 17.3 5.7 17.9 6.6 19.1 L9 22.2 Z' });
+    var grabEl = svgEl('path', { class: 'kfp-cursor-grab', d: 'M7 11 C7 9.2 9.8 9.2 9.8 11 L9.8 15.5 L10.2 10 C10.2 8.2 13.1 8.2 13.1 10 L13.1 15.2 L13.6 10.4 C13.6 8.6 16.5 8.6 16.5 10.4 L16.5 15.5 L17 11.8 C17 10.1 19.7 10.1 19.7 11.8 L19.7 21.8 C19.7 27.2 16.3 30.8 11.4 30.8 L9.6 30.8 C6.1 30.8 3.7 28.4 2.4 25.1 L0.9 20.4 C0.4 18.8 1.5 17.2 3.1 17.1 C4.3 17 5.2 17.7 5.9 18.7 L7 20.4 Z' });
     handEl.style.display = 'none';
-    svg.appendChild(handEl);
+    grabEl.style.display = 'none';
+    svg.appendChild(pathEl); svg.appendChild(handEl); svg.appendChild(grabEl);
     curEl.appendChild(svg);
+
+    var tagTxt = typeof c.tag === 'string' ? c.tag.trim() : (c.tag && typeof c.tag.text === 'string' ? c.tag.text.trim() : '');
+    var tagEl = tagTxt ? el('div', 'kfp-cursor-tag', tagTxt) : null;
+    if (tagEl) {
+      tagEl.setAttribute('data-tone', (c.tag && c.tag.tone) || 'accent');
+      tagEl.style.opacity = '0';
+    }
     if (container && typeof container.appendChild === 'function') {
       container.appendChild(curEl);
+      if (tagEl) container.appendChild(tagEl);
     }
 
+    var t0 = wps[0].at, tEnd = wps[wps.length - 1].at, ent0 = t0 - ENT;
+    var route = c.motion === 'spline' && wps.length >= 2 && tEnd > t0 && M && M.cursorRoute
+      ? M.cursorRoute({ points: wps, start: t0, duration: tEnd - t0, arc: arc, curve: curveKey, maxTiltDeg: maxTilt })
+      : null;
+
     function posAt(sec) {
-      if (sec <= waypoints[0].at) return { x: waypoints[0].x, y: waypoints[0].y, shape: waypoints[0].shape };
-      for (var k = 1; k < waypoints.length; k += 1) {
-        var a = waypoints[k - 1];
-        var b = waypoints[k];
-        if (sec > b.at) continue;
-        var dist = Math.hypot(b.x - a.x, b.y - a.y);
-        var travelSec = clamp(dist / 80, 0.28, 0.72);
-        var depart = Math.max(a.at + 0.05, b.at - travelSec);
-        var u = ezSoft(clamp01((sec - depart) / Math.max(0.05, b.at - depart)));
-        var nx = -(b.y - a.y) / (dist || 1);
-        var ny = (b.x - a.x) / (dist || 1);
-        var bow = dist * arcFactor * Math.sin(Math.PI * u);
-        return {
-          x: lerp(a.x, b.x, u) + nx * bow,
-          y: lerp(a.y, b.y, u) + ny * bow,
-          shape: u > 0.78 ? b.shape : a.shape,
-        };
+      if (sec <= t0) return { x: wps[0].x, y: wps[0].y, shape: wps[0].shape };
+      if (route) {
+        var sp = route.sample(sec), sh = wps[0].shape;
+        for (var j = 1; j < wps.length; j += 1) if (sec >= wps[j].at - 0.08) sh = wps[j].shape;
+        return { x: sp.x, y: sp.y, shape: sh, sTilt: sp.tiltDeg };
       }
-      var last = waypoints[waypoints.length - 1];
+      for (var k = 1; k < wps.length; k += 1) {
+        var a = wps[k - 1], b = wps[k];
+        if (sec > b.at) continue;
+        var d = Math.hypot(b.x - a.x, b.y - a.y), dep = Math.max(a.at + 0.05, b.at - clamp(d / 80, 0.28, 0.72));
+        var u = ezSoft(clamp01((sec - dep) / Math.max(0.05, b.at - dep)));
+        var bow = d * arc * Math.sin(Math.PI * u);
+        return { x: lerp(a.x, b.x, u) - ((b.y - a.y) / (d || 1)) * bow, y: lerp(a.y, b.y, u) + ((b.x - a.x) / (d || 1)) * bow, shape: u > 0.78 ? b.shape : a.shape };
+      }
+      var last = wps[wps.length - 1];
       return { x: last.x, y: last.y, shape: last.shape };
     }
 
-    function update(localSec, invScale) {
-      var enterStart = waypoints[0].at - ENTER_SEC;
-      if (localSec < enterStart || (exitAt !== null && localSec > exitAt + EXIT_SEC)) {
-        curEl.style.opacity = '0';
-        return;
+    var bake0 = Math.min(0, ent0);
+    var bakeDur = Math.max(0.5, Math.max(tEnd + 0.8, (exitAt !== null ? exitAt + EXT : 0) + 0.4, t0 + 1) - bake0);
+    var tiltSp = M && M.springTrack ? M.springTrack({
+      durationSec: bakeDur, stepHz: 120, stiffness: 250, damping: 22, initial: 0,
+      targetAt: function (rt) {
+        var sec = bake0 + rt, p0 = posAt(sec);
+        if (typeof p0.sTilt === 'number') return p0.sTilt;
+        var p1 = posAt(sec + 1 / 60);
+        return M.adaptiveTiltDeg({ vx: (p1.x - p0.x) * 60, vy: (p1.y - p0.y) * 60, refSpeed: 95, maxTiltDeg: maxTilt });
+      },
+    }) : null;
+    var tagSp = tagEl && M && M.springTrack ? M.springTrack({
+      durationSec: bakeDur, stepHz: 120, stiffness: 220, damping: 22,
+      initial: { x: wps[0].x + 14, y: wps[0].y + 16, z: 0 },
+      targetAt: function (rt) {
+        var sec = bake0 + rt, p = posAt(sec), tx = p.x, ty = p.y;
+        if (sec < t0) { var ep = ezSnap(clamp01((sec - ent0) / ENT)); tx = lerp(wps[0].x + 14, wps[0].x, ep); ty = lerp(wps[0].y + 16, wps[0].y, ep); }
+        else if (exitAt !== null && sec >= exitAt) { var ux = ezExit(clamp01((sec - exitAt) / EXT)); tx += 22 * ux; ty += 20 * ux; }
+        return { x: tx, y: ty, z: 0 };
+      },
+    }) : null;
+
+    function evaluate(sec) {
+      var p0 = posAt(sec), p1 = posAt(sec + 1 / 30);
+      var x = p0.x, y = p0.y, vx = (p1.x - p0.x) * 14, sc = 1, dip = 0, op = 1, sh = p0.shape, rOp = 0, rSc = 0.4;
+      if (sec < t0) {
+        var ep = ezSnap(clamp01((sec - ent0) / ENT));
+        x = lerp(wps[0].x + 14, wps[0].x, ep); y = lerp(wps[0].y + 16, wps[0].y, ep);
+        sc = lerp(1.65, 1, ep); vx = -7 * (1 - ep); op = clamp01((sec - ent0) / 0.14);
       }
-      var pNow = posAt(localSec);
-      var pNext = posAt(localSec + 1 / 30);
-      var xPct = pNow.x;
-      var yPct = pNow.y;
-      var vx = (pNext.x - pNow.x) * 14;
-      var sc = 1;
-      var dipPx = 0;
-      var opacity = 1;
-      var isPointer = pNow.shape === 'pointer';
-      var rippleOp = 0;
-      var rippleScale = 0.4;
-
-      if (localSec < waypoints[0].at) {
-        var ep = ezSnap(clamp01((localSec - enterStart) / ENTER_SEC));
-        xPct = lerp(waypoints[0].x + 14, waypoints[0].x, ep);
-        yPct = lerp(waypoints[0].y + 16, waypoints[0].y, ep);
-        sc = lerp(1.65, 1, ep);
-        vx = -7 * (1 - ep);
-        opacity = clamp01((localSec - enterStart) / 0.14);
+      for (var i = 0; i < clicks.length; i += 1) {
+        var dt = sec - clicks[i];
+        if (autoPtr && sh !== 'grab' && dt >= -0.14 && dt <= 0.36) sh = 'pointer';
+        if (M && M.clickScale) { var cs = M.clickScale(dt, 5 / 30); sc *= cs; if (cs < 0.999) dip += (1 - cs) * 22; }
+        else if (dt * 30 >= 0 && dt * 30 <= 5) { var kf = dt * 30, pr = kf <= 2 ? ezGlide(kf / 2) : 1 - ezSoft((kf - 2) / 3); sc *= 1 - 0.2 * pr; dip += 4 * pr; }
+        if (dt >= 0 && dt <= 0.38) { var rp = clamp01(dt / 0.38); rSc = lerp(0.35, 1.85, ezSoft(rp)); rOp = Math.max(rOp, (1 - rp) * 0.78); }
       }
-
-      for (var ci = 0; ci < clicks.length; ci += 1) {
-        var dtClick = localSec - clicks[ci];
-        if (autoPointer && dtClick >= -0.14 && dtClick <= 0.36) {
-          isPointer = true;
-        }
-        var kf = dtClick * 30;
-        if (kf >= 0 && kf <= 5) {
-          var press = kf <= 2 ? ezGlide(kf / 2) : 1 - ezSoft((kf - 2) / 3);
-          sc *= 1 - 0.2 * press;
-          dipPx += 4 * press;
-        }
-        if (dtClick >= 0 && dtClick <= 0.38) {
-          var rp = clamp01(dtClick / 0.38);
-          rippleScale = lerp(0.35, 1.85, ezSoft(rp));
-          rippleOp = Math.max(rippleOp, (1 - rp) * 0.78);
-        }
+      if (exitAt !== null && sec >= exitAt) {
+        var ux = ezExit(clamp01((sec - exitAt) / EXT));
+        x += 22 * ux; y += 20 * ux; vx = 20 * ux; op = 1 - clamp01((ux - 0.55) / 0.45);
       }
-
-      if (exitAt !== null && localSec >= exitAt) {
-        var uExit = ezExit(clamp01((localSec - exitAt) / EXIT_SEC));
-        xPct += 22 * uExit;
-        yPct += 20 * uExit;
-        vx = 20 * uExit;
-        opacity = 1 - clamp01((uExit - 0.55) / 0.45);
-      }
-
-      pathEl.style.display = isPointer ? 'none' : 'block';
-      handEl.style.display = isPointer ? 'block' : 'none';
-      rippleEl.style.opacity = rippleOp.toFixed(3);
-      rippleEl.style.transform = 'scale(' + rippleScale.toFixed(3) + ')';
-
-      var tipX = (isPointer ? 10.5 : 3) * scaleUnit;
-      var tipY = (isPointer ? 3.5 : 3) * scaleUnit;
-      var lean = isPointer ? clamp(vx * 0.25, -8, 8) : clamp(vx * 0.6, -18, 18);
-      var finalSc = sc * (invScale || 1);
-      curEl.style.opacity = opacity.toFixed(3);
-      curEl.style.left = xPct.toFixed(3) + '%';
-      curEl.style.top = yPct.toFixed(3) + '%';
-      curEl.style.transformOrigin = tipX.toFixed(2) + 'px ' + tipY.toFixed(2) + 'px';
-      curEl.style.transform =
-        'translate(' + (-tipX).toFixed(2) + 'px, ' + (-tipY + dipPx).toFixed(2) + 'px) ' +
-        'rotate(' + lean.toFixed(2) + 'deg) scale(' + finalSc.toFixed(4) + ')';
+      var lean = tiltSp ? tiltSp.sample(sec - bake0).value : clamp(vx * 0.6, -maxTilt, maxTilt);
+      if (sec < t0) lean = lerp(lean, clamp(vx * 0.6, -maxTilt, maxTilt), 0.5);
+      var cap = sh === 'pointer' ? Math.min(10, maxTilt) : (sh === 'grab' ? Math.min(16, maxTilt) : maxTilt);
+      return { x: x, y: y, scale: sc, dipPx: dip, opacity: op, shape: sh, tiltDeg: clamp(lean, -cap, cap), rippleOp: rOp, rippleScale: rSc };
     }
 
-    return { el: curEl, update: update, clicks: clicks };
+    function update(sec, invScale) {
+      if (sec < ent0 || (exitAt !== null && sec > exitAt + EXT)) {
+        curEl.style.opacity = '0';
+        if (tagEl) tagEl.style.opacity = '0';
+        return;
+      }
+      var st = evaluate(sec), isP = st.shape === 'pointer', isG = st.shape === 'grab';
+      pathEl.style.display = !isP && !isG ? 'block' : 'none';
+      handEl.style.display = isP ? 'block' : 'none';
+      grabEl.style.display = isG ? 'block' : 'none';
+      rippleEl.style.opacity = st.rippleOp.toFixed(3);
+      rippleEl.style.transform = 'scale(' + st.rippleScale.toFixed(3) + ')';
+      var tx = (isP ? 10.5 : isG ? 11 : 3) * su, ty = (isP ? 3.5 : isG ? 14 : 3) * su;
+      curEl.style.opacity = st.opacity.toFixed(3);
+      curEl.style.left = st.x.toFixed(3) + '%';
+      curEl.style.top = st.y.toFixed(3) + '%';
+      curEl.style.transformOrigin = tx.toFixed(2) + 'px ' + ty.toFixed(2) + 'px';
+      curEl.style.transform = 'translate(' + (-tx).toFixed(2) + 'px, ' + (-ty + st.dipPx).toFixed(2) + 'px) rotate(' + st.tiltDeg.toFixed(2) + 'deg) scale(' + (st.scale * (invScale || 1)).toFixed(4) + ')';
+      if (tagEl) {
+        var tp = tagSp ? tagSp.sample(sec - bake0) : { x: st.x, y: st.y };
+        tagEl.style.opacity = st.opacity.toFixed(3);
+        tagEl.style.left = tp.x.toFixed(3) + '%';
+        tagEl.style.top = tp.y.toFixed(3) + '%';
+        tagEl.style.transform = 'translate(' + (22 * su).toFixed(1) + 'px, ' + (24 * su).toFixed(1) + 'px) scale(' + (invScale || 1).toFixed(4) + ')';
+      }
+    }
+    return { el: curEl, tagEl: tagEl, update: update, sample: evaluate, clicks: clicks };
+  }
+
+  function dragSwing(opts) {
+    var M = root && root.KFTimeline && root.KFTimeline.motion;
+    if (M && typeof M.dragSwing === 'function') return M.dragSwing(opts);
+    var o = opts || {}, f = o.from || { x: 0, y: 0 }, to = o.to || { x: 0, y: 0 }, at = Number(o.at || 0), dur = Math.max(0.05, Number(o.duration || 1.2)), ez = easeCurve('softLand');
+    return {
+      peak: at + dur * 0.45, end: at + dur, legs: [{ from: f, to: to, start: at, end: at + dur }],
+      sample: function (t) { var u = ez(clamp01((t - at) / dur)), x = lerp(f.x, to.x, u), y = lerp(f.y, to.y, u); return { x: x, y: y, vx: 0, vy: 0, progress: u, tiltDeg: 0, body: { x: x, y: y, angle: 0, angleDeg: 0 }, released: t >= at + dur }; },
+    };
   }
 
   /**
@@ -474,6 +476,7 @@
     sharedProps: SHARED_PROPS,
     bindSceneCues: bindSceneCues,
     createCursor: createCursor,
+    dragSwing: dragSwing,
     createPhoneShell: createPhoneShell,
     createWindowShell: createWindowShell,
     createStamp: createStamp,

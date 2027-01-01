@@ -1,6 +1,6 @@
 /**
  * Stage-level deterministic runtime controllers compiled into dist-hf/stage.js.
- * Kept as a standalone static JS file so syntax is checked by `validate_project.mjs`
+ * Kept as a standalone static JS file so syntax is checked by `cli/tools/validate-project.mjs`
  * instead of living inside an untyped TypeScript template string.
  *
  * Expects enclosing scope to provide `rootEl` and `isLightThemeId(id)`.

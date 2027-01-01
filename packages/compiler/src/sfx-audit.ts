@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { decodeFfmpegMonoFloat32 } from './ffmpeg-pcm.ts';
 import type { AudioClip, SfxTier, TranscriptCue } from '@studio/schema';
 
 export type PostMixCueGrade = 'unmasked' | 'audible' | 'masked';
@@ -60,12 +60,20 @@ const MASKING_LIMIT_DB: Record<SfxTier, number> = {
 
 function decodeMono16k(absPath: string, highpass120: boolean): Float32Array {
   const af = highpass120 ? ['-af', 'highpass=f=120'] : [];
-  const raw = execFileSync(
-    'ffmpeg',
-    ['-v', 'error', '-i', absPath, '-ac', '1', '-ar', String(AUDIT_SR), ...af, '-f', 'f32le', '-'],
-    { maxBuffer: 64 * 1024 * 1024 },
-  );
-  return new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
+  return decodeFfmpegMonoFloat32([
+    '-v',
+    'error',
+    '-i',
+    absPath,
+    '-vn',
+    '-ac',
+    '1',
+    '-ar',
+    String(AUDIT_SR),
+    ...af,
+    '-f',
+    'f32le',
+  ]);
 }
 
 export function computeHopRmsDb(samples: Float32Array, sr = AUDIT_SR, hopSec = HOP_SEC): Float32Array {
@@ -352,22 +360,35 @@ export function auditProjectSfx(options: {
   voicePadded.set(voiceRaw.subarray(0, targetLen));
   const voiceDb = computeHopRmsDb(voicePadded, AUDIT_SR, HOP_SEC);
 
+  const hopStep = Math.max(1, Math.round(AUDIT_SR * HOP_SEC));
   const sfxClipDbCurves: Float32Array[] = [];
   for (const clip of sfxClips) {
     const absSfx = path.isAbsolute(clip.src) ? clip.src : path.join(sfxLibDir, clip.src);
+    const curve = new Float32Array(voiceDb.length).fill(-100);
     if (!fs.existsSync(absSfx)) {
-      sfxClipDbCurves.push(new Float32Array(voiceDb.length).fill(-100));
+      sfxClipDbCurves.push(curve);
       continue;
     }
     const rawSfx = decodeMono16k(absSfx, true);
     const maxSfxSamples = clip.cut ? Math.min(rawSfx.length, Math.round(clip.durationSec * AUDIT_SR)) : rawSfx.length;
-    const track = new Float32Array(targetLen);
     const startSample = Math.max(0, Math.round(clip.startSec * AUDIT_SR));
     const endSample = Math.min(targetLen, startSample + maxSfxSamples);
-    for (let i = startSample; i < endSample; i += 1) {
-      track[i] = rawSfx[i - startSample]! * clip.volume;
+    if (endSample > startSample) {
+      const firstHop = Math.max(0, Math.floor(startSample / hopStep));
+      const lastHop = Math.min(voiceDb.length - 1, Math.floor((endSample - 1) / hopStep));
+      for (let h = firstHop; h <= lastHop; h += 1) {
+        const hopBase = h * hopStep;
+        const ovStart = Math.max(hopBase, startSample);
+        const ovEnd = Math.min(hopBase + hopStep, endSample);
+        let sumSq = 0;
+        for (let i = ovStart; i < ovEnd; i += 1) {
+          const s = rawSfx[i - startSample]! * clip.volume;
+          sumSq += s * s;
+        }
+        curve[h] = 20 * Math.log10(Math.sqrt(sumSq / hopStep + 1e-10));
+      }
     }
-    sfxClipDbCurves.push(computeHopRmsDb(track, AUDIT_SR, HOP_SEC));
+    sfxClipDbCurves.push(curve);
   }
 
   const report = evaluateSfxAudit({

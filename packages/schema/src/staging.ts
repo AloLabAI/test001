@@ -101,9 +101,9 @@ export const SAFE_ZONES: Record<AspectRatio, SafeZoneSpec> = {
     rightPct: 5,
     subtitleBottomPct: 6.5,
     subtitleAvoidBottomPct: 6.5,
-    maxCharsPerLine: 20,
-    maxLines: 2,
-    platformHint: 'B站 / YouTube 横屏安全区（四周 5–8% 留白）',
+    maxCharsPerLine: 17,
+    maxLines: 1,
+    platformHint: 'B站 / YouTube 横屏安全区（四周 5–8% 留白，单行字幕 ≤17 字）',
   },
   '9:16': {
     topPct: 10,
@@ -113,8 +113,8 @@ export const SAFE_ZONES: Record<AspectRatio, SafeZoneSpec> = {
     subtitleBottomPct: 21.5,
     subtitleAvoidBottomPct: 31.5,
     maxCharsPerLine: 13,
-    maxLines: 2,
-    platformHint: '抖音 / 视频号 / 小红书竖屏安全区（右侧互动栏 15%，底部文案栏 19%）',
+    maxLines: 1,
+    platformHint: '抖音 / 视频号 / 小红书竖屏安全区（右侧互动栏 15%，底部文案栏 19%，单行字幕 ≤13 字）',
   },
 };
 

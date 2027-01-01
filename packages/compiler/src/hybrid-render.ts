@@ -7,7 +7,7 @@
  *    (DOM MutationObserver + Canvas draw counter + KFTimeline.lastRenderDirty())
  *  - Capturing tight ROI bounding boxes for subtitle-only pure A-roll slices (1 PNG per cue)
  *  - Compositing exact camera geometry via FFmpeg hardware encoding (VideoToolbox / libx264)
- *  - Caching every rendered slice under `<projectDir>/.render-cache/<sliceHash>.mp4`
+ *  - Caching every rendered slice under `<projectDir>/.render-cache/<sliceHash>.ts`
  *    so iterative edits re-render only modified segments and `-c:v copy` stitch in <1s
  *  - Automatically delegating complex video/matte/blur windows to `hyperframes render --start --end`
  */
@@ -18,9 +18,10 @@ import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import type { Timeline } from '@studio/schema';
+import { LIGHT_THEME_IDS, type Timeline } from '@studio/schema';
 import { buildCameraSchedule } from './aroll-camera.ts';
 import { analyzeCameraSlice, buildFFmpegARollCameraFilter } from './aroll-camera-math.ts';
+import { loadChannelProfile } from './channel-brain.ts';
 import { buildRenderPlan, type RenderPlan, type RenderPlanSlice } from './render-planner.ts';
 
 export interface HybridRenderOptions {
@@ -36,6 +37,8 @@ export interface HybridRenderOptions {
   noCache?: boolean;
   bitrate?: string;
   fpsOverride?: number;
+  /** Max concurrent Chrome tabs & FFmpeg workers (use 1 on 8GB RAM machines) */
+  workers?: number;
   onProgress?: (msg: string) => void;
 }
 
@@ -98,6 +101,41 @@ const MIME_BY_EXT: Record<string, string> = {
   '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
 };
+
+export function buildFastBlurFilterChain(params: {
+  inLabel: string;
+  outLabel: string;
+  width: number;
+  height: number;
+  fps: number;
+  durationSec: number;
+  blurPx: number;
+  dimAlpha?: number;
+  kenBurns?: boolean;
+}): string {
+  const { inLabel, outLabel, width, height, fps, durationSec, blurPx } = params;
+  const dimAlpha = params.dimAlpha ?? 0;
+  const kenBurns = Boolean(params.kenBurns);
+  const downW = Math.max(64, Math.round(width / 8) * 2);
+  const downH = Math.max(64, Math.round(height / 8) * 2);
+  const radius = Math.max(1, Math.min(20, Math.round(blurPx / 3.5)));
+  const chromaRadius = Math.max(1, Math.floor(radius / 2));
+  const safeDur = Math.max(1 / Math.max(1, fps), durationSec).toFixed(6);
+  // FFmpeg `crop` only evaluates w/h once at init time (no per-frame `t`).
+  // Use `scale=...:eval=frame` followed by a fixed-size centered `crop` for Ken Burns zoom.
+  const scaleAndCrop = kenBurns
+    ? `scale=w='max(${width},trunc(${width}*(1.06+0.06*clip(t/${safeDur},0,1))/2)*2)':h='max(${height},trunc(${height}*(1.06+0.06*clip(t/${safeDur},0,1))/2)*2)':eval=frame:flags=bilinear,crop=${width}:${height}:(iw-${width})/2:(ih-${height})/2,setsar=1`
+    : `scale=${width}:${height}:flags=bilinear,setsar=1`;
+  const blurPart = `[${inLabel}]scale=${downW}:${downH}:flags=bilinear,boxblur=luma_radius=${radius}:luma_power=2:chroma_radius=${chromaRadius}:chroma_power=2,${scaleAndCrop}`;
+  if (dimAlpha <= 0.01) {
+    return `${blurPart}[${outLabel}]`;
+  }
+  return (
+    `${blurPart}[__bg_blur];` +
+    `color=c=black@${dimAlpha.toFixed(3)}:s=${width}x${height}:r=${fps}:d=${safeDur},format=rgba[__bg_dim];` +
+    `[__bg_blur][__bg_dim]overlay=0:0:shortest=1[${outLabel}]`
+  );
+}
 
 let cachedEncoder: 'h264_videotoolbox' | 'libx264' | null = null;
 
@@ -336,6 +374,104 @@ function runSubprocessOrThrow(bin: string, args: string[], cwd: string, label: s
   }
 }
 
+const ROI_EPS = 0.002;
+
+/**
+ * Returns true when a slice contains dynamic stage-spanning motion (`sharedTransition`,
+ * `sharedTransitionIn`, or `annotationTrack` cursor/arrows/callouts) whose peak bounding box
+ * cannot be safely bounded by a tight static ROI clip.
+ */
+export function shouldSkipTightOverlayRoi(
+  timeline: Timeline,
+  slice: Pick<RenderPlanSlice, 'startSec' | 'endSec'>,
+): boolean {
+  const annotations = timeline.annotationTrack ?? [];
+  if (annotations.some((a) => a.endSec > slice.startSec + ROI_EPS && a.startSec < slice.endSec - ROI_EPS)) {
+    return true;
+  }
+  for (const clip of timeline.bRollTrack) {
+    if (clip.endSec <= slice.startSec + ROI_EPS || clip.startSec >= slice.endSec - ROI_EPS) {
+      continue;
+    }
+    if (clip.sharedTransition || clip.sharedTransitionIn) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Builds a dense, deterministic set of timestamps across `[slice.startSec, slice.endSec]`
+ * covering every overlapping subtitle cue, every overlapping B-roll clip lifecycle point,
+ * and a uniform <=0.5s grid so transient wide subtitles or short overlays are never clipped.
+ */
+export function buildOverlayRoiSampleTimes(
+  timeline: Timeline,
+  slice: Pick<RenderPlanSlice, 'startSec' | 'endSec' | 'durationSec'>,
+  fps: number,
+  maxSamples = 48,
+): number[] {
+  const safeFps = Math.max(1, fps);
+  const minT = slice.startSec;
+  const maxT = Math.max(minT, slice.endSec - 1 / safeFps);
+  const raw: number[] = [minT, Math.min(maxT, minT + 0.02), maxT];
+
+  const pushClamped = (t: number) => {
+    if (!Number.isFinite(t)) return;
+    raw.push(Math.max(minT, Math.min(maxT, t)));
+  };
+
+  // Every overlapping subtitle cue (start + mid + end) so wide cues between grid ticks are never missed
+  for (const cue of timeline.subtitleTrack) {
+    if (cue.endSec <= minT + ROI_EPS || cue.startSec >= slice.endSec - ROI_EPS) continue;
+    const c0 = Math.max(minT, cue.startSec);
+    const c1 = Math.min(maxT, cue.endSec - 1 / safeFps);
+    pushClamped(c0 + 0.02);
+    pushClamped((c0 + c1) * 0.5);
+    pushClamped(c1);
+  }
+
+  // Every overlapping B-roll clip lifecycle (enter, mid-animate, settled, exit)
+  for (const clip of timeline.bRollTrack) {
+    if (clip.endSec <= minT + ROI_EPS || clip.startSec >= slice.endSec - ROI_EPS) continue;
+    const c0 = Math.max(minT, clip.startSec);
+    const c1 = Math.min(maxT, clip.endSec - 1 / safeFps);
+    pushClamped(c0 + 0.05);
+    pushClamped(clip.startSec + Math.min(clip.animateDurSec, clip.endSec - clip.startSec) * 0.5);
+    pushClamped(clip.startSec + clip.animateDurSec);
+    pushClamped((c0 + c1) * 0.5);
+    pushClamped(c1);
+  }
+
+  // Uniform <=0.5s grid across the slice
+  const stepSec = Math.max(0.25, Math.min(0.5, slice.durationSec / 6));
+  for (let t = minT + stepSec; t < maxT; t += stepSec) {
+    pushClamped(t);
+  }
+
+  // Deduplicate at 10ms resolution while preserving chronological order
+  const seen = new Set<number>();
+  const deduped: number[] = [];
+  for (const t of raw.sort((a, b) => a - b)) {
+    const bucket = Math.round(t * 100);
+    if (seen.has(bucket)) continue;
+    seen.add(bucket);
+    deduped.push(Number(t.toFixed(4)));
+  }
+
+  if (deduped.length <= maxSamples) {
+    return deduped;
+  }
+
+  // Uniformly downsample while guaranteeing first and last sample are kept
+  const sampled: number[] = [];
+  for (let i = 0; i < maxSamples; i += 1) {
+    const idx = Math.round((i / (maxSamples - 1)) * (deduped.length - 1));
+    sampled.push(deduped[idx]!);
+  }
+  return sampled;
+}
+
 async function captureChromeSlices(options: {
   studioRoot: string;
   distDir: string;
@@ -344,9 +480,10 @@ async function captureChromeSlices(options: {
   slices: readonly RenderPlanSlice[];
   workDir: string;
   themeOverride?: string;
+  workers?: number;
   onProgress?: (msg: string) => void;
 }): Promise<Map<number, CapturedSliceOverlay>> {
-  const { studioRoot, distDir, timeline, fps, slices, workDir, themeOverride, onProgress } = options;
+  const { studioRoot, distDir, timeline, fps, slices, workDir, themeOverride, workers, onProgress } = options;
   const results = new Map<number, CapturedSliceOverlay>();
   if (slices.length === 0) return results;
 
@@ -386,9 +523,12 @@ async function captureChromeSlices(options: {
       },
     });
 
-    // Spin up 1–3 lightweight tabs INSIDE the single Chrome process (zero <video> -> ~40MB/tab!)
+    // Spin up 1–3 lightweight tabs INSIDE the single Chrome process (respecting explicit --workers cap)
     const cpuCount = Math.max(1, os.cpus().length);
-    const tabCount = Math.max(1, Math.min(3, Math.floor(cpuCount / 2) || 1, slices.length));
+    const maxTabs = typeof workers === 'number' && Number.isFinite(workers) && workers >= 1
+      ? Math.floor(workers)
+      : Math.floor(cpuCount / 2) || 1;
+    const tabCount = Math.max(1, Math.min(3, maxTabs, slices.length));
     const queue = [...slices];
 
     const runTabWorker = async (workerId: number) => {
@@ -400,18 +540,20 @@ async function captureChromeSlices(options: {
         timeout: 60_000,
       });
 
-      await page.evaluate(async (themeOvr: string | undefined) => {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-        if (themeOvr) {
-          const root = document.getElementById('root');
-          if (root) {
-            root.setAttribute('data-kf-theme', themeOvr);
-            const lightSet = new Set(['light', 'paper-warm', 'minimal-chalk', 'editorial-slate']);
-            root.setAttribute('data-kf-polarity', lightSet.has(themeOvr) ? 'light' : 'dark');
+      await page.evaluate(
+        async (params: { themeOvr: string | undefined; lightThemes: readonly string[] }) => {
+          const { themeOvr, lightThemes } = params;
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
           }
-        }
+          if (themeOvr) {
+            const root = document.getElementById('root');
+            if (root) {
+              root.setAttribute('data-kf-theme', themeOvr);
+              const lightSet = new Set(lightThemes);
+              root.setAttribute('data-kf-polarity', lightSet.has(themeOvr) ? 'light' : 'dark');
+            }
+          }
         (window as any).__STUDIO_DIRTY_COUNT__ = 0;
         const rootEl = document.getElementById('root');
         if (rootEl && typeof MutationObserver === 'function') {
@@ -448,7 +590,9 @@ async function captureChromeSlices(options: {
             };
           }
         }
-      }, themeOverride);
+        },
+        { themeOvr: themeOverride, lightThemes: LIGHT_THEME_IDS },
+      );
 
       let transparentBgActive: boolean | null = null;
       const setTransparentBg = async (enable: boolean) => {
@@ -485,16 +629,16 @@ async function captureChromeSlices(options: {
         slice: RenderPlanSlice,
       ): Promise<{ x: number; y: number; w: number; h: number }> => {
         const full = { x: 0, y: 0, w: timeline.width, h: timeline.height };
-        if (slice.mode !== 'hybrid-composite' || !slice.aRollVisible || slice.aRollBackdrop || slice.stageDimBlurPx) {
+        if (
+          slice.mode !== 'hybrid-composite' ||
+          !slice.aRollVisible ||
+          slice.aRollBackdrop ||
+          slice.stageDimBlurPx ||
+          shouldSkipTightOverlayRoi(timeline, slice)
+        ) {
           return full;
         }
-        const sampleTimes = [
-          slice.startSec + 0.02,
-          slice.startSec + slice.durationSec * 0.25,
-          slice.startSec + slice.durationSec * 0.5,
-          slice.startSec + slice.durationSec * 0.85,
-          Math.max(slice.startSec, slice.endSec - 1 / fps),
-        ];
+        const sampleTimes = buildOverlayRoiSampleTimes(timeline, slice, fps);
         const roi = (await page.evaluate(
           (params: { times: number[]; stageW: number; stageH: number }) => {
             const { times, stageW, stageH } = params;
@@ -795,6 +939,7 @@ export async function renderProjectHybrid(
     themeOverride,
     fullConform,
     noCache,
+    workers,
     onProgress,
   } = options;
 
@@ -814,9 +959,13 @@ export async function renderProjectHybrid(
   }
 
   const aRollMeta = probeARollVideo(aRollAbs);
+  const typography = loadChannelProfile(studioRoot).typography;
   const plan = buildRenderPlan({
     timeline,
     projectDir,
+    studioRoot,
+    themeOverride,
+    typography,
     aRollSourceAbs: aRollAbs,
     fpsOverride: fps,
     bitrate,
@@ -869,6 +1018,7 @@ export async function renderProjectHybrid(
       slices: chromeSlices,
       workDir,
       themeOverride,
+      workers,
       onProgress,
     });
     chromeCaptureMs = Date.now() - tChrome;
@@ -963,26 +1113,36 @@ export async function renderProjectHybrid(
         const readDur = (slice.durationSec + 0.5).toFixed(4);
         const aRollSeekArgs = ['-ss', slice.startSec.toFixed(6), '-t', readDur, '-i', aRollAbs];
 
-        const buildFastBlurChain = (inLbl: string, outLbl: string, blurPx: number, dimAlpha = 0): string => {
-          const downW = Math.max(64, Math.round(timeline.width / 8) * 2);
-          const downH = Math.max(64, Math.round(timeline.height / 8) * 2);
-          const radius = Math.max(1, Math.min(20, Math.round(blurPx / 3.5)));
-          const blurPart = `[${inLbl}]scale=${downW}:${downH}:flags=bilinear,boxblur=luma_radius=${radius}:luma_power=2:chroma_radius=${Math.max(1, Math.floor(radius / 2))}:chroma_power=2,scale=${timeline.width}:${timeline.height}:flags=bilinear,setsar=1`;
-          if (dimAlpha <= 0.01) {
-            return `${blurPart}[${outLbl}]`;
-          }
-          return (
-            `${blurPart}[__bg_blur];` +
-            `color=c=black@${dimAlpha.toFixed(3)}:s=${timeline.width}x${timeline.height}:r=${fps}:d=${Math.max(1 / fps, slice.durationSec).toFixed(6)},format=rgba[__bg_dim];` +
-            `[__bg_blur][__bg_dim]overlay=0:0:shortest=1[${outLbl}]`
-          );
-        };
+        const buildFastBlurChain = (
+          inLbl: string,
+          outLbl: string,
+          blurPx: number,
+          dimAlpha = 0,
+          kenBurns = false,
+        ): string =>
+          buildFastBlurFilterChain({
+            inLabel: inLbl,
+            outLabel: outLbl,
+            width: timeline.width,
+            height: timeline.height,
+            fps,
+            durationSec: slice.durationSec,
+            blurPx,
+            dimAlpha,
+            kenBurns,
+          });
 
         let baseFilter = '';
         if (slice.aRollBackdrop && !slice.aRollVisible) {
           baseFilter =
             `[0:v]setpts=PTS-STARTPTS,fps=${fps},scale=${timeline.width}:${timeline.height}:force_original_aspect_ratio=increase,crop=${timeline.width}:${timeline.height}[ar_src];` +
-            buildFastBlurChain('ar_src', 'cam', slice.aRollBackdrop.blurPx, slice.aRollBackdrop.dimOpacity);
+            buildFastBlurChain(
+              'ar_src',
+              'cam',
+              slice.aRollBackdrop.blurPx,
+              slice.aRollBackdrop.dimOpacity,
+              slice.aRollBackdrop.kenBurns,
+            );
         } else {
           const analysis = analyzeCameraSlice({
             schedule,
@@ -996,12 +1156,8 @@ export async function renderProjectHybrid(
             fps,
           });
 
-          if (slice.aRollBackdrop && slice.aRollVisible && analysis.isStatic) {
+          if (slice.aRollBackdrop && slice.aRollVisible) {
             const p = analysis.startPlacement;
-            const cw = Math.max(2, Math.round(p.srcCrop.w));
-            const ch = Math.max(2, Math.round(p.srcCrop.h));
-            const cx = Math.max(0, Math.round(p.srcCrop.x));
-            const cy = Math.max(0, Math.round(p.srcCrop.y));
             const dw = p.dstRect.w;
             const dh = p.dstRect.h;
             const dx = p.dstRect.x;
@@ -1012,7 +1168,19 @@ export async function renderProjectHybrid(
               '__pip_bg',
               slice.aRollBackdrop.blurPx,
               slice.aRollBackdrop.dimOpacity,
+              slice.aRollBackdrop.kenBurns,
             );
+            const fgStageFilter = analysis.isStatic
+              ? `[ar_fg_src]crop=${Math.max(2, Math.round(p.srcCrop.w))}:${Math.max(2, Math.round(p.srcCrop.h))}:${Math.max(0, Math.round(p.srcCrop.x))}:${Math.max(0, Math.round(p.srcCrop.y))}:exact=1,scale=${dw}:${dh}:flags=lanczos,setsar=1[__fg_raw]`
+              : `${buildFFmpegARollCameraFilter({
+                  inLabel: 'ar_fg_src',
+                  outLabel: '__fg_stage',
+                  analysis,
+                  stageW: timeline.width,
+                  stageH: timeline.height,
+                  fps,
+                  durSec: slice.durationSec,
+                })};[__fg_stage]crop=${dw}:${dh}:${dx}:${dy}:exact=1,setsar=1[__fg_raw]`;
             if (rad > 2) {
               const halfW = (dw / 2).toFixed(2);
               const halfH = (dh / 2).toFixed(2);
@@ -1024,7 +1192,8 @@ export async function renderProjectHybrid(
                 `[0:v]setpts=PTS-STARTPTS,fps=${fps},split=2[ar_bg_raw][ar_fg_src];` +
                 `[ar_bg_raw]scale=${timeline.width}:${timeline.height}:force_original_aspect_ratio=increase,crop=${timeline.width}:${timeline.height}[ar_bg_src];` +
                 `${blurPart};` +
-                `[ar_fg_src]crop=${cw}:${ch}:${cx}:${cy}:exact=1,scale=${dw}:${dh}:flags=lanczos,setsar=1,format=rgba[__fg_rgb];` +
+                `${fgStageFilter};` +
+                `[__fg_raw]format=rgba[__fg_rgb];` +
                 `color=c=black:s=${dw}x${dh}:r=${fps}:d=${(1 / fps).toFixed(6)},format=gray,geq=lum='${maskExpr}',loop=-1:size=1:start=0[__fg_mask];` +
                 `[__fg_rgb][__fg_mask]alphamerge[__fg_cut];` +
                 `[__pip_bg][__fg_cut]overlay=x=${dx}:y=${dy}:shortest=1[cam]`;
@@ -1033,8 +1202,8 @@ export async function renderProjectHybrid(
                 `[0:v]setpts=PTS-STARTPTS,fps=${fps},split=2[ar_bg_raw][ar_fg_src];` +
                 `[ar_bg_raw]scale=${timeline.width}:${timeline.height}:force_original_aspect_ratio=increase,crop=${timeline.width}:${timeline.height}[ar_bg_src];` +
                 `${blurPart};` +
-                `[ar_fg_src]crop=${cw}:${ch}:${cx}:${cy}:exact=1,scale=${dw}:${dh}:flags=lanczos,setsar=1[__fg_cut];` +
-                `[__pip_bg][__fg_cut]overlay=x=${dx}:y=${dy}:shortest=1[cam]`;
+                `${fgStageFilter};` +
+                `[__pip_bg][__fg_raw]overlay=x=${dx}:y=${dy}:shortest=1[cam]`;
             }
           } else {
             const camFilter = buildFFmpegARollCameraFilter({
@@ -1118,7 +1287,19 @@ export async function renderProjectHybrid(
     const ffSlices = missedSlices.filter((s) => s.mode !== 'hyperframes-fallback');
     const fbSlices = missedSlices.filter((s) => s.mode === 'hyperframes-fallback');
     const ffQueue = [...ffSlices];
-    const ffConcurrency = Math.min(2, ffQueue.length);
+    const ffConcurrency =
+      ffQueue.length === 0
+        ? 0
+        : Math.max(
+            1,
+            Math.min(
+              typeof workers === 'number' && Number.isFinite(workers) && workers >= 1
+                ? Math.floor(workers)
+                : 2,
+              2,
+              ffQueue.length,
+            ),
+          );
     await Promise.all(
       Array.from({ length: ffConcurrency }, async () => {
         while (ffQueue.length > 0) {

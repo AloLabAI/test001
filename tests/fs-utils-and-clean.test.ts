@@ -166,7 +166,7 @@ test('clean removes only dist-hf/ and snapshots/, preserves project files/output
     assert.deepEqual(secondRun.removedDirs, []);
     assert.equal(secondRun.freedBytes, 0);
 
-    // 4. validate_project.mjs honors STUDIO_PROJECTS_DIR
+    // 4. validate-project.mjs honors STUDIO_PROJECTS_DIR
     // Remove stub JSONs that aren't valid full schemas so validate checks project.json + custom-components
     fs.rmSync(path.join(ep1Dir, 'storyboard.json'));
     fs.rmSync(path.join(ep1Dir, 'timeline.json'));
@@ -175,7 +175,7 @@ test('clean removes only dist-hf/ and snapshots/, preserves project files/output
       [
         '--import',
         'tsx',
-        path.join(STUDIO_ROOT, '.agents', 'skills', 'talking-head-editor', 'scripts', 'validate_project.mjs'),
+        path.join(STUDIO_ROOT, 'cli', 'tools', 'validate-project.mjs'),
         '--project',
         'ep01-ext',
       ],

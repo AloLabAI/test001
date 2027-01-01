@@ -63,6 +63,15 @@ export const COMPONENT_TYPE_SCALE_CAPS: Readonly<Record<string, number>> = {
   'quadrant-matrix': 1.25,
   'map-route': 1.25,
   'avatar-slot-cycle': 1,
+  'drift-wall': 1.15,
+  'circular-gallery': 1.15,
+  'reflective-card': 1.15,
+  'card-stack': 1.15,
+  'terminal-3d': 1.1,
+  'multi-phone-showcase': 1.1,
+  'daw-waveform-editor': 1.1,
+  'scroll-brake': 1.2,
+  'timeline-travel': 1.2,
 };
 
 /** Applies the per-component ceiling (manual overrides bypass it). */

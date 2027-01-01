@@ -5,6 +5,7 @@ import {
   parseSrt,
   cleanSubtitleText,
   wrapSubtitleLines,
+  splitSubtitleIntoSingleLineChunks,
   buildSubtitleTrack,
   applyTermDictionary,
   applyTermDictionaryToCues,
@@ -27,11 +28,23 @@ test('cleanSubtitleText removes trailing soft punctuation but keeps ? and !', ()
   assert.equal(cleanSubtitleText('一行代码都不用改！'), '一行代码都不用改！');
 });
 
-test('wrapSubtitleLines respects 16:9 vs 9:16 line widths cleanly', () => {
+test('wrapSubtitleLines always emits 1 line and splitSubtitleIntoSingleLineChunks respects 16:9 (<=17) vs 9:16 (<=13)', () => {
   const longLine = '真正拉开差距的不是特效数量，而是分镜节奏与全局约束';
-  const portrait = wrapSubtitleLines(longLine, '9:16');
-  assert.equal(portrait.length, 2);
-  assert.ok(portrait[0]!.length <= 15);
+  // Global single-line discipline: wrapSubtitleLines never stacks 2 lines simultaneously
+  assert.equal(wrapSubtitleLines(longLine, '16:9').length, 1);
+  assert.equal(wrapSubtitleLines(longLine, '9:16').length, 1);
+
+  const landscapeChunks = splitSubtitleIntoSingleLineChunks(longLine, '16:9');
+  assert.equal(landscapeChunks.length, 2);
+  for (const ch of landscapeChunks) {
+    assert.ok(ch.length <= 17, `16:9 chunk exceeds 17 chars: ${ch}`);
+  }
+
+  const portraitChunks = splitSubtitleIntoSingleLineChunks(longLine, '9:16');
+  assert.ok(portraitChunks.length >= 2);
+  for (const ch of portraitChunks) {
+    assert.ok(ch.length <= 13, `9:16 chunk exceeds 13 chars: ${ch}`);
+  }
 
   const shortLine = '克制比堆特效更高级';
   assert.deepEqual(wrapSubtitleLines(shortLine, '16:9'), [shortLine]);
@@ -87,14 +100,14 @@ test('buildSubtitleTrack triggers dynamic collision avoidance and emphasis words
   assert.equal(track[1]!.avoidCollision, false);
 });
 
-test('wrapSubtitleLines respects Chinese word boundaries, protects Latin phrases, bans leading particles, and honors manual | break', () => {
-  // Never split Latin multi-word proper noun like "Claude Code" across lines
+test('splitSubtitleIntoSingleLineChunks & buildSubtitleTrack protect Latin phrases, ban leading particles, honor | split, and emit strictly single-line cues', () => {
+  // Never split Latin multi-word proper noun like "Claude Code" across chunks
   const mixed = '我们今天直接用 Claude Code 完成整条口播剪辑';
-  const wrappedMixed = wrapSubtitleLines(mixed, '9:16');
-  assert.equal(wrappedMixed.length, 2);
+  const mixedChunks = splitSubtitleIntoSingleLineChunks(mixed, '9:16');
+  assert.ok(mixedChunks.length >= 2);
   assert.ok(
-    wrappedMixed[0]!.includes('Claude Code') || wrappedMixed[1]!.includes('Claude Code'),
-    `expected "Claude Code" to stay intact, got: ${JSON.stringify(wrappedMixed)}`,
+    mixedChunks.some((ch) => ch.includes('Claude Code')),
+    `expected "Claude Code" to stay intact, got: ${JSON.stringify(mixedChunks)}`,
   );
 
   // Hard ban on line-leading particles (的/了/吗/呢/啊/嘛/吧/呀)
@@ -105,20 +118,35 @@ test('wrapSubtitleLines respects Chinese word boundaries, protects Latin phrases
   ];
   for (const sample of particleCases) {
     for (const ratio of ['16:9', '9:16'] as const) {
-      const lines = wrapSubtitleLines(sample, ratio);
-      if (lines.length === 2) {
+      const chunks = splitSubtitleIntoSingleLineChunks(sample, ratio);
+      for (let i = 1; i < chunks.length; i += 1) {
         assert.equal(
-          /^[的了吗呢啊嘛吧呀啦哦喔](?![\u4e00-\u9fff])/.test(lines[1]!),
+          /^[的了吗呢啊嘛吧呀啦哦喔](?![\u4e00-\u9fff])/.test(chunks[i]!),
           false,
-          `line 2 must not start with standalone particle (${ratio}): ${JSON.stringify(lines)}`,
+          `chunk ${i} must not start with standalone particle (${ratio}): ${JSON.stringify(chunks)}`,
         );
       }
     }
   }
 
-  // Manual explicit break via "|"
-  const manual = wrapSubtitleLines('字幕动效和节奏|全都自动搞定', '16:9');
-  assert.deepEqual(manual, ['字幕动效和节奏', '全都自动搞定']);
+  // Manual explicit split via "|" turns into sequential single-line cues in buildSubtitleTrack
+  const manualChunks = splitSubtitleIntoSingleLineChunks('字幕动效和节奏|全都自动搞定', '16:9');
+  assert.deepEqual(manualChunks, ['字幕动效和节奏', '全都自动搞定']);
+
+  const track = buildSubtitleTrack({
+    cues: [{ index: 1, startSec: 0, endSec: 4, text: '真正拉开差距的不是特效数量，而是分镜节奏与全局约束。' }],
+    aspectRatio: '16:9',
+    aRollSegments: [
+      { segmentId: 'seg-01', startSec: 0, endSec: 4, layout: 'full-center', cameraMove: 'static', transitionIn: 'hard-cut' },
+    ],
+    bRollClips: [],
+  });
+  assert.equal(track.length, 2, 'over-17-char cue must temporally split into 2 single-line cues');
+  assert.equal(track[0]!.lines.length, 1);
+  assert.equal(track[1]!.lines.length, 1);
+  assert.equal(track[0]!.startSec, 0);
+  assert.equal(track[1]!.endSec, 4);
+  assert.equal(track[0]!.endSec, track[1]!.startSec);
 });
 
 test('applyTermDictionary auto-fixes unambiguous tech terms without altering timestamps and flags confirm terms with unless exemptions', () => {
@@ -160,7 +188,7 @@ test('applyTermDictionary auto-fixes unambiguous tech terms without altering tim
 test('buildSubtitleTrack enforces single-emphasis restraint (max 1 word per cue)', () => {
   const track = buildSubtitleTrack({
     cues: [
-      { index: 1, startSec: 0.2, endSec: 2.8, text: '把动效与皮肤解耦后复用率从 12% 涨到了 92%！' },
+      { index: 1, startSec: 0.2, endSec: 2.8, text: '解耦后复用率从 12% 涨到了 92%！' },
     ],
     aspectRatio: '16:9',
     aRollSegments: [
@@ -172,7 +200,7 @@ test('buildSubtitleTrack enforces single-emphasis restraint (max 1 word per cue)
         id: 'seg-01',
         startSec: 0,
         endSec: 3,
-        transcriptExcerpt: '复用率从 12% 涨到了 92%',
+        transcriptExcerpt: '解耦后复用率从 12% 涨到了 92%',
         visualSubject: '数值对比',
         speakerLayout: 'split-primary',
         layoutRationale: '边讲边看数据',
@@ -185,6 +213,8 @@ test('buildSubtitleTrack enforces single-emphasis restraint (max 1 word per cue)
     ],
   });
 
+  assert.equal(track.length, 1);
+  assert.equal(track[0]!.lines.length, 1);
   assert.deepEqual(track[0]!.emphasisWords, ['12%']);
 });
 

@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  isLightThemeId,
   type ProjectConfig,
   type ChannelComponentTiers,
   type SpeakerLayoutPreset,
@@ -19,6 +20,11 @@ import { resolveOverlaySlotRect } from './slot-layout.ts';
 import { buildComponentTierMap, getComponentTier } from './channel-brain.ts';
 import { resolveTranscriptProsody } from './audio-prosody.ts';
 import { extractClipMediaRefs, getComponentMediaPolicy, isMediaRequiredComponent } from './media-slots.ts';
+import {
+  HEAVY_NARROW_SLOT_COMPONENTS,
+  getComponentMinProtectiveDur,
+} from './component-catalog.ts';
+import { DEFAULT_COMPONENT_DURS } from './storyboard-to-timeline.ts';
 
 export type StoryboardLintKind =
   | 'disabled-layout'
@@ -40,8 +46,12 @@ export type StoryboardLintKind =
   | 'primitive-reinvention'
   | 'jump-cut-continuity'
   | 'component-tier'
+  | 'recipe-missing'
   | 'recipe-mismatch'
-  | 'visual-density';
+  | 'visual-density'
+  | 'component-min-duration'
+  | 'visual-breathing'
+  | 'palette-cohesion';
 
 export interface StoryboardLintIssue {
   level: 'warning' | 'error';
@@ -91,9 +101,87 @@ function rectOverlapArea(
   return (x1 - x0) * (y1 - y0);
 }
 
-const HERO_TYPE_IDS = new Set(['clean-heading', 'number-arc-hook', 'title-card', 'kinetic-phrase']);
-const TRIPTYCH_IDS = new Set(['kpi-row', 'bento-grid', 'three-step-flow', 'card-flip-reveal', 'tier-compare']);
-const CHAPTER_IDS = new Set(['clean-heading', 'title-card', 'chapter-toc', 'title-demote']);
+const HERO_TYPE_IDS = new Set([
+  'clean-heading',
+  'number-arc-hook',
+  'title-card',
+  'kinetic-phrase',
+  'brace-expand',
+  'logo-reveal',
+  'true-focus',
+  'split-flap',
+  'kpi-row',
+  'card-stack',
+  'avatar-slot-cycle',
+  'reflective-card',
+  'media-live-bento',
+  'media-stage',
+]);
+const TRIPTYCH_IDS = new Set([
+  'kpi-row',
+  'bento-grid',
+  'three-step-flow',
+  'card-flip-reveal',
+  'tier-compare',
+  'big-left',
+  'bar-chart-grow',
+  'rank-bars',
+  'donut-breakdown',
+  'cell-grid',
+  'line-chart',
+  'metric-sparkline',
+  'comparison-split',
+  'vs-table',
+  'drift-wall',
+  'circular-gallery',
+  'reflective-card',
+  'card-stack',
+  'media-grid-hero',
+  'media-live-bento',
+]);
+const CHAPTER_IDS = new Set([
+  'clean-heading',
+  'title-card',
+  'chapter-toc',
+  'title-demote',
+  'app-dock-hub',
+  'brace-expand',
+  'archive-stamp',
+  'timeline-travel',
+]);
+const LIGHT_BREATHING_OVERLAY_IDS = new Set([
+  'clean-heading',
+  'kinetic-phrase',
+  'keyword-callout',
+  'lower-third',
+  'beat-stack',
+  'slider-pill',
+  'audio-wave-overlay',
+  'true-focus',
+  'alert-banner',
+  'annotation-cue',
+  'icon-pop',
+  'archive-stamp',
+]);
+const PALETTE_UTILITY_EXEMPT_IDS = new Set([
+  'lower-third',
+  'cta-endcard',
+  'platform-cta',
+  'alert-banner',
+  'annotation-cue',
+  'icon-pop',
+  'audio-wave-overlay',
+  'media-stage',
+  'media-crash-zoom',
+  'media-grid-hero',
+  'media-live-bento',
+]);
+const SELF_CONTAINED_FULLBLEED_RECIPES = new Set([
+  'pure-speaker',
+  'hero-type',
+  'triptych',
+  'chapter-page',
+]);
 
 /** Returns a human-readable mismatch reason when a segment's declared recipe structure is not met. */
 export function checkRecipeStructure(
@@ -101,8 +189,10 @@ export function checkRecipeStructure(
   hasGlobalChrome = false,
 ): string | null {
   if (!seg.recipe) return null;
+  const hasSeq = Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0;
   const seqFirst = seg.bRoll.sequence?.[0];
   const primary = seqFirst?.componentId ?? seg.bRoll.componentId ?? '';
+  const isCustomPrimary = (seqFirst?.mode ?? seg.bRoll.mode) === 'custom';
   const placements = [
     seg.bRoll.slotPlacement,
     ...(seg.bRoll.sequence ?? []).map((a) => a.slotPlacement),
@@ -111,7 +201,15 @@ export function checkRecipeStructure(
   const isFull = seg.speakerLayout === 'full-center' || seg.speakerLayout === 'full-punch-in';
   const isFeather = seg.speakerLayout === 'side-feather-left' || seg.speakerLayout === 'side-feather-right';
   switch (seg.recipe) {
+    case 'pure-speaker':
+      if (!(isFull || isFeather)) {
+        return 'recipe="pure-speaker"（R0 纯人像呼吸）应使用全屏或羽化真人站位（full-center / full-punch-in / side-feather-*）';
+      }
+      return seg.bRoll.mode === 'none' && !hasSeq
+        ? null
+        : `recipe="pure-speaker"（R0 纯人像呼吸）用于无主 B-roll 的纯口播镜，当前为 "${primary || seg.bRoll.mode}"`;
     case 'hero-type':
+      if (isCustomPrimary) return null;
       return HERO_TYPE_IDS.has(primary)
         ? null
         : `recipe="hero-type"（R1 巨字宣言）主组件应为 ${[...HERO_TYPE_IDS].join(' / ')}，当前为 "${primary || seg.bRoll.mode}"`;
@@ -135,10 +233,12 @@ export function checkRecipeStructure(
         : 'recipe="tutorial-console"（R4 教程控制台）需要 pip-canvas / pip-corner 站位 + stageChrome(stepper) 或 subTabs 常驻步骤导航';
     }
     case 'triptych':
+      if (isCustomPrimary) return null;
       return TRIPTYCH_IDS.has(primary)
         ? null
         : `recipe="triptych"（R5 三联）主组件应为 ${[...TRIPTYCH_IDS].join(' / ')}，当前为 "${primary || seg.bRoll.mode}"`;
     case 'chapter-page':
+      if (isCustomPrimary) return null;
       return CHAPTER_IDS.has(primary)
         ? null
         : `recipe="chapter-page"（R6 章节页）主组件应为 ${[...CHAPTER_IDS].join(' / ')}，当前为 "${primary || seg.bRoll.mode}"`;
@@ -179,7 +279,11 @@ export function lintStoryboard(
   let consecutiveLayoutCount = 0;
   let consecutiveComp = '';
   let consecutiveCompCount = 0;
+  let consecutiveLightComp = '';
+  let consecutiveLightCompCount = 0;
   const presentationCompCounts = new Map<string, number>();
+  const mediaStageMediaSources = new Set<string>();
+  let totalPrimaryUnits = 0;
   let crashZoomCount = 0;
   const hasPrimaryActs = (s: Storyboard['segments'][number] | undefined): boolean =>
     Boolean(s && (s.bRoll.mode !== 'none' || (Array.isArray(s.bRoll.sequence) && s.bRoll.sequence.length > 0)));
@@ -291,8 +395,46 @@ export function lintStoryboard(
       });
     }
 
-    // 1. Tail-guard check on bRoll.beats & props.cues
-    if (seg.bRoll.mode !== 'none') {
+    // 1. Tail-guard check on bRoll.beats, props.cues, sequence[].props.cues, and overlays[].props.cues
+    const checkCueTailGuard = (
+      rawCues: unknown,
+      spanDur: number,
+      labelPrefix: string,
+    ) => {
+      if (!Array.isArray(rawCues)) return;
+      for (let ci = 0; ci < rawCues.length; ci += 1) {
+        const cueVal = Number(rawCues[ci]);
+        if (!Number.isFinite(cueVal)) continue;
+        const remaining = spanDur - cueVal;
+        if (remaining >= 0 && remaining < tailGuardSec) {
+          warnings.push({
+            level: 'warning',
+            kind: 'tail-guard',
+            segmentId: seg.id,
+            message: `${labelPrefix}: props.cues[${ci}] (+${cueVal.toFixed(2)}s) 距镜尾仅 ${remaining.toFixed(2)}s < ${tailGuardSec}s，建议提前落位`,
+          });
+        }
+      }
+    };
+
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      const seq = seg.bRoll.sequence;
+      for (let k = 0; k < seq.length; k += 1) {
+        const act = seq[k]!;
+        const actStart = seg.startSec + act.startOffsetSec;
+        const actEnd =
+          typeof act.endOffsetSec === 'number'
+            ? seg.startSec + act.endOffsetSec
+            : k < seq.length - 1
+              ? seg.startSec + seq[k + 1]!.startOffsetSec
+              : effEnd;
+        checkCueTailGuard(
+          (act.props as Record<string, unknown>)?.cues,
+          Math.max(0.1, actEnd - actStart),
+          `${seg.id}.sequence[${k}]`,
+        );
+      }
+    } else if (seg.bRoll.mode !== 'none') {
       const beats = seg.bRoll.beats ?? [];
       for (const beat of beats) {
         const remaining = effEnd - beat.atSec;
@@ -305,24 +447,26 @@ export function lintStoryboard(
           });
         }
       }
+      checkCueTailGuard(
+        (seg.bRoll.props as Record<string, unknown>)?.cues,
+        Math.max(0.1, effEnd - seg.startSec),
+        seg.id,
+      );
+    }
 
-      const rawCues = (seg.bRoll.props as Record<string, unknown>)?.cues;
-      if (Array.isArray(rawCues)) {
-        const spanDur = Math.max(0.1, effEnd - seg.startSec);
-        for (let ci = 0; ci < rawCues.length; ci += 1) {
-          const cueVal = Number(rawCues[ci]);
-          if (!Number.isFinite(cueVal)) continue;
-          const remaining = spanDur - cueVal;
-          if (remaining >= 0 && remaining < tailGuardSec) {
-            warnings.push({
-              level: 'warning',
-              kind: 'tail-guard',
-              segmentId: seg.id,
-              message: `${seg.id}: props.cues[${ci}] (+${cueVal.toFixed(2)}s) 距镜尾仅 ${remaining.toFixed(2)}s < ${tailGuardSec}s，建议提前落位`,
-            });
-          }
-        }
-      }
+    if (Array.isArray(seg.bRoll.overlays)) {
+      seg.bRoll.overlays.forEach((ov, oi) => {
+        const ovStart = seg.startSec + (ov.startOffsetSec ?? 0);
+        const ovEnd =
+          typeof ov.endOffsetSec === 'number'
+            ? Math.min(effEnd, seg.startSec + ov.endOffsetSec)
+            : effEnd;
+        checkCueTailGuard(
+          (ov.props as Record<string, unknown>)?.cues,
+          Math.max(0.1, ovEnd - ovStart),
+          `${seg.id}.overlays[${oi}]`,
+        );
+      });
     }
 
     // 2. Layout rotation check (allow continuous pip-canvas* / pip-rect-* workbenches)
@@ -357,60 +501,136 @@ export function lintStoryboard(
       consecutiveLayoutCount = 1;
     }
 
-    // 3. Presentation component rotation & overuse check (exclude persistent world-backdrop)
-    const compKey =
-      seg.bRoll.slotPlacement === 'world-backdrop'
-        ? null
-        : seg.bRoll.mode === 'library' && seg.bRoll.componentId
-          ? seg.bRoll.componentId
-          : null;
-
-    if (compKey && !NON_PRESENTATION_COMPONENTS.has(compKey)) {
-      presentationCompCounts.set(compKey, (presentationCompCounts.get(compKey) ?? 0) + 1);
-      if (compKey === consecutiveComp) {
-        consecutiveCompCount += 1;
-        if (consecutiveCompCount === 3) {
-          warnings.push({
-            level: 'warning',
-            kind: 'component-rotation',
-            segmentId: seg.id,
-            message: `${seg.id}: 呈现组件 "${compKey}" 已连续使用 ≥3 镜，建议换用不同语义呈现形式防视觉疲劳`,
-          });
-        }
-      } else {
-        consecutiveComp = compKey;
-        consecutiveCompCount = 1;
-      }
+    // 3. Presentation component rotation & overuse check across primary, sequence[], and overlays[]
+    const primaryUnits: Array<{
+      compKey: string | null;
+      label: string;
+      props?: Record<string, unknown>;
+    }> = [];
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      seg.bRoll.sequence.forEach((act, idx) => {
+        const key =
+          act.slotPlacement === 'world-backdrop'
+            ? null
+            : act.mode === 'library' && act.componentId
+              ? act.componentId
+              : null;
+        primaryUnits.push({
+          compKey: key,
+          label: `${seg.id}.sequence[${idx}]`,
+          props: act.props as Record<string, unknown> | undefined,
+        });
+      });
     } else {
-      consecutiveComp = '';
-      consecutiveCompCount = 0;
+      const key =
+        seg.bRoll.slotPlacement === 'world-backdrop'
+          ? null
+          : seg.bRoll.mode === 'library' && seg.bRoll.componentId
+            ? seg.bRoll.componentId
+            : null;
+      primaryUnits.push({
+        compKey: key,
+        label: seg.id,
+        props: seg.bRoll.props as Record<string, unknown> | undefined,
+      });
     }
 
-    // 4. Face safe-zone collision check for full-screen overlays (skip when push-pan-* deliberately clears that side)
+    for (const unit of primaryUnits) {
+      totalPrimaryUnits += 1;
+      const compKey = unit.compKey;
+      if (compKey === 'media-stage') {
+        for (const ref of extractClipMediaRefs('media-stage', unit.props)) {
+          if (ref.src) mediaStageMediaSources.add(ref.src);
+        }
+      }
+      if (compKey && !NON_PRESENTATION_COMPONENTS.has(compKey)) {
+        consecutiveLightComp = '';
+        consecutiveLightCompCount = 0;
+        presentationCompCounts.set(compKey, (presentationCompCounts.get(compKey) ?? 0) + 1);
+        if (compKey === consecutiveComp) {
+          consecutiveCompCount += 1;
+          if (consecutiveCompCount === 3 && compKey !== 'media-stage') {
+            warnings.push({
+              level: 'warning',
+              kind: 'component-rotation',
+              segmentId: seg.id,
+              message: `${unit.label}: 呈现组件 "${compKey}" 已连续使用 ≥3 次，建议换用不同语义呈现形式防视觉疲劳`,
+            });
+          }
+        } else {
+          consecutiveComp = compKey;
+          consecutiveCompCount = 1;
+        }
+      } else {
+        consecutiveComp = '';
+        consecutiveCompCount = 0;
+        if (compKey && NON_PRESENTATION_COMPONENTS.has(compKey)) {
+          if (compKey === consecutiveLightComp) {
+            consecutiveLightCompCount += 1;
+            if (consecutiveLightCompCount === 4) {
+              warnings.push({
+                level: 'warning',
+                kind: 'component-rotation',
+                segmentId: seg.id,
+                message: `${unit.label}: 轻文字组件 "${compKey}" 已连续单调使用 ≥4 镜，建议穿插结构卡片、实拍素材或纯人像呼吸打破重复感`,
+              });
+            }
+          } else {
+            consecutiveLightComp = compKey;
+            consecutiveLightCompCount = 1;
+          }
+        } else {
+          consecutiveLightComp = '';
+          consecutiveLightCompCount = 0;
+        }
+      }
+    }
+
+    for (const ov of seg.bRoll.overlays ?? []) {
+      if (ov.mode === 'library' && ov.componentId && !NON_PRESENTATION_COMPONENTS.has(ov.componentId)) {
+        presentationCompCounts.set(ov.componentId, (presentationCompCounts.get(ov.componentId) ?? 0) + 1);
+      }
+    }
+
+    // 4. Face safe-zone collision check for full-screen overlays (primary, sequence[], and overlays[])
     const faceZone = project?.faceSafeZone;
-    const clearedByPushPan =
-      (seg.cameraMove === 'push-pan-left' && (!seg.bRoll.slotPlacement || seg.bRoll.slotPlacement === 'overlay-right')) ||
-      (seg.cameraMove === 'push-pan-right' && (!seg.bRoll.slotPlacement || seg.bRoll.slotPlacement === 'overlay-left'));
     if (
       faceZone &&
-      !clearedByPushPan &&
-      (seg.speakerLayout === 'full-center' || seg.speakerLayout === 'full-punch-in') &&
-      seg.bRoll.mode !== 'none'
+      (seg.speakerLayout === 'full-center' || seg.speakerLayout === 'full-punch-in')
     ) {
-      const slot = seg.bRoll.slotPlacement;
-      const overlayRectPct =
-        slot && FACE_COLLISION_SLOTS.has(slot)
-          ? resolveOverlaySlotRect(storyboard.aspectRatio, seg.speakerLayout, slot)
-          : null;
+      const slotsToCheck: Array<{ slot: string | undefined; label: string }> = [];
+      if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+        seg.bRoll.sequence.forEach((act, idx) => {
+          slotsToCheck.push({
+            slot: act.slotPlacement ?? seg.bRoll.slotPlacement,
+            label: `${seg.id}.sequence[${idx}]`,
+          });
+        });
+      } else if (seg.bRoll.mode !== 'none') {
+        slotsToCheck.push({ slot: seg.bRoll.slotPlacement, label: seg.id });
+      }
+      (seg.bRoll.overlays ?? []).forEach((ov, idx) => {
+        slotsToCheck.push({ slot: ov.slotPlacement, label: `${seg.id}.overlays[${idx}]` });
+      });
 
-      if (overlayRectPct) {
+      const faceArea = Math.max(1e-4, faceZone.w * faceZone.h);
+      for (const entry of slotsToCheck) {
+        const slot = entry.slot;
+        if (!slot || !FACE_COLLISION_SLOTS.has(slot)) continue;
+        const clearedByPushPan =
+          (seg.cameraMove === 'push-pan-left' &&
+            (slot === 'overlay-right' || slot === 'column-right' || slot === 'window-right')) ||
+          (seg.cameraMove === 'push-pan-right' &&
+            (slot === 'overlay-left' || slot === 'column-left' || slot === 'window-left'));
+        if (clearedByPushPan) continue;
+        const overlayRectPct = resolveOverlaySlotRect(storyboard.aspectRatio, seg.speakerLayout, slot as any);
+        if (!overlayRectPct) continue;
         const slotNorm = {
           x: overlayRectPct.x / 100,
           y: overlayRectPct.y / 100,
           w: overlayRectPct.w / 100,
           h: overlayRectPct.h / 100,
         };
-        const faceArea = Math.max(1e-4, faceZone.w * faceZone.h);
         const overlapRatio = rectOverlapArea(slotNorm, faceZone) / faceArea;
         if (overlapRatio > 0.12) {
           const suggestSide =
@@ -419,7 +639,7 @@ export function lintStoryboard(
             level: 'warning',
             kind: 'face-collision',
             segmentId: seg.id,
-            message: `${seg.id}: 叠层槽位 "${slot}" 与实测人脸安全区重叠 ${Math.round(overlapRatio * 100)}%，建议改落负空间 "${suggestSide}"`,
+            message: `${entry.label}: 叠层槽位 "${slot}" 与实测人脸安全区重叠 ${Math.round(overlapRatio * 100)}%，建议改落负空间 "${suggestSide}"`,
           });
         }
       }
@@ -506,26 +726,32 @@ export function lintStoryboard(
       message: `急推节制提醒：全片共使用了 ${crashZoomCount} 次 crash-zoom-punch / media-crash-zoom（建议单期 ≤ 2 次，留给真正需要“点名”的高能爆点，其余推近改用 media-stage focus 或 punch-in）`,
     });
   }
-  if (segments.length >= 6) {
+  const denomUnits = Math.max(segments.length, totalPrimaryUnits);
+  if (denomUnits >= 6) {
     for (const [comp, count] of presentationCompCounts.entries()) {
-      if (count / segments.length > 1 / 3 + 1e-6) {
+      // media-stage is a real-footage camera container: carrying distinct real assets across
+      // tutorial/evidence shots is fresh visual content, not a repeated vector template.
+      if (comp === 'media-stage' && mediaStageMediaSources.size >= Math.max(2, Math.ceil(count / 2))) {
+        continue;
+      }
+      if (count / denomUnits > 1 / 3 + 1e-6) {
         warnings.push({
           level: 'warning',
           kind: 'component-rotation',
-          message: `全片轮换提醒：呈现组件 "${comp}" 出现 ${count}/${segments.length} 镜（超过 1/3 上限），建议分散使用多类呈现形式`,
+          message: `全片轮换提醒：呈现组件 "${comp}" 出现 ${count}/${denomUnits} 镜/幕（超过 1/3 上限），建议分散使用多类呈现形式`,
         });
       }
     }
   }
 
-  // 6. Light-theme subtitle craft reminder
+  // 6. Light-theme subtitle craft reminder (covers warm-cream, light, and tech-light)
   const resolvedTheme = storyboard.themeId ?? project?.themeId;
   const resolvedSubStyle = storyboard.subtitleStyle ?? project?.subtitleStyle;
-  if (resolvedTheme === 'warm-cream' && resolvedSubStyle === 'dark-pill') {
+  if (resolvedTheme && isLightThemeId(resolvedTheme) && resolvedSubStyle === 'dark-pill') {
     warnings.push({
       level: 'warning',
       kind: 'light-theme-craft',
-      message: `warm-cream 浅奶油皮肤不建议配深黑底 dark-pill 字幕，推荐改用 "soft-paper" 或 "float-clean"`,
+      message: `浅色皮肤 "${resolvedTheme}" 不建议配深黑底 dark-pill 字幕，推荐改用 "soft-paper"、"float-clean" 或 "cinema-clean"`,
     });
   }
 
@@ -769,13 +995,51 @@ export function lintStoryboard(
     }
   }
 
-  // Composition recipes (R1–R6) structure check + full-bleed single-layer density reminder
+  // Composition recipes (R0–R6) presence & structure check + full-bleed single-layer density reminder
   const hasGlobalChrome = Boolean(storyboard.stageChrome?.enabled);
   for (const seg of segments) {
-    const issue = checkRecipeStructure(seg, hasGlobalChrome);
-    if (issue) {
-      warnings.push({ level: 'warning', kind: 'recipe-mismatch', segmentId: seg.id, message: `${seg.id}: ${issue}` });
+    if (!seg.recipe) {
+      warnings.push({
+        level: 'warning',
+        kind: 'recipe-missing',
+        segmentId: seg.id,
+        message: `${seg.id}: 未声明构图配方 segment.recipe（请按 channel-style-guide.md 填写 R0–R6：pure-speaker / hero-type / speaker-sidebar / text-window / tutorial-console / triptych / chapter-page）`,
+      });
+    } else {
+      const issue = checkRecipeStructure(seg, hasGlobalChrome);
+      if (issue) {
+        warnings.push({ level: 'warning', kind: 'recipe-mismatch', segmentId: seg.id, message: `${seg.id}: ${issue}` });
+      }
     }
+    // Narrow auxiliary slot guard (column-left / column-right / sidecar should carry light typography, never wide heavy cards)
+    const narrowSlotEntries: Array<{ slot?: string; componentId?: string; label: string }> = [
+      { slot: seg.bRoll.slotPlacement, componentId: seg.bRoll.componentId, label: seg.id },
+      ...(seg.bRoll.sequence ?? []).map((act, idx) => ({
+        slot: act.slotPlacement ?? seg.bRoll.slotPlacement,
+        componentId: act.componentId,
+        label: `${seg.id}.sequence[${idx}]`,
+      })),
+      ...(seg.bRoll.overlays ?? []).map((ov, idx) => ({
+        slot: ov.slotPlacement,
+        componentId: ov.componentId,
+        label: `${seg.id}.overlays[${idx}]`,
+      })),
+    ];
+    for (const ne of narrowSlotEntries) {
+      if (
+        (ne.slot === 'column-left' || ne.slot === 'column-right' || ne.slot === 'sidecar') &&
+        ne.componentId &&
+        HEAVY_NARROW_SLOT_COMPONENTS.has(ne.componentId)
+      ) {
+        warnings.push({
+          level: 'warning',
+          kind: 'recipe-mismatch',
+          segmentId: seg.id,
+          message: `${ne.label}: 窄辅栏槽位 "${ne.slot}" 塞入了宽幅高密度组件 "${ne.componentId}"，易拥挤裁切；辅栏仅建议放无卡底轻排印（如 clean-heading / beat-stack / kinetic-phrase / num-list / true-focus）`,
+        });
+      }
+    }
+
     const fullBleed = seg.speakerLayout === 'pip-canvas' || seg.speakerLayout === 'cutaway-full-broll';
     const hasSeq = Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length >= 2;
     const layerCount =
@@ -787,7 +1051,7 @@ export function lintStoryboard(
       fullBleed &&
       (seg.bRoll.mode !== 'none' || hasSeq) &&
       layerCount <= 1 &&
-      !seg.recipe &&
+      !SELF_CONTAINED_FULLBLEED_RECIPES.has(seg.recipe ?? '') &&
       !seg.backdropMedia &&
       !seg.sectionHeader &&
       !hasGlobalChrome
@@ -796,15 +1060,15 @@ export function lintStoryboard(
         level: 'warning',
         kind: 'visual-density',
         segmentId: seg.id,
-        message: `${seg.id}: 全出血镜头（${seg.speakerLayout}）只有 1 层主组件，画面易显空；建议按 channel-style-guide.md 选配方（recipe）并补 1 个辅助层（overlays / sequence[] / annotations / column-* 文字栏）、底床（backdropMedia）或常驻导航（stageChrome / sectionHeader）`,
+        message: `${seg.id}: 全出血镜头（${seg.speakerLayout}）只有 1 层主组件，画面易显空；建议按 channel-style-guide.md 补 1 个辅助层（overlays / sequence[] / annotations / column-* 文字栏）、底床（backdropMedia）或常驻导航（stageChrome / sectionHeader）`,
       });
     }
   }
 
-  // Channel component tiers (banned → error, caution without written rationale → warning)
+  // Channel component tiers (banned → error, caution without explicit rationale → warning)
   const tierMap = buildComponentTierMap(options?.componentTiers);
   if (tierMap.size > 0) {
-    const RATIONALE_RE = /慎用|理由|因为|为了|必须|只有|唯一|例外/;
+    const RATIONALE_RE = /慎用理由|慎用|破例|例外|特例|不可替代|唯一适合/;
     for (const seg of segments) {
       const layers: Array<{ componentId: string; mode?: string; label: string }> = [];
       if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
@@ -837,6 +1101,163 @@ export function lintStoryboard(
             message: `${seg.id}: ${layer.label} "${layer.componentId}" 属频道慎用组件，请在 bRoll.motionRationale 写明必须使用它的理由（如“慎用理由：……”），否则优先换用招牌/常用组件`,
           });
         }
+      }
+    }
+  }
+
+  // 11. Component minimum protective duration check (replaces manual table memorization)
+  for (const seg of segments) {
+    const segDur = Math.max(0, seg.endSec - seg.startSec);
+    if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+      const seq = seg.bRoll.sequence;
+      for (let i = 0; i < seq.length; i += 1) {
+        const act = seq[i]!;
+        if (act.mode !== 'library' || !act.componentId) continue;
+        const minDur = getComponentMinProtectiveDur(act.componentId, DEFAULT_COMPONENT_DURS[act.componentId]);
+        if (minDur === undefined) continue;
+        const actStart = act.startOffsetSec ?? 0;
+        const nextStart = i + 1 < seq.length ? (seq[i + 1]!.startOffsetSec ?? segDur) : segDur;
+        const actSpan = Math.max(0, nextStart - actStart);
+        if (actSpan < minDur - 0.15) {
+          warnings.push({
+            level: 'warning',
+            kind: 'component-min-duration',
+            segmentId: seg.id,
+            message: `${seg.id}.sequence[${i}]: 组件 "${act.componentId}" 保护最小时长 ≥${minDur}s，但该幕仅分得 ${actSpan.toFixed(1)}s；建议延长该幕时间或换用轻量载体`,
+          });
+        }
+      }
+    } else if (seg.bRoll.mode === 'library' && seg.bRoll.componentId) {
+      const compId = seg.bRoll.componentId;
+      const minDur = getComponentMinProtectiveDur(compId, DEFAULT_COMPONENT_DURS[compId]);
+      if (minDur !== undefined) {
+        if (segDur < minDur - 0.1) {
+          warnings.push({
+            level: 'warning',
+            kind: 'component-min-duration',
+            segmentId: seg.id,
+            message: `${seg.id}: 组件 "${compId}" 属中长节拍载体（保护最小时长 ≥${minDur}s），但本镜仅 ${segDur.toFixed(1)}s，易播不完或显得局促；建议合并邻窗拉长时长或改用轻量组件`,
+          });
+        } else if (typeof seg.bRoll.durSec === 'number' && seg.bRoll.durSec < minDur - 0.1) {
+          warnings.push({
+            level: 'warning',
+            kind: 'component-min-duration',
+            segmentId: seg.id,
+            message: `${seg.id}: 组件 "${compId}" 保护最小时长 ≥${minDur}s，但 bRoll.durSec 仅设 ${seg.bRoll.durSec.toFixed(1)}s；建议拉齐 bRoll.durSec 以确保动效舒展落定`,
+          });
+        }
+      }
+    }
+  }
+
+  // 12. Visual breathing & over-editing guardrail (prevents wall-to-wall PPT fatigue)
+  const directorNotesText = storyboard.directorNotes.join(' ');
+  const suppressBreathing = /高密度快剪|全片满铺|无留白|不设呼吸/.test(directorNotesText);
+  if (segments.length >= 6 && !suppressBreathing) {
+    const isBreathingSeg = (seg: Storyboard['segments'][number]): boolean => {
+      const hasMultiSeq = Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length >= 2;
+      if (seg.recipe === 'pure-speaker') return true;
+      if (seg.bRoll.mode === 'none' && !(Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0)) {
+        return true;
+      }
+      const isSpeakerLead =
+        seg.speakerLayout === 'full-center' ||
+        seg.speakerLayout === 'full-punch-in' ||
+        seg.speakerLayout === 'side-feather-left' ||
+        seg.speakerLayout === 'side-feather-right';
+      if (
+        isSpeakerLead &&
+        !hasMultiSeq &&
+        seg.bRoll.mode === 'library' &&
+        seg.bRoll.componentId &&
+        LIGHT_BREATHING_OVERLAY_IDS.has(seg.bRoll.componentId) &&
+        (seg.bRoll.overlays?.length ?? 0) <= 1
+      ) {
+        return true;
+      }
+      return false;
+    };
+
+    let breathingCount = 0;
+    let curRunStart = -1;
+    let curRunLen = 0;
+    let bestRunStart = -1;
+    let bestRunLen = 0;
+    for (let i = 0; i < segments.length; i += 1) {
+      if (isBreathingSeg(segments[i]!)) {
+        breathingCount += 1;
+        curRunStart = -1;
+        curRunLen = 0;
+      } else {
+        if (curRunStart < 0) curRunStart = i;
+        curRunLen += 1;
+        if (curRunLen > bestRunLen) {
+          bestRunLen = curRunLen;
+          bestRunStart = curRunStart;
+        }
+      }
+    }
+
+    if (bestRunLen >= 6 && bestRunStart >= 0) {
+      const firstSeg = segments[bestRunStart]!;
+      const lastSeg = segments[bestRunStart + bestRunLen - 1]!;
+      warnings.push({
+        level: 'warning',
+        kind: 'visual-breathing',
+        segmentId: firstSeg.id,
+        message: `视觉呼吸感提醒：${firstSeg.id}..${lastSeg.id} 连续 ${bestRunLen} 镜均为高密信息/全画布视觉，缺乏真人呼吸留白；建议穿插 1 处 R0 pure-speaker 或全屏轻负空间短语（如 kinetic-phrase / clean-heading）调节节奏`,
+      });
+    } else if (segments.length >= 8 && storyboard.durationSec >= 45 && breathingCount === 0) {
+      warnings.push({
+        level: 'warning',
+        kind: 'visual-breathing',
+        message: `视觉呼吸感提醒：全片 ${segments.length} 镜（${storyboard.durationSec.toFixed(0)}s）无一处 R0 纯人像呼吸或全屏轻叠层留白镜；建议留出 20%–35% 呼吸节奏以凸显高光段反差（如刻意全片满铺请在 directorNotes 说明）`,
+      });
+    }
+  }
+
+  // 13. Episode palette cohesion guardrail (encourages locking 6–10 cohesive components per episode)
+  const suppressPalette = /组件展示|多组件盘点|不限语汇|showcase/i.test(directorNotesText);
+  if (!suppressPalette && (segments.length >= 6 || Boolean(storyboard.directorPlan?.visualPalette?.length))) {
+    const usedPresentationIds = new Set<string>();
+    const collectComp = (mode?: string, id?: string) => {
+      if (mode !== 'library' || !id) return;
+      if (PALETTE_UTILITY_EXEMPT_IDS.has(id)) return;
+      usedPresentationIds.add(id);
+    };
+    for (const seg of segments) {
+      if (Array.isArray(seg.bRoll.sequence) && seg.bRoll.sequence.length > 0) {
+        for (const act of seg.bRoll.sequence) collectComp(act.mode, act.componentId);
+      } else {
+        collectComp(seg.bRoll.mode, seg.bRoll.componentId);
+      }
+      for (const ov of seg.bRoll.overlays ?? []) {
+        collectComp(ov.mode ?? 'library', ov.componentId);
+      }
+    }
+
+    if (
+      segments.length >= 8 &&
+      usedPresentationIds.size >= 14 &&
+      usedPresentationIds.size > Math.ceil(segments.length * 0.85)
+    ) {
+      warnings.push({
+        level: 'warning',
+        kind: 'palette-cohesion',
+        message: `单期视觉语汇发散提醒：本片 ${segments.length} 镜调用了 ${usedPresentationIds.size} 种不同的非素材类展示组件，易导致频道视觉风格割裂；建议在 directorPlan.visualPalette 锁定 6–10 个核心主力组件并通过 sequence[] / variant 形成套系感`,
+      });
+    }
+
+    const declaredPalette = storyboard.directorPlan?.visualPalette;
+    if (declaredPalette && declaredPalette.length > 0) {
+      const declaredSet = new Set(declaredPalette.map((id) => id.trim().toLowerCase()));
+      const drifted = [...usedPresentationIds].filter((id) => !declaredSet.has(id.toLowerCase()));
+      if (drifted.length >= 3) {
+        warnings.push({
+          level: 'warning',
+          kind: 'palette-cohesion',
+          message: `语汇包偏离提醒：分镜实际使用了 ${drifted.length} 个未在 directorPlan.visualPalette 声明的展示组件（${drifted.join('、')}）；建议收敛回已锁定语汇包，或同步更新 directorPlan.visualPalette`,
+        });
       }
     }
   }

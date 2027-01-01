@@ -1,9 +1,9 @@
 # AI 自绘临时组件契约与底层原语 API（Tier 3 Custom Components）
 
-> **按需加载**：仅当分镜实际存在 `bRoll.mode: "custom"`（穿透卡槽操作内部子元素等 `ui-lib` / `media-frame` / 通用卡槽编排 `sequence[]` / `bRoll.annotations` 无法直接表达的极少数场景）时阅读本文件。
+> **按需加载**：仅当分镜实际存在 `bRoll.mode: "custom"`（穿透卡槽操作内部子元素等 `ui-lib` / `media-*` / 通用卡槽编排 `sequence[]` / `bRoll.annotations` 无法直接表达的极少数场景）时阅读本文件。
 > **隔离红线**：只允许写入当期 `projects/<projectId>/custom-components/<name>.{css,js}`，**未经用户明确许可严禁写入、修改或沉淀进 `ui-lib/`**；写前先查下表复用 `window.KFPrimitives.*`，严禁重复手写已有光标、跨栏、聚光遮罩或输入框等积木。
 
-## 1. 硬性红线（`validate_project.mjs` 自动拦截）
+## 1. 硬性红线（`cli/tools/validate-project.mjs` 自动拦截）
 
 1. **注册契约**：用 `KF.define('<name>', { variants, defaults, doc, demo, build, animate })`，`animate(ctx, tl, at, dur)` 只往外部 `tl` 写补间，绝不自建时间轴或调用 `play()`。
 2. **零硬编码风格**：

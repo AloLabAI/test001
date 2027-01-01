@@ -96,115 +96,30 @@
       "category": "subtitle",
       "rule": "字幕一次只显示 1 行，不在 SRT 中插折行符且单条严格控制在 17 字以内",
       "sourceEpisode": "ep-20261223001"
+    },
+    {
+      "id": "rule-014",
+      "date": "2026-12-25",
+      "category": "visual",
+      "rule": "核心素材贯穿且视觉样式统一：连续镜口播同一条视频/素材时，使用同一张真实比例截图（如抖音 9:16 竖屏，不压扁）并保持统一的卡片容器质感，不跨镜突兀切换两套边框风格",
+      "sourceEpisode": "ep-20261225-test"
+    },
+    {
+      "id": "rule-015",
+      "date": "2026-12-25",
+      "category": "visual",
+      "rule": "构图重心靠中轴、拒绝贴边孤岛：双栏或多元素同屏时视觉主体向画布中轴靠拢（避免卡片紧贴远侧边缘在中间留出大块黑洞）；提到具体工具/产品时尽量配 Logo 视觉锚点",
+      "sourceEpisode": "ep-20261225-test"
+    },
+    {
+      "id": "rule-016",
+      "date": "2026-12-25",
+      "category": "component",
+      "rule": "零假底框、零半透明字、零遮挡退场：无框纯文字平移或停靠时禁用外槽矩形底框/阴影（能原大小平移不硬缩）；重点标注字 100% 实色不透明、少用多余箭头与半透明胶囊、画圈直接大胆圈住主体；退场干脆不穿中（禁 absorb 飞过中央遮挡主槽、禁露大矩形外框的生硬反转）",
+      "sourceEpisode": "ep-20261225-test"
     }
   ],
-  "recentEpisodes": [
-    {
-      "projectId": "ep-20261221002",
-      "title": "我用 AI 一个月全自动做了 90 条视频，涨粉 3 万（全流程拆解）",
-      "recordedAt": "2026-12-22T03:49:29.170Z",
-      "durationSec": 87.3,
-      "themeId": "studio-obsidian",
-      "openingComponent": "kpi-row",
-      "closingComponent": "myth-vs-fact",
-      "topComponents": [
-        "kinetic-phrase",
-        "bar-chart-grow",
-        "bento-grid",
-        "checklist-pop"
-      ],
-      "modeRatios": {
-        "library": 0.908,
-        "mediaFrame": 0.092,
-        "custom": 0,
-        "none": 0
-      }
-    },
-    {
-      "projectId": "ep-20261221001",
-      "title": "5 款 AI 剪视频核心 Skill · 开篇与首选推荐（新版实测）",
-      "recordedAt": "2026-12-22T03:49:29.166Z",
-      "durationSec": 45.933,
-      "themeId": "studio-obsidian",
-      "openingComponent": "kinetic-phrase",
-      "closingComponent": "media-frame",
-      "topComponents": [
-        "kinetic-phrase",
-        "app-dock-hub",
-        "media-frame",
-        "drag-files-to-ai"
-      ],
-      "modeRatios": {
-        "library": 0.738,
-        "mediaFrame": 0.207,
-        "custom": 0.056,
-        "none": 0
-      }
-    },
-    {
-      "projectId": "ep-20261220001",
-      "title": "AI 剪视频 5 款核心 Skill · 开篇与首选推荐",
-      "recordedAt": "2026-12-22T03:49:29.163Z",
-      "durationSec": 45.933,
-      "themeId": "tech-light",
-      "openingComponent": "skill-overload-rail",
-      "closingComponent": "motion-world",
-      "topComponents": [
-        "doc-cta-rail",
-        "motion-world",
-        "motiongit-spotlight",
-        "skill-overload-rail"
-      ],
-      "modeRatios": {
-        "library": 0,
-        "mediaFrame": 0,
-        "custom": 0.64,
-        "none": 0.36
-      }
-    },
-    {
-      "projectId": "ep-20261219001",
-      "title": "让它快100倍：一条500万人看过的AI提示词",
-      "recordedAt": "2026-12-22T03:49:29.158Z",
-      "durationSec": 75.8,
-      "themeId": "tech-dark",
-      "openingComponent": "tweet-spotlight",
-      "closingComponent": "big-left",
-      "topComponents": [
-        "beat-stack",
-        "tweet-spotlight",
-        "big-left",
-        "branch-tree"
-      ],
-      "modeRatios": {
-        "library": 0.724,
-        "mediaFrame": 0,
-        "custom": 0.119,
-        "none": 0.157
-      }
-    },
-    {
-      "projectId": "ep01",
-      "title": "我一秒都没剪！AI 口播工具「小米 Skill」全自动出片",
-      "recordedAt": "2026-12-22T03:49:29.149Z",
-      "durationSec": 30,
-      "themeId": "dark",
-      "openingComponent": "title-card",
-      "closingComponent": "director-flow",
-      "topComponents": [
-        "beat-checklist",
-        "director-flow",
-        "handoff-stage",
-        "line-swap"
-      ],
-      "modeRatios": {
-        "library": 0.393,
-        "mediaFrame": 0,
-        "custom": 0.485,
-        "none": 0.122
-      }
-    }
-  ],
+  "recentEpisodes": [],
   "typography": {
     "autoScale": true,
     "exponent": 0.85,
@@ -217,42 +132,44 @@
     "signature": [
       "clean-heading",
       "kinetic-phrase",
-      "kpi-row",
-      "rank-bars",
-      "checklist-pop",
-      "beat-stack",
+      "timeline-travel",
       "media-stage",
       "media-crash-zoom",
       "media-grid-hero",
       "media-live-bento"
     ],
     "preferred": [
-      "title-card",
+      "beat-stack",
       "title-demote",
-      "number-roll",
-      "bar-chart-grow",
-      "slider-pill",
-      "metric-sparkline",
-      "comparison-split",
-      "three-step-flow",
+      "true-focus",
+      "kpi-row",
+      "big-left",
+      "num-list",
+      "line-swap",
       "bento-grid",
+      "comparison-split",
+      "tier-compare",
+      "error-retype",
       "card-stack",
-      "chapter-toc",
-      "app-dock-hub",
-      "code-diff",
-      "terminal-window",
-      "text-highlight"
+      "drift-wall",
+      "circular-gallery",
+      "reflective-card",
+      "timeline-scan",
+      "text-highlight",
+      "scroll-brake",
+      "terminal-3d",
+      "code-walk",
+      "scan-verify"
     ],
     "caution": [
-      "card-flip-reveal",
-      "terminal-3d",
-      "brace-expand",
-      "avatar-slot-cycle",
-      "danmu-praise",
+      "stack-count",
+      "funnel-stages",
+      "entity-card",
+      "world-canvas",
+      "branch-tree",
+      "io-pipeline",
       "map-route",
-      "annotation-cue",
-      "icon-pop",
-      "countdown-cue"
+      "danmu-praise"
     ],
     "banned": []
   }

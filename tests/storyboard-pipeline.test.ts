@@ -359,8 +359,8 @@ test('pip-corner transition guards: split exits cleanly (no holdBehindExpand), f
     assert.ok(mediaStageCss.includes('.kf-media-stage-focus-hud'));
 
     // Verify Batch 1 upgrades: measured MIT curves, film texture layer, and 48px landscape subtitle readability
-    assert.ok(stageJs.includes("ease: 'snapSettle'"));
-    assert.ok(stageJs.includes("ease: 'accelExit'"));
+    assert.ok(stageJs.includes('"snapSettle":"snapSettle"') && stageJs.includes('ease: easeTokens.snapSettle'));
+    assert.ok(stageJs.includes('"accelExit":"accelExit"') && stageJs.includes('ease: easeTokens.accelExit'));
     assert.ok(stageJs.includes('function setupFilmTexture('));
     assert.ok(indexHtml.includes('id="layer-film-texture"'));
     assert.ok(stylesCss.includes('font-size: 48px;'));
@@ -557,10 +557,21 @@ test('Phase 2: wordsPath externalization, conditional runtime bundling, THEME_CA
     const stageJs = fs.readFileSync(path.join(res.outDir, 'stage.js'), 'utf8');
     const stylesCss = fs.readFileSync(path.join(res.outDir, 'styles.css'), 'utf8');
 
-    // External words.json resolved into STAGE_DATA.words while skipped from dist-hf/assets/
-    assert.ok(stageJs.includes('"word": "按需"'));
-    assert.ok(stageJs.includes('"word": "打包"'));
+    // Library-only build skips dead words.json payload from stage.js AND dist-hf/assets/
+    assert.equal(stageJs.includes('"word":"按需"'), false);
     assert.equal(fs.existsSync(path.join(res.outDir, 'assets', 'words.json')), false);
+
+    // Explicit includeStageWords resolves external words.json into compact STAGE_DATA.words
+    const resWithWords = compileTimelineToHyperFrames({
+      studioRoot: process.cwd(),
+      projectDir: tmpDir,
+      timeline,
+      buildProxies: false,
+      includeStageWords: true,
+    });
+    const stageWithWords = fs.readFileSync(path.join(resWithWords.outDir, 'stage.js'), 'utf8');
+    assert.ok(stageWithWords.includes('"word":"按需"'));
+    assert.ok(stageWithWords.includes('"word":"打包"'));
 
     // Unused runtimes cleanly omitted
     assert.equal(stageJs.includes('function mountMediaSpotlight'), false);
@@ -569,7 +580,7 @@ test('Phase 2: wordsPath externalization, conditional runtime bundling, THEME_CA
     assert.equal(fs.existsSync(path.join(res.outDir, 'runtime', 'kf-sprite-player.js')), false);
     assert.equal(html.includes('runtime/kf-primitives.js'), false);
     assert.equal(html.includes('runtime/kf-sprite-player.js'), false);
-    // Bundle size dramatically smaller than unconditional ~140KB stage.js / ~55KB styles.css (saves ~85KB JS + ~42KB CSS)
+    // Bundle size dramatically smaller than unconditional ~140KB stage.js / ~55KB styles.css
     assert.ok(stageJs.length < 65_000, `expected lean stage.js (<65KB), got ${stageJs.length}B`);
     assert.ok(stylesCss.length < 22_000, `expected lean styles.css (<22KB), got ${stylesCss.length}B`);
   } finally {

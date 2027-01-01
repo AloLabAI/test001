@@ -14,7 +14,8 @@
     "channel-sync": "node --import tsx cli/studio.mjs channel-sync",
     "taste-rule": "node --import tsx cli/studio.mjs taste-rule",
     "tier": "node --import tsx cli/studio.mjs tier",
-    "suggest": "node --import tsx cli/studio.mjs suggest",
+    "catalog": "node --import tsx cli/studio.mjs catalog",
+    "brief": "node --import tsx cli/studio.mjs brief",
     "inspect": "node --import tsx cli/studio.mjs inspect",
     "capture-page": "node --import tsx cli/studio.mjs capture-page",
     "storyboard-md": "node --import tsx cli/studio.mjs storyboard-md",
@@ -31,13 +32,14 @@
     "audio-mix": "node --import tsx cli/studio.mjs audio-mix",
     "render": "node --import tsx cli/studio.mjs render",
     "clean": "node --import tsx cli/studio.mjs clean",
-    "validate:all": "node --import tsx .agents/skills/talking-head-editor/scripts/validate_project.mjs --all",
-    "promote-component": "node --import tsx .agents/skills/talking-head-editor/scripts/promote_component.mjs",
+    "validate:all": "node --import tsx cli/tools/validate-project.mjs --all",
+    "promote-component": "node --import tsx cli/tools/promote-component.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "hyperframes": "^0.10.46",
+    "puppeteer-core": "^25.19.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {

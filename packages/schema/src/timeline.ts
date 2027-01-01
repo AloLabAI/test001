@@ -8,6 +8,7 @@ import {
 import {
   AccentOverrideSchema,
   MotionEngineSchema,
+  OpticalLensConfigSchema,
   SpeakerFocusSchema,
   SubtitleStyleSchema,
   ThemeIdSchema,
@@ -15,10 +16,12 @@ import {
 } from './project.ts';
 import { BgmConfigSchema, SfxCategorySchema, SfxTierSchema } from './audio.ts';
 
-export const SubTabsSchema = z.object({
-  items: z.array(z.string().min(1)).min(2).max(6),
-  activeIndex: z.number().int().min(0),
-});
+export const SubTabsSchema = z
+  .object({
+    items: z.array(z.string().min(1)).min(2).max(6),
+    activeIndex: z.number().int().min(0),
+  })
+  .strict();
 export type SubTabs = z.infer<typeof SubTabsSchema>;
 
 export const ScrimModeSchema = z.enum(['auto', 'left', 'right', 'none']);
@@ -27,89 +30,122 @@ export const ScrimStrengthSchema = z.enum(['soft', 'strong']);
 export type ScrimStrength = z.infer<typeof ScrimStrengthSchema>;
 export type ScrimMode = z.infer<typeof ScrimModeSchema>;
 
-export const BackdropMediaSchema = z.object({
-  src: z.string().min(1),
-  mediaType: z.enum(['image', 'video']).optional(),
-  blurPx: z.number().min(0).max(40).default(14),
-  dimOpacity: z.number().min(0).max(0.95).default(0.68),
-  kenBurns: z.boolean().default(true),
-});
+export const BackdropMediaSchema = z
+  .object({
+    src: z.string().min(1),
+    mediaType: z.enum(['image', 'video']).optional(),
+    blurPx: z.number().min(0).max(40).default(14),
+    dimOpacity: z.number().min(0).max(0.95).default(0.68),
+    kenBurns: z.boolean().default(true),
+  })
+  .strict();
 export type BackdropMedia = z.infer<typeof BackdropMediaSchema>;
 
-export const SectionHeaderSchema = z.object({
-  index: z.string().min(1).optional(),
-  title: z.string().min(1),
-});
+export const SectionHeaderSchema = z
+  .object({
+    index: z.string().min(1).optional(),
+    title: z.string().min(1),
+  })
+  .strict();
 export type SectionHeader = z.infer<typeof SectionHeaderSchema>;
 
-export const StageChromeConfigSchema = z.object({
-  enabled: z.boolean().default(true),
-  style: z.enum(['editorial', 'macos-bar', 'stepper']).optional(),
-  brandLabel: z.string().optional(),
-  topicLabel: z.string().optional(),
-  brandLogoSrc: z.string().min(1).optional(),
-  brandLogoDarkSrc: z.string().min(1).optional(),
-  showChapters: z.boolean().default(true),
-});
+export const StageChromeConfigSchema = z
+  .object({
+    enabled: z.boolean().default(true),
+    style: z.enum(['editorial', 'macos-bar', 'stepper']).optional(),
+    brandLabel: z.string().optional(),
+    topicLabel: z.string().optional(),
+    brandLogoSrc: z.string().min(1).optional(),
+    brandLogoDarkSrc: z.string().min(1).optional(),
+    showChapters: z.boolean().default(true),
+  })
+  .strict();
 export type StageChromeConfig = z.infer<typeof StageChromeConfigSchema>;
 
-export const CameraBeatSchema = z.object({
-  atSec: z.number().min(0),
-  move: CameraMoveSchema,
-  durSec: z.number().min(0.15).max(15).optional(),
-});
+export const CameraBeatSchema = z
+  .object({
+    atSec: z.number().min(0),
+    move: CameraMoveSchema,
+    durSec: z.number().min(0.15).max(15).optional(),
+  })
+  .strict();
 export type CameraBeat = z.infer<typeof CameraBeatSchema>;
 
-export const ChromeCueSchema = z.object({
-  atSec: z.number().min(0),
-  sectionHeader: SectionHeaderSchema.optional(),
-  subTabs: SubTabsSchema.optional(),
-});
+export const ChromeCueSchema = z
+  .object({
+    atSec: z.number().min(0),
+    sectionHeader: SectionHeaderSchema.optional(),
+    subTabs: SubTabsSchema.optional(),
+  })
+  .strict();
 export type ChromeCue = z.infer<typeof ChromeCueSchema>;
 
-export const StageAnnotationCursorSchema = z.object({
-  path: z
-    .array(
-      z.object({
-        at: z.number().min(0),
-        x: z.number().min(0).max(100),
-        y: z.number().min(0).max(100),
-        shape: z.enum(['arrow', 'pointer']).optional(),
-      }),
-    )
-    .min(1),
-  clicks: z.array(z.number().min(0)).optional(),
-  autoPointer: z.boolean().optional(),
-  exitAt: z.number().min(0).optional(),
-  size: z.number().min(16).max(96).optional(),
-  arc: z.number().min(-0.5).max(0.5).optional(),
-});
+export const StageAnnotationCursorSchema = z
+  .object({
+    path: z
+      .array(
+        z
+          .object({
+            at: z.number().min(0),
+            x: z.number().min(0).max(100),
+            y: z.number().min(0).max(100),
+            shape: z.enum(['arrow', 'pointer', 'grab']).optional(),
+          })
+          .strict(),
+      )
+      .min(1),
+    clicks: z.array(z.number().min(0)).optional(),
+    autoPointer: z.boolean().optional(),
+    exitAt: z.number().min(0).optional(),
+    size: z.number().min(16).max(96).optional(),
+    arc: z.number().min(-0.5).max(0.5).optional(),
+    motion: z.enum(['arc', 'spline']).optional(),
+    curve: z.enum(['approach', 'strike', 'exit', 'softLand']).optional(),
+    maxTiltDeg: z.number().min(0).max(48).optional(),
+    tag: z
+      .union([
+        z.string().min(1),
+        z
+          .object({
+            text: z.string().min(1),
+            tone: z.enum(['accent', 'info', 'success', 'warning', 'danger']).optional(),
+          })
+          .strict(),
+      ])
+      .optional(),
+  })
+  .strict();
 export type StageAnnotationCursor = z.infer<typeof StageAnnotationCursorSchema>;
 
-export const StageAnnotationCalloutSchema = z.object({
-  at: z.number().min(0),
-  endAt: z.number().positive().optional(),
-  x: z.number().min(0).max(100),
-  y: z.number().min(0).max(100),
-  text: z.string().min(1),
-  subText: z.string().optional(),
-  tone: z.enum(['accent', 'danger', 'success', 'info', 'neutral']).optional(),
-  tiltDeg: z.number().min(-25).max(25).optional(),
-  strikeAt: z.number().min(0).optional(),
-  arrowTo: z
-    .object({
-      x: z.number().min(0).max(100),
-      y: z.number().min(0).max(100),
-    })
-    .optional(),
-  bend: z.number().min(-0.6).max(0.6).optional(),
-});
+export const StageAnnotationCalloutSchema = z
+  .object({
+    at: z.number().min(0),
+    endAt: z.number().positive().optional(),
+    x: z.number().min(0).max(100),
+    y: z.number().min(0).max(100),
+    text: z.string().min(1),
+    subText: z.string().optional(),
+    tone: z.enum(['accent', 'danger', 'success', 'info', 'neutral']).optional(),
+    tiltDeg: z.number().min(-25).max(25).optional(),
+    strikeAt: z.number().min(0).optional(),
+    arrowTo: z
+      .object({
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+      })
+      .strict()
+      .optional(),
+    bend: z.number().min(-0.6).max(0.6).optional(),
+  })
+  .strict();
 export type StageAnnotationCallout = z.infer<typeof StageAnnotationCalloutSchema>;
 
-export const StageAnnotationsSchema = z.object({
-  cursor: StageAnnotationCursorSchema.optional(),
-  callouts: z.array(StageAnnotationCalloutSchema).max(6).optional(),
-});
+export const StageAnnotationsSchema = z
+  .object({
+    cursor: StageAnnotationCursorSchema.optional(),
+    callouts: z.array(StageAnnotationCalloutSchema).max(6).optional(),
+  })
+  .strict();
 export type StageAnnotations = z.infer<typeof StageAnnotationsSchema>;
 
 export const StageAnnotationClipSchema = z.object({
@@ -136,6 +172,7 @@ export const ARollCameraSegmentSchema = z.object({
   scrimStrength: ScrimStrengthSchema.optional(),
   accentOverride: AccentOverrideSchema.optional(),
   themeOverride: ThemeIdSchema.optional(),
+  opticalLens: OpticalLensConfigSchema.optional(),
   backdropMedia: BackdropMediaSchema.optional(),
   sectionHeader: SectionHeaderSchema.optional(),
   chromeCues: z.array(ChromeCueSchema).optional(),
@@ -171,12 +208,14 @@ export const SlotMotionEffectSchema = z.enum([
 ]);
 export type SlotMotionEffect = z.infer<typeof SlotMotionEffectSchema>;
 
-export const StageRectSchema = z.object({
-  x: z.number().min(-50).max(150),
-  y: z.number().min(-50).max(150),
-  w: z.number().positive().max(150),
-  h: z.number().positive().max(150),
-});
+export const StageRectSchema = z
+  .object({
+    x: z.number().min(-50).max(150),
+    y: z.number().min(-50).max(150),
+    w: z.number().positive().max(150),
+    h: z.number().positive().max(150),
+  })
+  .strict();
 export type StageRect = z.infer<typeof StageRectSchema>;
 
 export const SharedTransitionModeSchema = z.enum([
@@ -203,6 +242,8 @@ export const SharedTransitionSchema = z
     partnerRect: StageRectSchema.optional(),
     durSec: z.number().min(0.2).max(1.4).default(0.48),
     borderRadiusPx: z.number().min(0).max(200).default(16),
+    // dock/absorb option: set false to suppress outer-slot drop-shadow on transparent/frameless slots (also auto-suppressed when borderRadiusPx === 0)
+    shadow: z.boolean().optional(),
     tiltDeg: z.number().min(-35).max(35).optional(),
     keepVisibleUntilSec: z.number().positive().optional(),
     // absorb option: keep original slot in place while a visual clone flies into the target slot
@@ -219,6 +260,7 @@ export const SharedTransitionSchema = z
     // extract-box option: crisp --kf-color-accent detachment rim while lifting off outgoing page (default true)
     accentRim: z.boolean().optional(),
   })
+  .strict()
   .superRefine((val, ctx) => {
     if (val.mode === 'dock' && !val.targetRect) {
       ctx.addIssue({
@@ -230,13 +272,15 @@ export const SharedTransitionSchema = z
   });
 export type SharedTransition = z.infer<typeof SharedTransitionSchema>;
 
-export const StageDimConfigSchema = z.object({
-  opacity: z.number().min(0.1).max(0.95).default(0.68),
-  blurPx: z.number().min(0).max(28).optional(),
-  fadeInSec: z.number().min(0).max(1.2).default(0.32),
-  fadeOutSec: z.number().min(0).max(1.2).default(0.28),
-  keepAvatarBright: z.boolean().default(true),
-});
+export const StageDimConfigSchema = z
+  .object({
+    opacity: z.number().min(0.1).max(0.95).default(0.68),
+    blurPx: z.number().min(0).max(28).optional(),
+    fadeInSec: z.number().min(0).max(1.2).default(0.32),
+    fadeOutSec: z.number().min(0).max(1.2).default(0.28),
+    keepAvatarBright: z.boolean().default(true),
+  })
+  .strict();
 export type StageDimConfig = z.infer<typeof StageDimConfigSchema>;
 
 export const StageDimSchema = z.union([z.boolean(), StageDimConfigSchema]);
@@ -339,6 +383,7 @@ export const TimelineSchema = z.object({
   mascotSrc: z.string().min(1).optional(),
   motionEngine: MotionEngineSchema.default('mit'),
   filmTexture: z.boolean().default(true),
+  opticalLens: OpticalLensConfigSchema.optional(),
   stageChrome: StageChromeConfigSchema.optional(),
   aRoll: z.object({
     src: z.string().min(1),

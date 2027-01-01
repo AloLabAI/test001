@@ -91,6 +91,7 @@
 .kf-world-canvas-frame {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background:
     radial-gradient(
       ellipse 85% 78% at 50% 34%,

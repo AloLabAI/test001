@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Talking-Head Studio · 卡槽编排与镜级标注可视化图谱</title>
+  <title>AI Talking-Head Studio · AI 编排动效全景架构图谱 (V4)</title>
   <style>
     :root {
       --bg: #161617;
       --bg-elev: #1e1e21;
       --bg-card: #1b1b1e;
-      --bg-stage: #121214;
+      --bg-stage: #111113;
       --line: rgba(255, 255, 255, 0.09);
       --line-strong: rgba(255, 255, 255, 0.17);
       --text: #f3f2ee;
@@ -20,8 +20,10 @@
       --danger: #e05a4c;
       --danger-soft: rgba(224, 90, 76, 0.16);
       --ok: #58b885;
-      --shadow: rgba(0, 0, 0, 0.52);
-      --card-surface: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015));
+      --ok-soft: rgba(88, 184, 133, 0.14);
+      --info: #6ea8fe;
+      --info-soft: rgba(110, 168, 254, 0.14);
+      --shadow: rgba(0, 0, 0, 0.55);
       --slot-a-bg: #232328;
       --slot-b-bg: #27221e;
       --person-bg: radial-gradient(circle at 50% 34%, #3c342e 0%, #242120 55%, #171618 100%);
@@ -42,80 +44,96 @@
       --danger: #c83e32;
       --danger-soft: rgba(200, 62, 50, 0.14);
       --ok: #2d8a5b;
+      --ok-soft: rgba(45, 138, 91, 0.12);
+      --info: #2563eb;
+      --info-soft: rgba(37, 99, 235, 0.12);
       --shadow: rgba(28, 25, 23, 0.16);
-      --card-surface: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,244,237,0.92));
       --slot-a-bg: #ffffff;
       --slot-b-bg: #fdf6ef;
       --person-bg: radial-gradient(circle at 50% 34%, #d6cbc0 0%, #bfb4a8 58%, #a69c91 100%);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 72px;
+      padding-bottom: 84px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--text) 7%, transparent);
     }
 
-    /* Top Sticky Header */
+    /* Sticky Topbar */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(12px);
+      z-index: 120;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
     }
     .topbar-inner {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 14px 24px;
+      padding: 10px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+      width: 10px; height: 10px; border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
     }
-    .brand h1 {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
+    .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
     .brand span {
-      font-size: 12px;
-      color: var(--text-soft);
+      font-size: 11px; color: var(--text-soft);
       font-family: ui-monospace, Menlo, monospace;
+      padding: 1px 6px; border-radius: 999px;
+      background: var(--bg-elev); border: 1px solid var(--line);
     }
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .nav-links {
+      display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
     }
+    .nav-a {
+      text-decoration: none;
+      font-size: 12px; font-weight: 600;
+      color: var(--text-soft);
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .nav-a:hover, .nav-a.active {
+      color: var(--text);
+      background: var(--bg-elev);
+      border-color: var(--line-strong);
+    }
+    .nav-a.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0; }
     .pill-btn {
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--line-strong);
       background: var(--bg-elev);
       color: var(--text-soft);
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 12px; font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      transition: all 0.15s;
     }
     .pill-btn:hover { color: var(--text); border-color: var(--accent); }
     .pill-btn.active {
@@ -126,25 +144,25 @@
     html[data-polarity="light"] .pill-btn.active { color: #ffffff; }
 
     .container {
-      max-width: 1360px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 28px 24px 0;
+      padding: 26px 24px 0;
     }
 
-    /* Intro Banner */
+    /* Hero */
     .hero {
-      padding: 24px 28px;
-      border-radius: 16px;
+      padding: 26px 28px;
+      border-radius: 18px;
       background: var(--bg-card);
       border: 1px solid var(--line);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
-      margin-bottom: 28px;
+      margin-bottom: 24px;
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 24px;
       align-items: center;
     }
-    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
     .hero-eyebrow {
       font-size: 11px;
       font-family: ui-monospace, Menlo, monospace;
@@ -153,16 +171,8 @@
       text-transform: uppercase;
       margin-bottom: 6px;
     }
-    .hero h2 {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-    }
-    .hero p {
-      font-size: 14px;
-      color: var(--text-soft);
-    }
+    .hero h2 { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; line-height: 1.25; }
+    .hero p { font-size: 13.5px; color: var(--text-soft); }
     .hero-stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -176,16 +186,12 @@
     }
     .stat-box strong {
       display: block;
-      font-size: 22px;
-      font-weight: 800;
+      font-size: 20px; font-weight: 800;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
       line-height: 1.2;
     }
-    .stat-box span {
-      font-size: 11.5px;
-      color: var(--text-soft);
-    }
+    .stat-box span { font-size: 11px; color: var(--text-soft); display: block; margin-top: 2px; }
 
     /* Section Header */
     .sec-head {
@@ -193,38 +199,276 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 16px;
-      margin: 34px 0 16px;
+      margin: 40px 0 16px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
+      scroll-margin-top: 76px;
     }
     .sec-head h3 {
-      font-size: 18px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      font-size: 18.5px; font-weight: 700;
+      display: flex; align-items: center; gap: 10px;
     }
     .sec-num {
       font-family: ui-monospace, Menlo, monospace;
-      font-size: 12px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      font-size: 11.5px; padding: 2px 8px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent);
     }
-    .sec-head p {
-      font-size: 13px;
-      color: var(--text-soft);
+    .sec-head p { font-size: 13px; color: var(--text-soft); }
+
+    /* Shared Card / Panel */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .panel-title {
+      font-size: 14.5px; font-weight: 700; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .sub-muted { font-size: 12.5px; color: var(--text-soft); font-weight: 400; }
+
+    /* 4-Step Pipeline */
+    .pipe-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) { .pipe-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .pipe-grid { grid-template-columns: 1fr; } }
+    .pipe-step {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .pipe-tag {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px; font-weight: 700;
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .pipe-step h4 { font-size: 14.5px; font-weight: 700; }
+    .pipe-step p { font-size: 12.5px; color: var(--text-soft); flex: 1; }
+    .pipe-cmd {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
     }
 
-    /* Grid */
+    /* Two-column layout */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .split-eq {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) { .split-2, .split-eq { grid-template-columns: 1fr; } }
+
+    /* Storyboard 3-Layer Schema Anatomy */
+    .layer-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--bg-stage);
+      margin-bottom: 10px;
+    }
+    .layer-box:last-child { margin-bottom: 0; }
+    .layer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .layer-head strong { font-size: 13px; color: var(--text); }
+    .layer-pill {
+      font-size: 10.5px; font-family: ui-monospace, Menlo, monospace;
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+    }
+    .field-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .f-chip {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11px; padding: 3px 7px; border-radius: 6px;
+      background: var(--bg-elev); border: 1px solid var(--line);
+      color: var(--text-soft);
+    }
+    .f-chip.hi {
+      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+      color: var(--text);
+    }
+
+    /* Z-Index Stack */
+    .z-stack { display: flex; flex-direction: column; gap: 6px; }
+    .z-row {
+      display: grid;
+      grid-template-columns: 64px 165px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+      font-size: 12px;
+    }
+    @media (max-width: 600px) { .z-row { grid-template-columns: 54px 1fr; } .z-row span:last-child { grid-column: 1 / -1; } }
+    .z-num {
+      font-family: ui-monospace, Menlo, monospace;
+      font-weight: 800; color: var(--accent); font-size: 11.5px;
+    }
+    .z-name { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: var(--text); font-size: 11.5px; }
+    .z-desc { color: var(--text-soft); font-size: 12px; }
+    .z-row.focus {
+      border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+      background: color-mix(in srgb, var(--accent) 7%, var(--bg-stage));
+    }
+
+    /* Recipe Interactive Bar */
+    .chip-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .sel-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-stage);
+      color: var(--text-soft);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .sel-chip:hover { color: var(--text); border-color: var(--accent); }
+    .sel-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .sel-chip.disabled-tag { opacity: 0.72; border-style: dashed; }
+    .mini-tag {
+      font-size: 9.5px; padding: 1px 5px; border-radius: 4px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .mini-tag.off { background: var(--danger-soft); color: var(--danger); }
+    .mini-tag.ok { background: var(--ok-soft); color: var(--ok); }
+    .mini-tag.acc { background: var(--accent-soft); color: var(--accent); }
+
+    /* Interactive Geometry Playground */
+    .geo-wrap {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .geo-wrap { grid-template-columns: 1fr; } }
+    .geo-canvas-holder {
+      display: flex; justify-content: center; align-items: center;
+      background: var(--bg-stage);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 330px;
+    }
+    .geo-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: color-mix(in srgb, var(--bg) 70%, #000);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: width 0.2s, aspect-ratio 0.2s;
+    }
+    .geo-stage.ratio-916 {
+      width: 205px;
+      aspect-ratio: 9 / 16;
+    }
+    .geo-box {
+      position: absolute;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      font-size: 11px; font-weight: 700;
+      padding: 4px;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+    .geo-aroll {
+      background: var(--person-bg);
+      border: 1.5px solid color-mix(in srgb, var(--text) 32%, transparent);
+      color: var(--text);
+      z-index: 10;
+    }
+    .geo-broll {
+      background: color-mix(in srgb, var(--accent) 22%, var(--slot-a-bg));
+      border: 1.5px solid var(--accent);
+      color: var(--text);
+      z-index: 20;
+    }
+    .geo-overlay {
+      background: color-mix(in srgb, var(--ok) 22%, var(--bg-elev));
+      border: 1.5px dashed var(--ok);
+      color: var(--text);
+      z-index: 30;
+    }
+    .geo-safe {
+      position: absolute; pointer-events: none; z-index: 40;
+      background: repeating-linear-gradient(-45deg, rgba(224,90,76,0.16), rgba(224,90,76,0.16) 5px, transparent 5px, transparent 10px);
+      border: 1px dashed rgba(224,90,76,0.55);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: var(--danger); font-weight: 700;
+    }
+    .geo-sub {
+      position: absolute; left: 10%; right: 10%; height: 6.5%;
+      bottom: 6.5%;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.42);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #f3f2ee;
+      font-size: 9.5px;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 50; pointer-events: none;
+    }
+    .geo-coord {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 10px; opacity: 0.85; font-weight: 500;
+    }
+    .info-kv {
+      display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px;
+      font-size: 12.5px; margin-top: 10px;
+    }
+    .info-kv dt { color: var(--text-dim); font-weight: 600; }
+    .info-kv dd { color: var(--text-soft); }
+    .info-kv dd strong { color: var(--text); }
+
+    /* Camera & Transition & Slot Effect Interactive Cards */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px;
     }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 1100px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) { .grid-4 { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--bg-card);
@@ -236,43 +480,21 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 28px -18px var(--shadow);
     }
     .card.hidden { display: none; }
-
     .card-top {
       padding: 14px 18px 10px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
     }
-    .card-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .card-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .code-id {
       font-family: ui-monospace, Menlo, monospace;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
+      font-size: 14px; font-weight: 700; color: var(--text);
     }
-    .cn-name {
-      font-size: 13px;
-      color: var(--text-soft);
-      font-weight: 600;
-    }
-    .badges {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .cn-name { font-size: 13px; color: var(--text-soft); font-weight: 600; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
     .badge {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      color: var(--text-soft);
+      font-size: 10.5px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px;
+      border: 1px solid var(--line-strong); color: var(--text-soft);
       white-space: nowrap;
     }
     .badge.both {
@@ -281,9 +503,14 @@
       color: var(--accent);
     }
     .badge.intra {
-      background: rgba(88, 184, 133, 0.14);
+      background: var(--ok-soft);
       border-color: rgba(88, 184, 133, 0.38);
       color: var(--ok);
+    }
+    .badge.warn {
+      background: var(--danger-soft);
+      border-color: rgba(224, 90, 76, 0.38);
+      color: var(--danger);
     }
 
     /* 16:9 Stage Canvas */
@@ -297,53 +524,34 @@
       overflow: hidden;
       user-select: none;
     }
+    .stage-box.flush { margin: 0; }
     .stage-label {
-      position: absolute;
-      top: 8px;
-      left: 10px;
-      z-index: 60;
-      font-size: 10px;
-      font-family: ui-monospace, Menlo, monospace;
-      padding: 2px 7px;
-      border-radius: 5px;
+      position: absolute; top: 8px; left: 10px; z-index: 60;
+      font-size: 10px; font-family: ui-monospace, Menlo, monospace;
+      padding: 2px 7px; border-radius: 5px;
       background: color-mix(in srgb, var(--bg) 78%, transparent);
-      border: 1px solid var(--line);
-      color: var(--text-soft);
+      border: 1px solid var(--line); color: var(--text-soft);
       pointer-events: none;
     }
     .stage-phase {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      z-index: 60;
-      font-size: 10px;
-      font-family: ui-monospace, Menlo, monospace;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-      pointer-events: none;
+      position: absolute; top: 8px; right: 10px; z-index: 60;
+      font-size: 10px; font-family: ui-monospace, Menlo, monospace;
+      padding: 2px 7px; border-radius: 5px;
+      background: var(--accent-soft); color: var(--accent);
+      font-weight: 700; pointer-events: none;
     }
     .stage-box.has-chrome .stage-label { display: none; }
     .stage-box.has-chrome .stage-phase { top: auto; bottom: 8px; right: 10px; }
 
     /* Visual Elements inside Mini Stage */
     .m-slot {
-      position: absolute;
-      border-radius: 10px;
+      position: absolute; border-radius: 10px;
       border: 1px solid var(--line-strong);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 12px 14px;
-      overflow: hidden;
-      will-change: transform, opacity, filter;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 12px 14px; overflow: hidden;
+      will-change: transform, opacity, filter, clip-path;
     }
-    .m-slot.a {
-      background: var(--slot-a-bg);
-      z-index: 10;
-    }
+    .m-slot.a { background: var(--slot-a-bg); z-index: 10; }
     .m-slot.b {
       background: var(--slot-b-bg);
       border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
@@ -352,399 +560,285 @@
     .m-slot.ov {
       background: var(--bg-elev);
       border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-      z-index: 16;
-      padding: 8px 10px;
+      z-index: 16; padding: 8px 10px;
     }
     .m-slot-kicker {
-      font-size: 9px;
-      font-family: ui-monospace, Menlo, monospace;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      text-transform: uppercase;
-      margin-bottom: 3px;
+      font-size: 9px; font-family: ui-monospace, Menlo, monospace;
+      letter-spacing: 0.08em; color: var(--accent);
+      text-transform: uppercase; margin-bottom: 3px;
     }
-    .m-slot-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-    }
-    .m-slot-sub {
-      font-size: 10.5px;
-      color: var(--text-soft);
-      margin-top: 3px;
-    }
-    .m-mini-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .m-slot-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .m-slot-sub { font-size: 10.5px; color: var(--text-soft); margin-top: 3px; }
+    .m-mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
     .m-mini-cell {
-      padding: 6px 8px;
-      border-radius: 6px;
+      padding: 6px 8px; border-radius: 6px;
       background: color-mix(in srgb, var(--bg) 55%, transparent);
-      border: 1px solid var(--line);
-      font-size: 10px;
-      color: var(--text-soft);
+      border: 1px solid var(--line); font-size: 10px; color: var(--text-soft);
     }
     .m-mini-cell.hi {
       border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-      color: var(--text);
-      font-weight: 700;
+      color: var(--text); font-weight: 700;
     }
 
     /* Speaker visual */
     .m-speaker {
-      position: absolute;
-      inset: 0;
+      position: absolute; inset: 0;
       background: var(--person-bg);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      overflow: hidden;
-      z-index: 4;
+      display: flex; align-items: flex-end; justify-content: center;
+      overflow: hidden; z-index: 4;
     }
     .m-speaker-silhouette {
-      width: 44%;
-      height: 82%;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
+      width: 44%; height: 82%; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
       transform-origin: 50% 35%;
     }
     .m-head {
-      width: 44%;
-      aspect-ratio: 1;
-      border-radius: 50%;
+      width: 44%; aspect-ratio: 1; border-radius: 50%;
       background: color-mix(in srgb, var(--text) 16%, var(--bg));
       border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--line));
       margin-bottom: -4%;
     }
     .m-torso {
-      width: 92%;
-      height: 52%;
+      width: 92%; height: 52%;
       border-radius: 44% 44% 0 0;
       background: color-mix(in srgb, var(--text) 12%, var(--bg));
-      border: 1.5px solid var(--line);
-      border-bottom: none;
+      border: 1.5px solid var(--line); border-bottom: none;
+    }
+    .m-scrim {
+      position: absolute; inset: 0; pointer-events: none; z-index: 9; opacity: 0;
     }
     .m-pip {
-      position: absolute;
-      left: 3.5%;
-      bottom: 6%;
-      width: 17%;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: var(--person-bg);
-      border: 2px solid var(--accent);
-      z-index: 25;
-      overflow: hidden;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
+      position: absolute; left: 3.5%; bottom: 6%;
+      width: 17%; aspect-ratio: 1; border-radius: 50%;
+      background: var(--person-bg); border: 2px solid var(--accent);
+      z-index: 25; overflow: hidden;
+      display: flex; align-items: flex-end; justify-content: center;
       box-shadow: 0 6px 18px var(--shadow);
     }
     .m-pip .m-speaker-silhouette { width: 82%; height: 88%; }
-
-    /* Focal highlight box */
     .m-focal-box {
-      position: absolute;
-      border: 2px solid var(--accent);
-      border-radius: 6px;
+      position: absolute; border: 2px solid var(--accent); border-radius: 6px;
       background: color-mix(in srgb, var(--accent) 14%, transparent);
       box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
       pointer-events: none;
     }
-
-    /* Fly clone */
     .m-clone {
-      position: absolute;
-      z-index: 35;
-      border-radius: 8px;
-      background: var(--bg-elev);
-      border: 1.5px solid var(--accent);
-      padding: 6px 9px;
-      box-shadow: 0 10px 26px var(--shadow);
+      position: absolute; z-index: 35; border-radius: 8px;
+      background: var(--bg-elev); border: 1.5px solid var(--accent);
+      padding: 6px 9px; box-shadow: 0 10px 26px var(--shadow);
       pointer-events: none;
     }
-
-    /* Chrome bar inside stage */
     .m-chrome {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 28px;
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      position: absolute; top: 0; left: 0; right: 0; height: 28px;
+      padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--line);
       background: color-mix(in srgb, var(--bg) 82%, transparent);
-      z-index: 30;
-      font-size: 10px;
+      z-index: 35; font-size: 10px;
     }
-    .m-tabs {
-      display: flex;
-      gap: 4px;
-    }
-    .m-tab {
-      padding: 2px 7px;
-      border-radius: 999px;
-      color: var(--text-soft);
-      font-size: 9.5px;
-      transition: background 0.15s, color 0.15s;
-    }
-    .m-tab.active {
-      background: var(--accent);
-      color: #161617;
-      font-weight: 700;
-    }
-
-    /* Annotations inside stage */
-    .m-ann-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 42;
-      pointer-events: none;
-    }
+    .m-tabs { display: flex; gap: 4px; }
+    .m-tab { padding: 2px 7px; border-radius: 999px; color: var(--text-soft); font-size: 9.5px; }
+    .m-tab.active { background: var(--accent); color: #161617; font-weight: 700; }
+    .m-ann-layer { position: absolute; inset: 0; z-index: 42; pointer-events: none; }
     .m-sticky {
-      position: absolute;
-      padding: 5px 10px;
-      border-radius: 7px;
-      background: var(--bg-elev);
-      border: 1.5px solid var(--danger);
+      position: absolute; padding: 5px 10px; border-radius: 7px;
+      background: var(--bg-elev); border: 1.5px solid var(--danger);
       box-shadow: 0 8px 20px var(--shadow);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
+      font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap;
       transform-origin: center;
     }
-    .m-sticky.accent { border-color: var(--accent); }
     .m-strike {
-      position: absolute;
-      left: 6px;
-      right: 6px;
-      top: 50%;
-      height: 2.5px;
-      background: var(--danger);
-      border-radius: 2px;
-      transform-origin: left center;
+      position: absolute; left: 6px; right: 6px; top: 50%; height: 2.5px;
+      background: var(--danger); border-radius: 2px; transform-origin: left center;
     }
     .m-cursor {
-      position: absolute;
-      width: 18px;
-      height: 22px;
-      z-index: 48;
+      position: absolute; width: 18px; height: 22px; z-index: 48;
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
     }
     .m-ripple {
-      position: absolute;
-      width: 26px;
-      height: 26px;
-      margin-left: -13px;
-      margin-top: -13px;
-      border-radius: 50%;
-      border: 2px solid var(--accent);
-      pointer-events: none;
-      z-index: 46;
+      position: absolute; width: 26px; height: 26px;
+      margin-left: -13px; margin-top: -13px; border-radius: 50%;
+      border: 2px solid var(--accent); pointer-events: none; z-index: 46;
+    }
+    .m-dim-veil {
+      position: absolute; inset: 0; z-index: 22; pointer-events: none;
+    }
+    .m-caret-bar {
+      position: absolute; top: 0; bottom: 0; width: 3px;
+      background: var(--accent); box-shadow: 0 0 10px var(--accent);
+      z-index: 30; pointer-events: none; opacity: 0;
+    }
+    .m-line-bar {
+      position: absolute; left: 8%; right: 8%; top: 14%; height: 2.5px;
+      background: var(--accent); transform-origin: left center;
+      z-index: 30; pointer-events: none; opacity: 0;
     }
 
-    /* Scrubber & Variants Row */
-    .stage-ctrl {
-      padding: 10px 16px 8px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    /* Controls inside cards */
+    .stage-ctrl { padding: 10px 16px 8px; display: flex; align-items: center; gap: 10px; }
+    .stage-ctrl.flush { padding: 10px 0 4px; }
     .play-mini {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      border: 1px solid var(--line-strong);
-      background: var(--bg-elev);
-      color: var(--text);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      flex-shrink: 0;
+      width: 28px; height: 28px; border-radius: 7px;
+      border: 1px solid var(--line-strong); background: var(--bg-elev);
+      color: var(--text); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; flex-shrink: 0;
     }
     .play-mini:hover { border-color: var(--accent); color: var(--accent); }
-    .scrubber {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-      height: 4px;
-    }
+    .scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; height: 4px; }
     .time-readout {
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 11px;
-      color: var(--text-soft);
-      width: 40px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+      color: var(--text-soft); width: 40px; text-align: right; font-variant-numeric: tabular-nums;
     }
-    .variant-strip {
-      padding: 0 16px 8px;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .variant-strip { padding: 0 16px 8px; display: flex; gap: 6px; flex-wrap: wrap; }
     .var-chip {
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: transparent;
-      color: var(--text-soft);
-      cursor: pointer;
+      font-size: 11px; padding: 3px 9px; border-radius: 6px;
+      border: 1px solid var(--line-strong); background: transparent;
+      color: var(--text-soft); cursor: pointer;
     }
     .var-chip.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
+      background: var(--accent-soft); border-color: var(--accent);
+      color: var(--accent); font-weight: 600;
     }
 
     /* Meta Description & JSON */
     .card-meta {
-      padding: 4px 18px 16px;
-      font-size: 12.5px;
-      color: var(--text-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
+      padding: 4px 18px 16px; font-size: 12.5px; color: var(--text-soft);
+      display: flex; flex-direction: column; gap: 6px; flex: 1;
     }
     .card-meta strong { color: var(--text); }
-    .json-toggle {
-      margin-top: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .json-toggle { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .json-btn {
-      font-size: 11.5px;
-      font-family: ui-monospace, Menlo, monospace;
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: var(--bg-stage);
-      color: var(--text-soft);
-      cursor: pointer;
+      font-size: 11.5px; font-family: ui-monospace, Menlo, monospace;
+      padding: 4px 9px; border-radius: 6px;
+      border: 1px solid var(--line-strong); background: var(--bg-stage);
+      color: var(--text-soft); cursor: pointer;
     }
     .json-btn:hover { color: var(--accent); border-color: var(--accent); }
     .json-pre {
-      display: none;
-      margin-top: 8px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--bg-stage);
-      border: 1px solid var(--line);
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 11px;
-      line-height: 1.5;
-      color: var(--text);
-      overflow-x: auto;
-      white-space: pre;
+      display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px;
+      background: var(--bg-stage); border: 1px solid var(--line);
+      font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.5;
+      color: var(--text); overflow-x: auto; white-space: pre;
     }
     .json-pre.open { display: block; }
+    .json-pre.always { display: block; margin-top: 10px; }
 
-    /* Decision Guide Panel */
+    /* Featured full-width card (e.g. stageDim in 8+1 grid) */
+    .card.featured { grid-column: 1 / -1; }
+    .card.featured .featured-body {
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start;
+      padding: 0 18px 18px;
+    }
+    @media (max-width: 960px) { .card.featured .featured-body { grid-template-columns: 1fr; } }
+    .card.featured .stage-box { margin: 0; }
+    .card.featured .stage-ctrl { padding: 10px 0 6px; }
+    .card.featured .variant-strip { padding: 0 0 4px; }
+    .card.featured .card-meta { padding: 0; }
+
+    /* Component Taxonomy Matrix */
+    .cat-bars { display: flex; flex-direction: column; gap: 8px; }
+    .cat-row {
+      display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px;
+      font-size: 12px;
+    }
+    .cat-name { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: var(--text); }
+    .cat-track {
+      height: 24px; border-radius: 6px; background: var(--bg-stage);
+      border: 1px solid var(--line); overflow: hidden; position: relative;
+    }
+    .cat-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent-soft), color-mix(in srgb, var(--accent) 42%, transparent));
+      border-right: 2px solid var(--accent);
+    }
+    .cat-label {
+      position: absolute; inset: 0; display: flex; align-items: center; padding: 0 10px;
+      font-size: 11.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .cat-cnt { font-family: ui-monospace, Menlo, monospace; text-align: right; color: var(--accent); font-weight: 700; }
+
+    .tier-box {
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--bg-stage); border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .tier-box:last-child { margin-bottom: 0; }
+    .tier-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; }
+    .comp-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .c-pill {
+      font-family: ui-monospace, Menlo, monospace; font-size: 11px;
+      padding: 2px 7px; border-radius: 6px;
+      background: var(--bg-elev); border: 1px solid var(--line); color: var(--text-soft);
+    }
+    .c-pill.sig { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); background: var(--accent-soft); }
+    .c-pill.caut { border-color: rgba(224,90,76,0.45); color: var(--danger); background: var(--danger-soft); }
+
+    /* Compact Table */
+    .atlas-table {
+      width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px;
+    }
+    .atlas-table th, .atlas-table td {
+      text-align: left; padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .atlas-table th { color: var(--text-dim); font-weight: 600; font-size: 11.5px; }
+    .atlas-table td { color: var(--text-soft); }
+    .atlas-table td strong { color: var(--text); }
+
+    /* Decision Guide */
     .decision-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-      margin-top: 12px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 14px;
     }
     @media (max-width: 900px) { .decision-grid { grid-template-columns: 1fr; } }
     .decision-card {
-      background: var(--bg-card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px 20px;
+      background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
     }
-    .decision-card h4 {
-      font-size: 15px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .decision-card h4 { font-size: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
     .decision-card ul {
-      padding-left: 18px;
-      font-size: 13px;
-      color: var(--text-soft);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      padding-left: 18px; font-size: 13px; color: var(--text-soft);
+      display: flex; flex-direction: column; gap: 6px;
     }
     .decision-card li strong { color: var(--text); }
     .timeline-compare {
-      margin-top: 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px 20px;
+      margin-top: 16px; background: var(--bg-card);
+      border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
     }
-    .tl-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-    }
-    .tl-label {
-      width: 140px;
-      font-size: 12px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .tl-bar {
-      flex: 1;
-      display: flex;
-      gap: 4px;
-      height: 36px;
-    }
+    .tl-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .tl-label { width: 148px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .tl-bar { flex: 1; display: flex; gap: 4px; height: 36px; overflow-x: auto; }
     .tl-seg {
-      border-radius: 7px;
-      border: 1px solid var(--line-strong);
-      background: var(--bg-stage);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      padding: 0 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      border-radius: 7px; border: 1px solid var(--line-strong); background: var(--bg-stage);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .tl-seg.accent {
-      background: var(--accent-soft);
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-      color: var(--accent);
-      font-weight: 700;
+      background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      color: var(--accent); font-weight: 700;
     }
     .tl-seg.long {
-      flex: 1;
-      justify-content: space-between;
-      padding: 0 12px;
-      background: linear-gradient(90deg, var(--accent-soft), rgba(88,184,133,0.12));
+      flex: 1; justify-content: space-between; padding: 0 12px; gap: 8px;
+      background: linear-gradient(90deg, var(--accent-soft), var(--ok-soft));
       border-color: color-mix(in srgb, var(--accent) 45%, transparent);
     }
     .tl-act-chip {
-      font-size: 10.5px;
-      padding: 2px 8px;
-      border-radius: 5px;
-      background: var(--bg-card);
-      border: 1px solid var(--line-strong);
-      color: var(--text);
+      font-size: 10.5px; padding: 2px 8px; border-radius: 5px;
+      background: var(--bg-card); border: 1px solid var(--line-strong); color: var(--text);
     }
+
+    .effect-group-label {
+      font-size: 11px; font-weight: 700; color: var(--text-dim);
+      margin: 8px 0 4px; font-family: ui-monospace, Menlo, monospace;
+    }
+    .effect-group-label:first-child { margin-top: 0; }
+
+    .link-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .link-btn:hover { background: var(--accent); color: #161617; }
   </style>
 </head>
 <body>
@@ -752,15 +846,20 @@
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-dot"></div>
-        <h1>通用卡槽编排 × 镜级标注可视化图谱</h1>
-        <span>Studio V3 · 8 Shared + 4 Intra-Shot</span>
+        <h1>AI 编排动效全景架构图谱</h1>
+        <span>Studio V4</span>
       </div>
+      <nav class="nav-links" aria-label="章节导航">
+        <a class="nav-a active" href="#sec-blueprint">01 分镜与架构</a>
+        <a class="nav-a" href="#sec-staging">02 机位与推拉</a>
+        <a class="nav-a" href="#sec-transitions">03 转场与出入场</a>
+        <a class="nav-a" href="#sec-components">04 组件体系</a>
+        <a class="nav-a" href="#sec-shared">05 通用卡槽编排</a>
+        <a class="nav-a" href="#sec-intra">06 单镜长镜与决策</a>
+      </nav>
       <div class="controls">
-        <button class="pill-btn active" data-filter="all">全部 (12)</button>
-        <button class="pill-btn" data-filter="shared">镜内/镜间通用 8 种</button>
-        <button class="pill-btn" data-filter="intra">单镜专属能力 4 项</button>
-        <button class="pill-btn" id="toggle-play-all">⏸ 暂停全部</button>
-        <button class="pill-btn" id="toggle-polarity">☀ 切换浅底 (测 0 模糊)</button>
+        <button class="pill-btn" id="toggle-play-all" type="button">⏸ 暂停</button>
+        <button class="pill-btn" id="toggle-polarity" type="button">☀ 浅底模式</button>
       </div>
     </div>
   </header>
@@ -768,61 +867,407 @@
   <main class="container">
     <section class="hero">
       <div>
-        <div class="hero-eyebrow">ORTHOGONAL CHOREOGRAPHY ARCHITECTURE</div>
-        <h2>所有 8 种编排动作，镜内 <code>sequence[]</code> 与镜间切镜完全共用</h2>
-        <p>每张卡片都可<strong>直接拖动进度条倒拖验真</strong>。你可以点击右上角切换暗棚 / 浅底皮肤，实时观察 <code>demote-backdrop</code> 的光学极性保护（暗底 8px 模糊，浅底严格 0 模糊）。</p>
+        <div class="hero-eyebrow">SENSORY-FIRST · DIRECTOR-NATIVE · GUARDRAIL-VERIFIED</div>
+        <h2>一份图谱看懂 AI 口播动效编排的 5 大正交层</h2>
+        <p>本图谱按 <strong>「4 步导演流 + 分镜骨架 → 机位与推拉 → 转场与物理出入场 → 94 组件单源池 → 8+1 通用卡槽编排 × 4 项单镜长镜能力」</strong> 完整拆解当前引擎。所有实验室与动效卡片均支持<strong>实时交互切换、进度条倒拖验真与 JSON 复制</strong>；点击右上角可随时切换暗棚 <code>matte-charcoal</code> / 浅底 <code>warm-cream</code> 观察光学极性保护。</p>
       </div>
       <div class="hero-stats">
-        <div class="stat-box"><strong>8 种</strong><span>镜内/镜间通用<br>sharedTransition</span></div>
-        <div class="stat-box"><strong>4 项</strong><span>单镜长镜头编排<br>+ 零代码标注层</span></div>
-        <div class="stat-box"><strong>0 冲突</strong><span>短镜换站位<br>长镜稳站位演进</span></div>
+        <div class="stat-box"><strong>4 步</strong><span>brief → directorPlan<br>inspect → validate</span></div>
+        <div class="stat-box"><strong>13 × 15</strong><span>机位站位 (10启/3禁)<br>× 槽位热区几何</span></div>
+        <div class="stat-box"><strong>9 + 4 + 23</strong><span>A-roll 推拉 · 真人转场<br>物理卡槽出入场</span></div>
+        <div class="stat-box"><strong>94 组件</strong><span>28 频道主力池<br>(7招牌 / 21常用)</span></div>
+        <div class="stat-box"><strong>8 + 1</strong><span>镜内/镜间通用编排<br>+ stageDim 压暗幕</span></div>
+        <div class="stat-box"><strong>4 项</strong><span>单镜 sequence[]<br>标注 / 副槽 / cameraBeats</span></div>
       </div>
     </section>
 
-    <div class="sec-head" data-sec="shared">
-      <h3><span class="sec-num">PART 01</span> 8 种通用卡槽编排动作（<code>sharedTransition</code>：镜内 + 镜间全通用）</h3>
-      <p>前 6 种为原跨镜匹配切的全面增强版，新增 <code>swap</code> 与 <code>demote-backdrop</code>；任意组件与素材摄像机皆可挂载</p>
+    <!-- ================================================================ -->
+    <!-- PART 01: ARCHITECTURE & STORYBOARD BLUEPRINT                     -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-blueprint">
+      <h3><span class="sec-num">PART 01</span> AI 编排 4 步导演流 × 分镜怎么写（<code>storyboard.json</code>）</h3>
+      <p>代码只负责 100% 确定性的「物理传感」与「红线护栏」，审美与节奏编排彻底交由大模型自顶向下主导</p>
+    </div>
+
+    <div class="pipe-grid">
+      <div class="pipe-step">
+        <div class="pipe-tag"><span>STEP 01 · 客观传感</span><span>零锚定</span></div>
+        <h4>生成物理与记忆通告单</h4>
+        <p>提取人脸焦区/安全区、声学重音峰、≥0.65s 气口、粗剪高风险跳切、实有素材清单与频道 28 主力池；<strong>不替 AI 猜语义与硬排分镜</strong>。</p>
+        <div class="pipe-cmd">npm run brief -- &lt;projectId&gt;</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-tag"><span>STEP 02 · 自顶向下</span><span>先蓝图后逐镜</span></div>
+        <h4>定 <code>directorPlan</code> + 写逐镜</h4>
+        <p>先锁 <strong>25%–40% 留白呼吸</strong>、真素材证据段、1–2 处 7–15s 高光长镜与 <strong>6–10 个本期语汇包</strong>，再按 <code>director-playbook.md</code> 的 R0–R6 与 12 类修辞落镜。</p>
+        <div class="pipe-cmd">directorPlan → segments[].recipe</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-tag"><span>STEP 03 · 按需契约</span><span>零字段幻觉</span></div>
+        <h4>单源目录展开 &amp; 批量查契约</h4>
+        <p>缺口组件按分类/槽位查单源目录；锁定 6–10 个组件后批量拉取精确 <code>props</code> / <code>variant</code>，缺图或模糊数字写入 <code>requiredUserInputs</code>。</p>
+        <div class="pipe-cmd">npm run catalog / inspect -- --compact</div>
+      </div>
+      <div class="pipe-step">
+        <div class="pipe-tag"><span>STEP 04 · 红线护栏</span><span>🛑 门禁 1</span></div>
+        <h4>确定性校验与人类拍板</h4>
+        <p>Zod 严格 Schema + <code>node:vm</code> 试渲染 + <code>storyboard-lint</code>（最小时长/呼吸感/语汇内聚/窄栏重卡/挡脸/跳切遮蔽/违规定级），通过后出审阅表等门禁 1。</p>
+        <div class="pipe-cmd">npm run validate &amp;&amp; storyboard-md</div>
+      </div>
+    </div>
+
+    <div class="split-2">
+      <!-- Left: 3-Layer Storyboard Structure + Interactive R0-R6 -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>📐 <code>storyboard.json</code> 三层编排骨架</span>
+          <span class="sub-muted">strict Zod 校验 · 禁写未定义字段</span>
+        </div>
+        <div class="layer-box">
+          <div class="layer-head">
+            <strong>Layer 1 · 顶层全局蓝图（管全片气质与套系统一）</strong>
+            <span class="layer-pill">Storyboard Root</span>
+          </div>
+          <div class="field-chips">
+            <span class="f-chip hi">directorPlan.{visualPalette, breatherStrategy, highlightSpans, evidenceNotes}</span>
+            <span class="f-chip">pacingProfile</span>
+            <span class="f-chip">themeId (matte-charcoal)</span>
+            <span class="f-chip">subtitleStyle (cinema-clean)</span>
+            <span class="f-chip">motif</span>
+            <span class="f-chip hi">stageChrome.{style, brandLabel}</span>
+            <span class="f-chip">audio.{bgm, sfx}</span>
+            <span class="f-chip">approvedByUser</span>
+          </div>
+        </div>
+        <div class="layer-box">
+          <div class="layer-head">
+            <strong>Layer 2 · 镜头级调度（管人物机位、运镜与氛围底床）</strong>
+            <span class="layer-pill">segments[i]</span>
+          </div>
+          <div class="field-chips">
+            <span class="f-chip hi">recipe (R0–R6)</span>
+            <span class="f-chip hi">speakerLayout (10启/3禁)</span>
+            <span class="f-chip hi">cameraMove (9种)</span>
+            <span class="f-chip hi">cameraBeats[]</span>
+            <span class="f-chip hi">transitionIn (4种)</span>
+            <span class="f-chip">scrim / scrimStrength</span>
+            <span class="f-chip">backdropMedia</span>
+            <span class="f-chip">sectionHeader / subTabs</span>
+            <span class="f-chip">accentOverride / themeOverride</span>
+            <span class="f-chip">subtitleEmphasisWords (0–1词)</span>
+            <span class="f-chip">requiredUserInputs[]</span>
+          </div>
+        </div>
+        <div class="layer-box">
+          <div class="layer-head">
+            <strong>Layer 3 · 视觉内容与卡槽时域编排（管组件、多幕与跨槽动画）</strong>
+            <span class="layer-pill">segments[i].bRoll</span>
+          </div>
+          <div class="field-chips">
+            <span class="f-chip hi">mode (none|library|custom)</span>
+            <span class="f-chip hi">componentId / variant / props</span>
+            <span class="f-chip">durSec / cueLeadSec / snapToBeat</span>
+            <span class="f-chip hi">slotPlacement (15槽)</span>
+            <span class="f-chip hi">enterEffect / exitEffect (23种)</span>
+            <span class="f-chip hi">sharedTransition (8种)</span>
+            <span class="f-chip hi">stageDim</span>
+            <span class="f-chip">typeScale (0.8–2.2)</span>
+            <span class="f-chip hi">sequence[] (2–8幕)</span>
+            <span class="f-chip hi">overlays[] (≤4副槽)</span>
+            <span class="f-chip hi">annotations.{cursor, callouts}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Stage Z-Index Stack -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>🥞 渲染舞台 10 层 Z-Index 物理堆栈</span>
+          <span class="sub-muted">为什么不会互遮、挡字幕或压暗圆头像</span>
+        </div>
+        <div class="z-stack">
+          <div class="z-row"><span class="z-num">z: 50</span><span class="z-name">#layer-subtitles</span><span class="z-desc">单行字幕层（<code>cinema-clean</code> ≤17字，每句至多 1 强调词，永不被遮）</span></div>
+          <div class="z-row"><span class="z-num">z: 38</span><span class="z-name">#layer-annotations</span><span class="z-desc">镜级零代码标注层（拟真光标、跨槽弯箭头、斜便签与红杠）</span></div>
+          <div class="z-row"><span class="z-num">z: 35</span><span class="z-name">#layer-chrome</span><span class="z-desc">全局常驻顶栏 <code>stageChrome</code> / <code>sectionHeader</code> / <code>subTabs</code></span></div>
+          <div class="z-row focus"><span class="z-num">z: 33</span><span class="z-name">#layer-pip-elevated</span><span class="z-desc">启用 <code>stageDim</code> 且 <code>keepAvatarBright:true</code> 时自动抬升 PiP 圆形头像</span></div>
+          <div class="z-row focus"><span class="z-num">z: 32</span><span class="z-name">#layer-broll-focus</span><span class="z-desc">启用 <code>stageDim</code> 的前景聚焦槽（通常配 <code>overlay-center</code> 绝对锐利）</span></div>
+          <div class="z-row focus"><span class="z-num">z: 31</span><span class="z-name">#layer-stage-dim</span><span class="z-desc">整幅镜内压暗幕（压暗下方 A-roll + 旧槽；暗肤 8px 模糊 / 浅肤 0 模糊）</span></div>
+          <div class="z-row"><span class="z-num">z: 15–30</span><span class="z-name">#layer-broll</span><span class="z-desc">常规 B-roll 主槽与 <code>overlays[]</code>（<code>pip</code> z:15 / <code>split</code> z:20 / 全屏叠层 z:30）</span></div>
+          <div class="z-row"><span class="z-num">z: 10</span><span class="z-name">#layer-aroll</span><span class="z-desc">真人 A-roll 画面（含单侧 <code>Scrim</code>；若有抠像通道则前景人像夹住 <code>behind-speaker</code>）</span></div>
+          <div class="z-row"><span class="z-num">z: 8</span><span class="z-name">#layer-demoted</span><span class="z-desc"><code>demote-backdrop</code> 降级沉底的旧主卡槽（0.94× 压暗让位）</span></div>
+          <div class="z-row"><span class="z-num">z: 0</span><span class="z-name">#layer-backdrop</span><span class="z-desc">皮肤纯底床（<code>matte-charcoal</code>）或 <code>backdropMedia</code> 模糊动态底床</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive R0-R6 Recipe Explorer -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>🎨 R0–R6 构图配方交互速查（每镜必填 <code>segment.recipe</code>，由 <code>storyboard-lint</code> 校验结构匹配）</span>
+        <span class="sub-muted">点击切换配方查看槽位结构与最小 JSON</span>
+      </div>
+      <div class="chip-bar" id="recipe-chips"></div>
+      <div class="split-2" style="margin-bottom:0; align-items:start;">
+        <div>
+          <div class="geo-stage" id="recipe-stage" style="background:var(--bg-stage);"></div>
+          <dl class="info-kv" id="recipe-info"></dl>
+        </div>
+        <div>
+          <div class="sub-muted" style="margin-bottom:4px;">最小合法 JSON 骨架（直接复用到 <code>segments[]</code>）</div>
+          <pre class="json-pre always" id="recipe-json"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PART 02: STAGING & CAMERA MOVES                                  -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-staging">
+      <h3><span class="sec-num">PART 02</span> 机位站位（13 预设 × 15 槽位）&amp; A-roll 推拉运镜（9 原语）</h3>
+      <p>站位决定「人与画布的几何关系」，槽位决定「组件落在哪里」，运镜决定「真人镜头的呼吸节奏」——三者完全正交</p>
+    </div>
+
+    <!-- Interactive Staging & Slot Playground -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="panel-title">
+        <span>📐 机位 × 槽位实时几何实验室（来自 <code>STAGING_GEOMETRY</code> &amp; <code>slot-layout.ts</code> 真实坐标）</span>
+        <div class="controls">
+          <button class="pill-btn active" data-ratio="16:9" type="button">16:9 横屏</button>
+          <button class="pill-btn" data-ratio="9:16" type="button">9:16 竖屏 (含平台禁区)</button>
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:6px;font-weight:700;">1. 选择人物机位 <code>speakerLayout</code>（10 启用 / 3 当前在 <code>channel-profile.json</code> 默认暂禁）：</div>
+      <div class="chip-bar" id="layout-chips"></div>
+      <div style="font-size:11.5px;color:var(--text-dim);margin-bottom:6px;font-weight:700;">2. 叠加测试槽位 <code>slotPlacement</code>（观察 <code>pip-canvas</code> 下 <code>column-left</code> / <code>window-left</code> 自动缩高避让左下圆头像）：</div>
+      <div class="chip-bar" id="slot-chips"></div>
+
+      <div class="geo-wrap">
+        <div class="geo-canvas-holder">
+          <div class="geo-stage" id="geo-stage"></div>
+        </div>
+        <div>
+          <dl class="info-kv" id="geo-info"></dl>
+          <pre class="json-pre always" id="geo-json"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive 9 Camera Moves Simulator -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>🎥 9 种 A-roll 真人推拉运镜实验室（<code>cameraMove</code> · 100% 确定性倒拖零黑边钳位）</span>
+        <span class="sub-muted">点击任一运镜实时观察缩放、横摇、单侧 Scrim 与 6 帧微模糊物理手感</span>
+      </div>
+      <div class="chip-bar" id="cam-chips"></div>
+      <div class="split-2" style="margin-bottom:0; align-items:start;">
+        <div>
+          <div class="stage-box flush" id="cam-stage-box">
+            <span class="stage-label" id="cam-label">slow-push</span>
+            <span class="stage-phase" id="cam-phase"></span>
+            <div class="m-speaker" style="z-index:4;">
+              <div class="m-speaker-silhouette" id="cam-sil">
+                <div class="m-head"></div>
+                <div class="m-torso"></div>
+              </div>
+            </div>
+            <div class="m-scrim" id="cam-scrim"></div>
+            <div class="m-slot ov" id="cam-ov" style="opacity:0;top:16%;height:62%;width:40%;">
+              <div class="m-slot-kicker">NEGATIVE SPACE</div>
+              <div class="m-slot-title" style="font-size:12.5px;">自动腾出负空间</div>
+              <div class="m-slot-sub">联动单侧柔暗 Scrim</div>
+            </div>
+          </div>
+          <div class="stage-ctrl flush">
+            <button class="play-mini" id="cam-play" type="button" title="播放/暂停">⏸</button>
+            <input class="scrubber" id="cam-scrub" type="range" min="0" max="1000" value="0">
+            <span class="time-readout" id="cam-time">0%</span>
+          </div>
+        </div>
+        <div>
+          <dl class="info-kv" id="cam-info"></dl>
+          <pre class="json-pre always" id="cam-json"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PART 03: TRANSITIONS & PHYSICAL SLOT EFFECTS                     -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-transitions">
+      <h3><span class="sec-num">PART 03</span> 真人镜间转场（4 种白名单）&amp; 卡槽物理出入场（23 种 <code>enterEffect</code> / <code>exitEffect</code>）</h3>
+      <p>核心铁律：<strong>真人机位切法写 <code>transitionIn</code>，B-roll 卡槽进退写 <code>enterEffect/exitEffect</code></strong>，禁用廉价通用 <code>fade</code> 与跨站位硬切</p>
+    </div>
+
+    <!-- 4 TransitionIn Live Cards -->
+    <section class="grid-4" id="grid-trans" style="margin-bottom:20px;"></section>
+
+    <!-- 23 Slot Effects Interactive Lab -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>✨ 23 种物理卡槽出入场实时预览器（<code>bRoll.enterEffect</code> / <code>exitEffect</code>）</span>
+        <div class="controls">
+          <button class="pill-btn active" id="fx-mode-enter" type="button">入场 Enter</button>
+          <button class="pill-btn" id="fx-mode-exit" type="button">退场 Exit (accelExit)</button>
+        </div>
+      </div>
+      <div class="split-2" style="margin-bottom:0; align-items:start;">
+        <div id="fx-groups"></div>
+        <div>
+          <div class="stage-box flush" id="fx-stage-box">
+            <span class="stage-label" id="fx-label">push-from-right</span>
+            <span class="stage-phase" id="fx-phase"></span>
+            <div class="m-slot a" id="fx-prev" style="left:12%;top:14%;width:76%;height:72%;opacity:0;">
+              <div class="m-slot-kicker">PREVIOUS PAGE</div>
+              <div class="m-slot-title">上一页画布（同步推走）</div>
+            </div>
+            <div class="m-slot b" id="fx-card" style="left:12%;top:14%;width:76%;height:72%;">
+              <div class="m-slot-kicker" id="fx-kicker">ENTER EFFECT</div>
+              <div class="m-slot-title" id="fx-title">物理方向入场演示</div>
+              <div class="m-slot-sub" id="fx-sub">静止落定帧保证 0 模糊 · 浅底安全</div>
+              <div class="m-mini-grid">
+                <div class="m-mini-cell hi">物理动量</div>
+                <div class="m-mini-cell">零黑缝贴合</div>
+              </div>
+            </div>
+            <div class="m-caret-bar" id="fx-caret"></div>
+            <div class="m-line-bar" id="fx-line"></div>
+          </div>
+          <div class="stage-ctrl flush">
+            <button class="play-mini" id="fx-play" type="button" title="播放/暂停">⏸</button>
+            <input class="scrubber" id="fx-scrub" type="range" min="0" max="1000" value="0">
+            <span class="time-readout" id="fx-time">0%</span>
+          </div>
+          <dl class="info-kv" id="fx-info"></dl>
+          <pre class="json-pre always" id="fx-json"></pre>
+        </div>
+      </div>
+
+      <table class="atlas-table" style="margin-top:16px;">
+        <thead>
+          <tr><th>站位 / 槽位</th><th>编译器默认自动推断 <code>enterEffect</code></th><th>默认自动推断 <code>exitEffect</code></th><th>关键配合提醒</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong><code>cutaway-full-broll</code></strong></td><td><code>none</code></td><td>下镜 <code>chapter-wipe</code> 用 <code>curtain-up</code>，否则 <code>wipe-up</code></td><td>全屏幕布切回真人禁 <code>cross-dissolve</code></td></tr>
+          <tr><td><strong><code>split-primary</code> / <code>side-feather-left</code></strong></td><td><code>push-from-right</code></td><td><code>wipe-right</code> / <code>slide-right-out</code></td><td>与 <code>reframe-slide</code> 同步推入右侧主槽</td></tr>
+          <tr><td><strong><code>split-secondary</code> / <code>side-feather-right</code></strong></td><td><code>push-from-left</code></td><td><code>wipe-left</code> / <code>slide-left-out</code></td><td>人物偏右（<code>focus.x ≥ 0.56</code>）首选</td></tr>
+          <tr><td><strong><code>pip-corner</code></strong></td><td><code>drop-from-top</code></td><td>回全屏配 <code>reframe-slide</code> 用 <code>none</code>，切分屏必用 <code>wipe-up</code></td><td>切分屏不设 <code>wipe-up</code> 会叠卡</td></tr>
+          <tr><td><strong><code>pip-canvas</code></strong></td><td>真人切入 <code>page-peel</code>；连续白板 <code>carousel-left</code></td><td>连续白板 <code>carousel-left</code>；回全屏 <code>none</code></td><td>同镜多幕优先 <code>sequence[] + sharedTransition</code></td></tr>
+          <tr><td><strong><code>overlay-left</code> / <code>overlay-right</code></strong></td><td><code>slide-left-in</code> / <code>slide-right-in</code></td><td><code>slide-left-out</code> / <code>slide-right-out</code></td><td><code>column-*</code> / <code>window-*</code> 遵循同侧滑入滑出</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PART 04: 94-COMPONENT TAXONOMY & CHANNEL POOL                    -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-components">
+      <h3><span class="sec-num">PART 04</span> 94 组件单源能力池 × 4 维分类 × 自动字阶与机器红线</h3>
+      <p>单源真相：<code>ui-lib/components/*.js</code> + <code>ui-lib/INDEX.md</code> + <code>channel-profile.json</code> → <code>npm run catalog</code> / <code>brief</code> / <code>inspect</code> 零漂移同步</p>
+    </div>
+
+    <div class="split-eq">
+      <div class="panel">
+        <div class="panel-title">
+          <span>🗂 7 大语义功能层（94 可用官方组件）</span>
+          <a class="link-btn" href="../ui-lib/preview.html" target="_blank">打开组件全景审阅台 ↗</a>
+        </div>
+        <div class="cat-bars">
+          <div class="cat-row"><span class="cat-name">info</span><div class="cat-track"><div class="cat-fill" style="width:100%;"></div><span class="cat-label">信息版式、对比、反转与卡片墙</span></div><span class="cat-cnt">20</span></div>
+          <div class="cat-row"><span class="cat-name">framing</span><div class="cat-track"><div class="cat-fill" style="width:90%;"></div><span class="cat-label">开场定调、章节、角标、负空间短语与片尾</span></div><span class="cat-cnt">18</span></div>
+          <div class="cat-row"><span class="cat-name">logic</span><div class="cat-track"><div class="cat-fill" style="width:85%;"></div><span class="cat-label">流程、时间轴、因果、闭环、公式与架构</span></div><span class="cat-cnt">17</span></div>
+          <div class="cat-row"><span class="cat-name">num</span><div class="cat-track"><div class="cat-fill" style="width:75%;"></div><span class="cat-label">巨数归因、KPI、趋势折线、占比与排名</span></div><span class="cat-cnt">15</span></div>
+          <div class="cat-row"><span class="cat-name">evidence</span><div class="cat-track"><div class="cat-fill" style="width:75%;"></div><span class="cat-label">引用、荧光原文、代码走读、终端与扫光体检</span></div><span class="cat-cnt">15</span></div>
+          <div class="cat-row"><span class="cat-name">accent</span><div class="cat-track"><div class="cat-fill" style="width:25%;"></div><span class="cat-label">提醒、视觉引导、音频频谱与倒计时</span></div><span class="cat-cnt">5</span></div>
+          <div class="cat-row"><span class="cat-name">media</span><div class="cat-track"><div class="cat-fill" style="width:20%;"></div><span class="cat-label">实拍截图 / 录屏专属高阶舞台</span></div><span class="cat-cnt">4</span></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;">
+          <div class="stat-box"><strong>78 个</strong><span><code>mediaPolicy: none</code><br>纯文案/数据零素材</span></div>
+          <div class="stat-box"><strong>12 个</strong><span><code>mediaPolicy: optional</code><br>有图贴图，无图优雅降级</span></div>
+          <div class="stat-box"><strong>4 个</strong><span><code>mediaPolicy: required</code><br>media-stage/crash/grid/bento</span></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;">
+          <div class="stat-box"><strong>24 个</strong><span><code>narrow-ok</code> 窄栏可<br>可放 column-* / sidecar</span></div>
+          <div class="stat-box"><strong>55 个</strong><span><code>standard</code> 常规槽<br>适配 split / pip / window</span></div>
+          <div class="stat-box"><strong>15 个</strong><span><code>wide-only</code> 仅宽幅<br>Lint 禁止塞入窄辅栏</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>🏆 当前频道 4 档主力池（28 主力 → 单期锁 6–10 个）</span>
+          <span class="sub-muted">配置于 <code>channel-profile.json</code></span>
+        </div>
+        <div class="tier-box">
+          <div class="tier-hd"><span>招牌 <code>signature</code>（7 个 · 豁免跨期高频提醒）</span><span class="mini-tag acc">核心视觉 DNA</span></div>
+          <div class="comp-pills">
+            <span class="c-pill sig">clean-heading</span><span class="c-pill sig">kinetic-phrase</span><span class="c-pill sig">timeline-travel</span><span class="c-pill sig">media-stage</span><span class="c-pill sig">media-crash-zoom</span><span class="c-pill sig">media-grid-hero</span><span class="c-pill sig">media-live-bento</span>
+          </div>
+        </div>
+        <div class="tier-box">
+          <div class="tier-hd"><span>常用 <code>preferred</code>（21 个 · 进入 <code>brief</code> 默认主力池）</span><span class="mini-tag ok">按修辞搭配</span></div>
+          <div class="comp-pills">
+            <span class="c-pill">beat-stack</span><span class="c-pill">title-demote</span><span class="c-pill">true-focus</span><span class="c-pill">kpi-row</span><span class="c-pill">big-left</span><span class="c-pill">num-list</span><span class="c-pill">line-swap</span><span class="c-pill">bento-grid</span><span class="c-pill">comparison-split</span><span class="c-pill">tier-compare</span><span class="c-pill">error-retype</span><span class="c-pill">card-stack</span><span class="c-pill">drift-wall</span><span class="c-pill">circular-gallery</span><span class="c-pill">reflective-card</span><span class="c-pill">timeline-scan</span><span class="c-pill">text-highlight</span><span class="c-pill">scroll-brake</span><span class="c-pill">terminal-3d</span><span class="c-pill">code-walk</span><span class="c-pill">scan-verify</span>
+          </div>
+        </div>
+        <div class="tier-box">
+          <div class="tier-hd"><span>慎用 <code>caution</code>（8 个 · 启用须写「慎用理由：…」）</span><span class="mini-tag off">Lint 守门</span></div>
+          <div class="comp-pills">
+            <span class="c-pill caut">stack-count</span><span class="c-pill caut">funnel-stages</span><span class="c-pill caut">entity-card</span><span class="c-pill caut">world-canvas</span><span class="c-pill caut">branch-tree</span><span class="c-pill caut">io-pipeline</span><span class="c-pill caut">map-route</span><span class="c-pill caut">danmu-praise</span>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--text-soft);margin-top:10px;line-height:1.6;">
+          <strong>自动字阶 &amp; 工程红线：</strong>引擎按槽位宽度自动放大字号（<code>1.35×–1.70×</code>，3D/几何图自动封顶），严禁手写字号补偿；<code>validate</code> 确定性拦截 <strong>最小时长不足（<code>component-min-duration</code>）、连续 ≥6 镜无呼吸（<code>visual-breathing</code>）、单期语汇发散（<code>palette-cohesion</code>）、窄栏塞重卡、挡脸、跳切未遮蔽与违规禁用/慎用组件</strong>。约 95% 需求在官方库+卡槽编排内闭环，仅 ~5% 极端穿透子元素隐喻走当期隔离的 Tier 2 <code>mode: "custom"</code> 溢出口。
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PART 05: 8 SHARED TRANSITIONS + STAGEDIM                         -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-shared">
+      <h3><span class="sec-num">PART 05</span> 8 种通用卡槽编排（<code>sharedTransition</code>）+ <code>stageDim</code> 全幅聚焦</h3>
+      <p>镜内 <code>sequence[]</code> 与镜间切镜 100% 共用同一套原语；所有卡片支持进度条倒拖验真与暗/浅极性对比</p>
     </div>
     <section class="grid" id="grid-shared"></section>
 
-    <div class="sec-head" data-sec="intra">
-      <h3><span class="sec-num">PART 02</span> 4 项单镜专属编排能力（单站位长镜头 × 零代码标注）</h3>
-      <p>无需切镜、无需手写 Tier 3 自绘，在单一镜头内实现多幕推进、副槽互动、跨槽标注与全屏推拉呼吸</p>
+    <!-- ================================================================ -->
+    <!-- PART 06: 4 INTRA-SHOT CAPABILITIES & DECISION MATRIX             -->
+    <!-- ================================================================ -->
+    <div class="sec-head" id="sec-intra">
+      <h3><span class="sec-num">PART 06</span> 4 项单镜长镜头专属能力 × 短镜/长镜正交决策法</h3>
+      <p>人物站位不变用 1 个长镜头（7–15s）内部演进，人物站位需要变化或遇粗剪跳切/长气口则拆镜换站位</p>
     </div>
     <section class="grid" id="grid-intra"></section>
-
-    <div class="sec-head">
-      <h3><span class="sec-num">PART 03</span> AI 导演如何自动选型？（短镜头 vs 长镜头是否冲突）</h3>
-      <p>结论：完全不冲突，而是按「人物站位需不需要变」做正交分流</p>
-    </div>
 
     <div class="decision-grid">
       <div class="decision-card">
         <h4>🎬 什么时候 AI 拆「短镜头（2.5–6s）」+ 镜间编排？</h4>
         <ul>
-          <li><strong>人物站位要切换</strong>：如全屏 B-roll 切回全屏真人（<code>cutaway → full-center</code> 配 <code>flip-to-next</code> 跨槽落位），或 <code>full ↔ split ↔ pip</code> 机位切换（配 <code>reframe-slide</code>）。</li>
-          <li><strong>情绪/章节大转折</strong>：强反差断言、粗剪跳切点遮蔽、或 <code>fast-tech</code> 快节奏高密度单拍切换。</li>
-          <li><strong>跨镜视觉接力</strong>：前镜是真实网页截图（<code>media-frame</code>），后镜换站位拆成组件图解（用 <code>extract-box</code> / <code>zoom-into-target</code>）。</li>
+          <li><strong>人物站位要切换</strong>：如全屏 B-roll 切回真人（<code>cutaway → full-center</code> 配 <code>flip-to-next</code> 跨槽落位或 <code>curtain-up + chapter-wipe</code>），或 <code>full ↔ split ↔ pip</code> 切换（必配 <code>reframe-slide</code>）。</li>
+          <li><strong>物理边界强制拆镜</strong>：<code>director-brief.md</code> 标出 <code>✂️高风险跳切</code>（删 ≥1.5s）或 <code>⏸️长气口 ≥0.65s</code> 时，严禁全屏平滑运镜跨过，必须拆镜遮蔽。</li>
+          <li><strong>跨镜证据抽离</strong>：前镜是实拍网页 <code>media-stage</code>，后镜换站位拆成组件图解（用 <code>extract-box</code> / <code>zoom-into-target</code>）。</li>
         </ul>
       </div>
       <div class="decision-card">
         <h4>🎥 什么时候 AI 合「长镜头（7–15s）」+ 单镜编排？</h4>
         <ul>
-          <li><strong>人物站位无需变动，但逻辑连续 2–3 拍</strong>：例如一直在 <code>pip-canvas</code> 里讲完「对比表 → 降级沉底 → 总结大字 + 顶栏 tab 刷新」，用 <code>bRoll.sequence[]</code> 替代硬拆 3 镜。</li>
-          <li><strong>需要跨槽互动/批注</strong>：副槽素材分身飞入主槽（<code>overlays[].sharedTransition: absorb</code>）或同一张表上连续光标点击、画弯箭头、斜便签划红杠（<code>bRoll.annotations</code>）。</li>
-          <li><strong>长段全屏口播</strong>：锁定 <code>full-center</code> 不切站位，用 <code>cameraBeats[]</code> 在重音时刻叠 <code>punch-in / slow-pull</code> 呼吸推拉。</li>
+          <li><strong>站位不变但逻辑连续 2–4 拍</strong>：锁定 <code>pip-canvas</code> 讲完「实证原图 → <code>demote-backdrop</code> / <code>stageDim</code> 压暗 → 核心结论 + 顶栏 <code>subTabs</code> 原地刷新」，用 <code>bRoll.sequence[]</code> 替代零碎硬切。</li>
+          <li><strong>跨槽互动与零代码批注</strong>：副槽素材分身飞入主槽（<code>overlays[].sharedTransition: absorb</code>）或任意组件上叠光标、弯箭头、红杠便签（<code>bRoll.annotations</code>）。</li>
+          <li><strong>长段单人呼吸节奏</strong>：锁定 <code>full-center</code> 不换机位，用 <code>cameraBeats[]</code> 在重音时刻叠 <code>punch-in / slow-pull</code>，自然满足 25%–40% 呼吸配额。</li>
         </ul>
       </div>
     </div>
 
     <div class="timeline-compare">
-      <strong style="font-size:13.5px;">语义拍（Beat）→ 镜头（Segment）映射示意：同一个 12 秒口播段落，AI 按站位需求自由组合</strong>
+      <strong style="font-size:13.5px;">同一个 12 秒口播段落：AI 按「站位是否变化 + 物理跳切边界」正交决定拆短镜还是合长镜</strong>
       <div class="tl-row">
         <div class="tl-label">① 站位变化 → 3 短镜</div>
         <div class="tl-bar">
-          <div class="tl-seg accent" style="flex:1">Seg1 (0–4s) 全屏 B-roll → flip-to-next</div>
-          <div class="tl-seg" style="flex:1">Seg2 (4–8s) 全屏真人 + 右侧承接卡</div>
-          <div class="tl-seg" style="flex:1">Seg3 (8–12s) 分屏数据对比</div>
+          <div class="tl-seg accent" style="flex:1">Seg1 (0–4s) R1 开场 / flip-to-next</div>
+          <div class="tl-seg" style="flex:1">Seg2 (4–8s) R2 全屏真人 + 右侧承接卡</div>
+          <div class="tl-seg" style="flex:1">Seg3 (8–12s) R3 分屏数据对比</div>
         </div>
       </div>
       <div class="tl-row">
@@ -830,11 +1275,11 @@
         <div class="tl-bar">
           <div class="tl-seg long">
             <span style="font-weight:700;color:var(--accent);">Seg1 (0–12s · 锁定 pip-canvas + 顶栏原地刷新)</span>
-            <span class="tl-act-chip">Act1 表格 (0–4s)</span>
+            <span class="tl-act-chip">Act1 media-stage (0–4s)</span>
             <span style="color:var(--accent)">→ demote-backdrop →</span>
-            <span class="tl-act-chip">Act2 结论 (4–8s)</span>
+            <span class="tl-act-chip">Act2 clean-heading (4–8s)</span>
             <span style="color:var(--accent)">→ swap →</span>
-            <span class="tl-act-chip">Act3 KPI (8–12s)</span>
+            <span class="tl-act-chip">Act3 kpi-row (8–12s)</span>
           </div>
         </div>
       </div>
@@ -849,13 +1294,808 @@
       function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
       function easeOutCubic(t) { var u = 1 - t; return 1 - u * u * u; }
       function easeOutQuart(t) { var u = 1 - t; return 1 - u * u * u * u; }
+      function easeInCubic(t) { return t * t * t; }
       function lerp(a, b, t) { return a + (b - a) * t; }
 
+      var globalPlaying = true;
+      var animLoops = [];
+
+      // =====================================================================
+      // 1. INTERACTIVE R0-R6 RECIPE EXPLORER
+      // =====================================================================
+      var RECIPES = [
+        {
+          id: 'pure-speaker', code: 'R0', name: '纯人像呼吸',
+          scene: '情绪停顿、眼神直给、转折留白（全片呼吸配额的核心载体）',
+          structure: '真人全屏/羽化 + cameraMove / cameraBeats[]，无主 B-roll（mode: "none"）',
+          boxes: [
+            { cls: 'geo-aroll', label: 'A-roll 全屏真人 (100%)', x: 0, y: 0, w: 100, h: 100 }
+          ],
+          json: {
+            id: 'seg-04', startSec: 12, endSec: 16, recipe: 'pure-speaker',
+            visualSubject: '眼神收束留白', speakerLayout: 'full-center',
+            layoutRationale: '高密后给观众呼吸', cameraMove: 'punch-in', transitionIn: 'reframe-slide',
+            bRoll: { mode: 'none', motionRationale: '纯人像呼吸留白' }
+          }
+        },
+        {
+          id: 'hero-type', code: 'R1', name: '巨字宣言',
+          scene: '开场首镜钩子（遵 rule-004 真人在场）、核心结论、震撼单数',
+          structure: '首镜 full-center + 侧边无框巨标（clean-heading / kinetic-phrase）；非首镜可配底床',
+          boxes: [
+            { cls: 'geo-aroll', label: 'A-roll 真人在场 (slow-push)', x: 0, y: 0, w: 100, h: 100 },
+            { cls: 'geo-broll', label: 'overlay-left 无框巨标 (clean-heading)', x: 3.5, y: 12, w: 42, h: 68 }
+          ],
+          json: {
+            id: 'seg-01', startSec: 0, endSec: 3.8, recipe: 'hero-type',
+            visualSubject: '开场钩子大标', speakerLayout: 'full-center',
+            layoutRationale: '首镜真人在场+左大标', cameraMove: 'slow-push', transitionIn: 'hard-cut',
+            scrim: 'left',
+            bRoll: { mode: 'library', componentId: 'clean-heading', slotPlacement: 'overlay-left', durSec: 3.3, props: { title: '把编排还给导演' }, motionRationale: '无框杂志裂升定调' }
+          }
+        },
+        {
+          id: 'speaker-sidebar', code: 'R2', name: '真人侧栏',
+          scene: '观点陈述、列 2–4 要点、保持真人眼神连接不退场',
+          structure: 'full-center + strong Scrim + 1 个「窄栏可」轻排印（beat-stack / true-focus / num-list）',
+          boxes: [
+            { cls: 'geo-aroll', label: 'A-roll 真人偏右 (focus.x ≥ 0.56)', x: 0, y: 0, w: 100, h: 100 },
+            { cls: 'geo-broll', label: 'overlay-left 窄栏速弹 (strong scrim)', x: 3.5, y: 12, w: 42, h: 68 }
+          ],
+          json: {
+            id: 'seg-02', startSec: 3.8, endSec: 8.4, recipe: 'speaker-sidebar',
+            visualSubject: '三点核心原则', speakerLayout: 'full-center',
+            layoutRationale: '人物偏右放左侧栏', cameraMove: 'slow-push', transitionIn: 'hard-cut',
+            scrim: 'left', scrimStrength: 'strong',
+            bRoll: { mode: 'library', componentId: 'beat-stack', slotPlacement: 'overlay-left', durSec: 4.1, props: { items: ['传感客观', '导演主导', '护栏兜底'] }, motionRationale: '随语速逐拍速弹' }
+          }
+        },
+        {
+          id: 'text-window', code: 'R3', name: '左文右窗',
+          scene: '工具实测、真实网页截图/录屏或核心图表（一主一辅标准骨架）',
+          structure: 'pip-canvas → window-right 主窗（media-stage / code-walk）+ column-left 无卡底轻排印（自动避头像）',
+          boxes: [
+            { cls: 'geo-broll', label: 'window-right 主窗 (53%×70%)', x: 42, y: 9, w: 53, h: 70 },
+            { cls: 'geo-overlay', label: 'column-left 轻排印 (自动缩 h48 避头像)', x: 5, y: 12, w: 34, h: 48 },
+            { cls: 'geo-aroll', label: 'PiP', x: 2.2, y: 63.8, w: 18.75, h: 33.33, radius: '50%' }
+          ],
+          json: {
+            id: 'seg-03', startSec: 8.4, endSec: 13.0, recipe: 'text-window',
+            visualSubject: '网页实证聚焦', speakerLayout: 'pip-canvas',
+            layoutRationale: '一主一辅左文右窗', cameraMove: 'static', transitionIn: 'reframe-slide',
+            bRoll: {
+              mode: 'library', componentId: 'media-stage', slotPlacement: 'window-right', durSec: 4.2,
+              props: { mediaSrc: 'assets/pages/demo/page.png' }, motionRationale: '实证截图聚焦',
+              overlays: [{ componentId: 'beat-stack', slotPlacement: 'column-left', props: { items: ['真实测点', '零手算坐标'] } }]
+            }
+          }
+        },
+        {
+          id: 'tutorial-console', code: 'R4', name: '教程控制台',
+          scene: '手把手教程、多步操作演示与长镜头 sequence[] 推进',
+          structure: '顶 stageChrome(stepper) + subTabs → 中 pip-canvas 主窗承载实拍/终端/代码',
+          boxes: [
+            { cls: 'geo-overlay', label: '顶部常驻 stageChrome(stepper) + subTabs', x: 0, y: 0, w: 100, h: 11 },
+            { cls: 'geo-broll', label: 'pip-canvas 全出血控制台主舞台', x: 4, y: 14, w: 92, h: 66 },
+            { cls: 'geo-aroll', label: 'PiP', x: 2.2, y: 63.8, w: 18.75, h: 33.33, radius: '50%' }
+          ],
+          json: {
+            id: 'seg-05', startSec: 16, endSec: 25, recipe: 'tutorial-console',
+            visualSubject: '两步实操长镜头', speakerLayout: 'pip-canvas',
+            layoutRationale: '控制台步进条保持连贯', cameraMove: 'static', transitionIn: 'reframe-slide',
+            subTabs: { items: ['01 采集', '02 校验'], activeIndex: 0 },
+            bRoll: { mode: 'library', componentId: 'code-walk', durSec: 8.4, props: {}, motionRationale: '逐行跟焦走读' }
+          }
+        },
+        {
+          id: 'triptych', code: 'R5', name: '三联 / 并列',
+          scene: '并列核心 KPI、档位对比、多案例卡片墙/环轨/四宫格',
+          structure: '统一底床 / backdropMedia + 宽幅主卡（kpi-row / comparison-split / drift-wall / media-grid-hero）',
+          boxes: [
+            { cls: 'geo-broll', label: 'cutaway-full-broll 统一底床 + 宽幅主视觉 (100%)', x: 5, y: 10, w: 90, h: 74 }
+          ],
+          json: {
+            id: 'seg-06', startSec: 25, endSec: 29.5, recipe: 'triptych',
+            visualSubject: '核心指标对比', speakerLayout: 'cutaway-full-broll',
+            layoutRationale: '宽幅满屏呈现多列数据', cameraMove: 'static', transitionIn: 'hard-cut',
+            backdropMedia: { src: 'assets/bg.mp4', blurPx: 18, dimOpacity: 0.6 },
+            bRoll: { mode: 'library', componentId: 'kpi-row', variant: 'transparent', durSec: 4.0, props: {}, motionRationale: '透明排印配统一底床' }
+          }
+        },
+        {
+          id: 'chapter-page', code: 'R6', name: '章节页',
+          scene: '大章节切换（全期统一样式与位置，提供清晰节奏停顿）',
+          structure: '统一底床 + 居中大标/编号/目录/时间轴路标（clean-heading centered / title-demote / timeline-travel）',
+          boxes: [
+            { cls: 'geo-broll', label: '02 · 章节居中大标 / 路标', x: 14, y: 20, w: 72, h: 56 }
+          ],
+          json: {
+            id: 'seg-07', startSec: 29.5, endSec: 32.0, recipe: 'chapter-page',
+            visualSubject: '进入第二章', speakerLayout: 'cutaway-full-broll',
+            layoutRationale: '章节视觉停顿', cameraMove: 'static', transitionIn: 'hard-cut',
+            bRoll: { mode: 'library', componentId: 'clean-heading', variant: 'centered', durSec: 2.2, props: { kicker: 'PART 02', title: '确定性红线护栏' }, motionRationale: '无框居中章节定调' }
+          }
+        }
+      ];
+
+      var recipeChips = document.getElementById('recipe-chips');
+      var recipeStage = document.getElementById('recipe-stage');
+      var recipeInfo = document.getElementById('recipe-info');
+      var recipeJson = document.getElementById('recipe-json');
+
+      function renderRecipe(r) {
+        recipeStage.innerHTML = r.boxes.map(function (b) {
+          return '<div class="geo-box ' + b.cls + '" style="left:' + b.x + '%;top:' + b.y + '%;width:' + b.w + '%;height:' + b.h + '%;border-radius:' + (b.radius || '8px') + ';">' + b.label + '</div>';
+        }).join('') + '<div class="geo-sub">字幕区 · cinema-clean 单行 ≤17 字</div>';
+        recipeInfo.innerHTML =
+          '<dt>配方编码</dt><dd><strong>' + r.code + ' · <code>' + r.id + '</code>（' + r.name + '）</strong></dd>' +
+          '<dt>适用场景</dt><dd>' + r.scene + '</dd>' +
+          '<dt>骨架规则</dt><dd>' + r.structure + '</dd>';
+        recipeJson.textContent = JSON.stringify(r.json, null, 2);
+      }
+
+      RECIPES.forEach(function (r, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sel-chip' + (idx === 3 ? ' active' : '');
+        b.innerHTML = '<strong>' + r.code + '</strong> ' + r.name;
+        b.addEventListener('click', function () {
+          Array.from(recipeChips.children).forEach(function (c) { c.classList.remove('active'); });
+          b.classList.add('active');
+          renderRecipe(r);
+        });
+        recipeChips.appendChild(b);
+      });
+      renderRecipe(RECIPES[3]);
+
+      // =====================================================================
+      // 2. INTERACTIVE 13 SPEAKER LAYOUTS x 15 SLOT PLACEMENTS GEOMETRY LAB
+      // =====================================================================
+      var LAYOUTS = {
+        'full-center': {
+          cn: '全屏居中真人', enabled: true, group: '全屏',
+          when: '建立眼神连接、情绪表达、开场首镜（rule-004）及侧边负空间轻叠层',
+          g16: { a: { x: 0, y: 0, w: 100, h: 100, r: 0 }, b: { x: 6, y: 8, w: 88, h: 78, r: 0 } },
+          g9:  { a: { x: 0, y: 0, w: 100, h: 100, r: 0 }, b: { x: 5, y: 11, w: 84, h: 58, r: 0 } }
+        },
+        'full-punch-in': {
+          cn: '全屏 1.12× 近景', enabled: true, group: '全屏',
+          when: '强调判断、转折反问、重音金句的近景强化（禁连续 >2 镜）',
+          g16: { a: { x: 0, y: 0, w: 100, h: 100, r: 0, tag: '1.12×' }, b: { x: 6, y: 8, w: 88, h: 78, r: 0 } },
+          g9:  { a: { x: 0, y: 0, w: 100, h: 100, r: 0, tag: '1.12×' }, b: { x: 5, y: 11, w: 84, h: 58, r: 0 } }
+        },
+        'split-primary': {
+          cn: '主分屏 (左人右图)', enabled: true, group: '分屏',
+          when: '边讲边看数据、对比卡、流程拆解主力；切入必用 reframe-slide',
+          g16: { a: { x: 2.5, y: 5, w: 39, h: 74, r: 10 }, b: { x: 43.5, y: 5, w: 54, h: 74, r: 10 } },
+          g9:  { a: { x: 5, y: 48, w: 78, h: 31, r: 10 }, b: { x: 5, y: 11, w: 78, h: 35, r: 10 } }
+        },
+        'split-secondary': {
+          cn: '反分屏 (左图右人)', enabled: true, group: '分屏',
+          when: '人物偏右首选，或与 split-primary 镜像交替打破构图疲劳',
+          g16: { a: { x: 58.5, y: 5, w: 39, h: 74, r: 10 }, b: { x: 2.5, y: 5, w: 54, h: 74, r: 10 } },
+          g9:  { a: { x: 5, y: 11, w: 78, h: 40, r: 10 }, b: { x: 5, y: 53, w: 78, h: 26, r: 10 } }
+        },
+        'side-feather-left': {
+          cn: '左人右融底', enabled: true, group: '羽化',
+          when: '消除硬框拼贴感，暗棚无框大字/金句自然浮在右侧舞台',
+          g16: { a: { x: 0, y: 0, w: 62, h: 100, r: 0, feather: 'right' }, b: { x: 46.5, y: 8, w: 50, h: 72, r: 0 } },
+          g9:  { a: { x: 0, y: 0, w: 100, h: 58, r: 0, feather: 'bottom' }, b: { x: 6, y: 46, w: 80, h: 32, r: 0 } }
+        },
+        'side-feather-right': {
+          cn: '右人左融底', enabled: true, group: '羽化',
+          when: '人物偏右（focus.x ≥ 0.56）的高级电影感首选构图',
+          g16: { a: { x: 38, y: 0, w: 62, h: 100, r: 0, feather: 'left' }, b: { x: 3.5, y: 8, w: 50, h: 72, r: 0 } },
+          g9:  { a: { x: 0, y: 38, w: 100, h: 62, r: 0, feather: 'top' }, b: { x: 6, y: 11, w: 80, h: 32, r: 0 } }
+        },
+        'pip-corner': {
+          cn: '居中大卡 + 左下圆头像', enabled: true, group: '画中画',
+          when: '多要点卡片、设备框、3D 画廊；回全屏配 reframe-slide 无缝解圆',
+          g16: { a: { x: 2.2, y: 63.8, w: 18.75, h: 33.33, r: 999 }, b: { x: 6, y: 8, w: 88, h: 72, r: 10 } },
+          g9:  { a: { x: 5, y: 10.5, w: 27, h: 16, r: 12 }, b: { x: 5, y: 29, w: 80, h: 48, r: 10 } }
+        },
+        'pip-canvas': {
+          cn: '全出血白板 + 左下圆头像', enabled: true, group: '画中画',
+          when: '深度评测、软件/网页实证、R3 左文右窗、R4 教程控制台与 sequence[] 主力',
+          g16: { a: { x: 2.2, y: 63.8, w: 18.75, h: 33.33, r: 999 }, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } },
+          g9:  { a: { x: 5, y: 10.5, w: 28, h: 15.7, r: 999 }, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } }
+        },
+        'center-wings': {
+          cn: '居中裁判 + 左右双翼', enabled: true, group: '对称',
+          when: '真人居中串联 A vs B 左右强对照（左 primary + 右 overlay-right）',
+          g16: { a: { x: 31, y: 5, w: 38, h: 74, r: 10 }, b: { x: 2.5, y: 8, w: 26.5, h: 68, r: 9 } },
+          g9:  { a: { x: 14, y: 31, w: 72, h: 34, r: 10 }, b: { x: 5, y: 9.5, w: 84, h: 20, r: 9 } }
+        },
+        'cutaway-full-broll': {
+          cn: '全屏纯 B-roll 遮切', enabled: true, group: '全屏切出',
+          when: 'R5 宽幅对比/R6 章节页/多路实拍同播/遮蔽高风险跳切（切回真人必用 curtain-up + chapter-wipe）',
+          g16: { a: null, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } },
+          g9:  { a: null, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } }
+        },
+        'pip-canvas-right': {
+          cn: '全出血 + 右下圆头像', enabled: false, group: '暂禁',
+          when: '当前在 channel-profile.json 默认禁用（validate 硬拦截）；左下有正文必避让时可 layouts enable 恢复',
+          g16: { a: { x: 79.05, y: 63.8, w: 18.75, h: 33.33, r: 999 }, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } },
+          g9:  { a: { x: 58, y: 10.5, w: 28, h: 15.7, r: 999 }, b: { x: 0, y: 0, w: 100, h: 100, r: 0 } }
+        },
+        'pip-rect-right': {
+          cn: '主从工作台 (右下矩形人像)', enabled: false, group: '暂禁',
+          when: '当前默认禁用；启用后为左 67% 演示窗 + 右上 24% sidecar + 右下 16:9 矩形人像',
+          g16: { a: { x: 72.8, y: 67.5, w: 24, h: 24, r: 9 }, b: { x: 3.2, y: 12, w: 67, h: 74, r: 9 } },
+          g9:  { a: { x: 58, y: 62, w: 28, h: 16, r: 8 }, b: { x: 5, y: 12, w: 80, h: 48, r: 9 } }
+        },
+        'pip-rect-left': {
+          cn: '主从工作台 (左下矩形人像)', enabled: false, group: '暂禁',
+          when: '当前默认禁用；pip-rect-right 镜像版（右 67% 演示窗 + 左上 sidecar + 左下矩形人像）',
+          g16: { a: { x: 3.2, y: 67.5, w: 24, h: 24, r: 9 }, b: { x: 29.8, y: 12, w: 67, h: 74, r: 9 } },
+          g9:  { a: { x: 5, y: 62, w: 28, h: 16, r: 8 }, b: { x: 5, y: 12, w: 80, h: 48, r: 9 } }
+        }
+      };
+
+      var SLOTS = [
+        { id: 'primary', label: 'primary (默认主槽)', desc: '使用当前 speakerLayout 默认主 B-roll 几何框' },
+        { id: 'column-left', label: 'column-left (左窄排印)', desc: 'R3 辅栏：16:9 宽 34%，pip 站位自动缩为 h48 避让左下圆头像（仅放 narrow-ok）' },
+        { id: 'column-right', label: 'column-right (右窄排印)', desc: '右侧无卡底轻排印栏：16:9 x61 y14 w34 h66（仅放 narrow-ok）' },
+        { id: 'window-right', label: 'window-right (右主窗)', desc: 'R3 主内容窗：16:9 x42 y9 w53 h70，承载实拍截图/代码/图表' },
+        { id: 'window-left', label: 'window-left (左主窗)', desc: '左侧主内容窗：pip 站位自动缩为 y7 h54 避让左下圆头像' },
+        { id: 'overlay-left', label: 'overlay-left (左负空间)', desc: '全屏真人人物偏右时落位 x3.5 y12 w42 h68（center-wings 下为左翼 w26.5）' },
+        { id: 'overlay-right', label: 'overlay-right (右负空间)', desc: '全屏真人人物偏左时落位 x54.5 y12 w42 h68（center-wings 下为右翼 w26.5）' },
+        { id: 'overlay-center', label: 'overlay-center (居中聚焦)', desc: '大居中浮层 x10 y12 w80 h68（配 stageDim:true 压暗底层，pip 自动缩 h64）' },
+        { id: 'overlay-bottom', label: 'overlay-bottom (左下角标)', desc: 'lower-third 身份/术语角标专属槽 x3 y52 w58 h30' },
+        { id: 'overlay-bottom-center', label: 'overlay-bottom-center', desc: '中下聚焦短语/金句槽 x20 y58 w60 h24' },
+        { id: 'overlay-top', label: 'overlay-top (顶部条)', desc: '顶部轻量提醒/关键词浮条 x18 y1.5 w64 h22' },
+        { id: 'behind-speaker', label: 'behind-speaker (2.5D 景深)', desc: '置于真人抠像层之后的大字槽 x4 y8 w92 h72（需配 aRollMattePath）' },
+        { id: 'sidecar', label: 'sidecar (工作台侧栏)', desc: 'pip-rect-* 右上/左上 24%×52.5% 侧栏（仅放 narrow-ok）' },
+        { id: 'fullscreen', label: 'fullscreen (满幅幕布)', desc: '100%×100% 全屏 B-roll 幕布或过场封面' },
+        { id: 'world-backdrop', label: 'world-backdrop (世界底布)', desc: '100%×100% 底层世界画布（z:15，承载 world-canvas / map-route 镜头推拉底图）' }
+      ];
+
+      function resolveSlotBox(ratio, layoutId, slotId) {
+        var hasAvatar = layoutId === 'pip-canvas' || layoutId === 'pip-corner';
+        if (slotId === 'primary') return null;
+        if (slotId === 'fullscreen' || slotId === 'world-backdrop') return { x: 0, y: 0, w: 100, h: 100 };
+        if (slotId === 'column-left') {
+          if (ratio === '9:16') return { x: 6, y: 8, w: 88, h: 22 };
+          return hasAvatar ? { x: 5, y: 12, w: 34, h: 48 } : { x: 5, y: 14, w: 34, h: 66 };
+        }
+        if (slotId === 'column-right') {
+          return ratio === '9:16' ? { x: 6, y: 8, w: 88, h: 22 } : { x: 61, y: 14, w: 34, h: 66 };
+        }
+        if (slotId === 'window-left') {
+          if (ratio === '9:16') return { x: 6, y: 32, w: 88, h: 40 };
+          return hasAvatar ? { x: 5, y: 7, w: 53, h: 54 } : { x: 5, y: 9, w: 53, h: 70 };
+        }
+        if (slotId === 'window-right') {
+          return ratio === '9:16' ? { x: 6, y: 32, w: 88, h: 40 } : { x: 42, y: 9, w: 53, h: 70 };
+        }
+        if (slotId === 'overlay-left') {
+          if (layoutId === 'center-wings') return ratio === '9:16' ? { x: 5, y: 9.5, w: 84, h: 20 } : { x: 2.5, y: 8, w: 26.5, h: 68 };
+          return ratio === '9:16' ? { x: 5, y: 10, w: 82, h: 34 } : { x: 3.5, y: 12, w: 42, h: 68 };
+        }
+        if (slotId === 'overlay-right') {
+          if (layoutId === 'center-wings') return ratio === '9:16' ? { x: 5, y: 66.5, w: 84, h: 16 } : { x: 71, y: 8, w: 26.5, h: 68 };
+          return ratio === '9:16' ? { x: 5, y: 10, w: 82, h: 34 } : { x: 54.5, y: 12, w: 42, h: 68 };
+        }
+        if (slotId === 'overlay-center') {
+          if (ratio === '9:16') return { x: 6, y: 22, w: 82, h: 48 };
+          return hasAvatar ? { x: 10, y: 10, w: 80, h: 64 } : { x: 10, y: 12, w: 80, h: 68 };
+        }
+        if (slotId === 'overlay-bottom') return ratio === '9:16' ? { x: 4, y: 10, w: 86, h: 28 } : { x: 3, y: 52, w: 58, h: 30 };
+        if (slotId === 'overlay-bottom-center') return ratio === '9:16' ? { x: 6, y: 54, w: 82, h: 18 } : { x: 20, y: 58, w: 60, h: 24 };
+        if (slotId === 'overlay-top') return ratio === '9:16' ? { x: 5, y: 5, w: 82, h: 22 } : { x: 18, y: 1.5, w: 64, h: 22 };
+        if (slotId === 'behind-speaker') return ratio === '9:16' ? { x: 4, y: 12, w: 92, h: 52 } : { x: 4, y: 8, w: 92, h: 72 };
+        if (slotId === 'sidecar') {
+          if (ratio === '9:16') return { x: 4, y: 76, w: 80, h: 12 };
+          return layoutId === 'pip-rect-left' ? { x: 3.2, y: 12, w: 24, h: 52.5 } : { x: 72.8, y: 12, w: 24, h: 52.5 };
+        }
+        return null;
+      }
+
+      var geoState = { ratio: '16:9', layout: 'pip-canvas', slot: 'column-left' };
+      var layoutChips = document.getElementById('layout-chips');
+      var slotChips = document.getElementById('slot-chips');
+      var geoStage = document.getElementById('geo-stage');
+      var geoInfo = document.getElementById('geo-info');
+      var geoJson = document.getElementById('geo-json');
+
+      function renderGeo() {
+        var lay = LAYOUTS[geoState.layout];
+        var g = geoState.ratio === '16:9' ? lay.g16 : lay.g9;
+        var slotObj = SLOTS.find(function (s) { return s.id === geoState.slot; }) || SLOTS[0];
+        var ovRect = resolveSlotBox(geoState.ratio, geoState.layout, geoState.slot);
+
+        geoStage.className = 'geo-stage' + (geoState.ratio === '9:16' ? ' ratio-916' : '');
+        var html = '';
+
+        // B-roll primary slot
+        if (g.b && geoState.slot === 'primary') {
+          html += '<div class="geo-box geo-broll" style="left:' + g.b.x + '%;top:' + g.b.y + '%;width:' + g.b.w + '%;height:' + g.b.h + '%;border-radius:' + g.b.r + 'px;z-index:' + (geoState.layout.indexOf('pip') === 0 ? 12 : 20) + ';">' +
+            '<span>B-roll primary</span><span class="geo-coord">' + g.b.x + ',' + g.b.y + ' · ' + g.b.w + '%×' + g.b.h + '%</span></div>';
+        } else if (g.b && geoState.layout.indexOf('pip') === 0) {
+          html += '<div class="geo-box geo-broll" style="left:' + g.b.x + '%;top:' + g.b.y + '%;width:' + g.b.w + '%;height:' + g.b.h + '%;border-radius:' + g.b.r + 'px;opacity:0.35;z-index:5;">' +
+            '<span>背景画布 primary</span></div>';
+        }
+
+        // A-roll speaker
+        if (g.a) {
+          var rad = g.a.r >= 999 ? '50%' : (g.a.r + 'px');
+          var maskCss = g.a.feather === 'right' ? '-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent);mask-image:linear-gradient(90deg,#000 72%,transparent);'
+            : g.a.feather === 'left' ? '-webkit-mask-image:linear-gradient(270deg,#000 72%,transparent);mask-image:linear-gradient(270deg,#000 72%,transparent);'
+            : g.a.feather === 'bottom' ? '-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent);'
+            : g.a.feather === 'top' ? '-webkit-mask-image:linear-gradient(0deg,#000 72%,transparent);mask-image:linear-gradient(0deg,#000 72%,transparent);' : '';
+          var aZ = geoState.slot === 'behind-speaker' ? 28 : (geoState.layout.indexOf('pip') === 0 ? 25 : 10);
+          html += '<div class="geo-box geo-aroll" style="left:' + g.a.x + '%;top:' + g.a.y + '%;width:' + g.a.w + '%;height:' + g.a.h + '%;border-radius:' + rad + ';z-index:' + aZ + ';' + maskCss + '">' +
+            '<span>A-roll 真人' + (g.a.tag ? ' ' + g.a.tag : '') + '</span><span class="geo-coord">' + g.a.w + '%×' + g.a.h + '%</span></div>';
+        }
+
+        // Overlay / recipe slot
+        if (ovRect) {
+          var oZ = geoState.slot === 'behind-speaker' ? 18 : 30;
+          html += '<div class="geo-box geo-overlay" style="left:' + ovRect.x + '%;top:' + ovRect.y + '%;width:' + ovRect.w + '%;height:' + ovRect.h + '%;border-radius:8px;z-index:' + oZ + ';">' +
+            '<span>' + geoState.slot + '</span><span class="geo-coord">x' + ovRect.x + ' y' + ovRect.y + ' w' + ovRect.w + '% h' + ovRect.h + '%</span></div>';
+        }
+
+        // 9:16 platform forbidden zones
+        if (geoState.ratio === '9:16') {
+          html += '<div class="geo-safe" style="right:0;top:10%;width:15%;height:71%;">右15%</div>';
+          html += '<div class="geo-safe" style="left:0;right:0;bottom:0;height:19%;">底部 19% 平台禁区</div>';
+        }
+        html += '<div class="geo-sub" style="bottom:' + (geoState.ratio === '9:16' ? '21.5%' : '6.5%') + ';">字幕区</div>';
+        geoStage.innerHTML = html;
+
+        geoInfo.innerHTML =
+          '<dt>机位状态</dt><dd><strong><code>' + geoState.layout + '</code>（' + lay.cn + '）</strong> ' +
+            (lay.enabled ? '<span class="mini-tag ok">已启用</span>' : '<span class="mini-tag off">当前默认禁用</span>') + '</dd>' +
+          '<dt>适用场景</dt><dd>' + lay.when + '</dd>' +
+          '<dt>当前槽位</dt><dd><strong><code>' + slotObj.id + '</code></strong> — ' + slotObj.desc + '</dd>';
+
+        var ex = {
+          speakerLayout: geoState.layout,
+          transitionIn: geoState.layout === 'cutaway-full-broll' ? 'hard-cut' : 'reframe-slide',
+          bRoll: {
+            mode: 'library',
+            componentId: geoState.slot.indexOf('column') === 0 || geoState.slot === 'sidecar' ? 'beat-stack' : 'media-stage',
+            slotPlacement: geoState.slot === 'fullscreen' ? 'fullscreen' : geoState.slot
+          }
+        };
+        geoJson.textContent = JSON.stringify(ex, null, 2);
+      }
+
+      Object.keys(LAYOUTS).forEach(function (id) {
+        var lay = LAYOUTS[id];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sel-chip' + (id === geoState.layout ? ' active' : '') + (lay.enabled ? '' : ' disabled-tag');
+        b.innerHTML = '<code>' + id + '</code>' + (lay.enabled ? '' : ' <span class="mini-tag off">禁</span>');
+        b.addEventListener('click', function () {
+          geoState.layout = id;
+          Array.from(layoutChips.children).forEach(function (c) { c.classList.remove('active'); });
+          b.classList.add('active');
+          renderGeo();
+        });
+        layoutChips.appendChild(b);
+      });
+
+      SLOTS.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sel-chip' + (s.id === geoState.slot ? ' active' : '');
+        b.textContent = s.label;
+        b.addEventListener('click', function () {
+          geoState.slot = s.id;
+          Array.from(slotChips.children).forEach(function (c) { c.classList.remove('active'); });
+          b.classList.add('active');
+          renderGeo();
+        });
+        slotChips.appendChild(b);
+      });
+
+      document.querySelectorAll('.pill-btn[data-ratio]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          geoState.ratio = btn.dataset.ratio;
+          document.querySelectorAll('.pill-btn[data-ratio]').forEach(function (x) { x.classList.toggle('active', x === btn); });
+          renderGeo();
+        });
+      });
+      renderGeo();
+
+      // =====================================================================
+      // 3. INTERACTIVE 9 CAMERA MOVES SIMULATOR
+      // =====================================================================
+      var CAMERA_MOVES = [
+        { id: 'static', cn: '定焦稳定', range: '1.00×', when: '高密度分屏、pip-canvas 白板与图表讲解（防双倍晃动）', pitfall: '禁连续 >5s 全屏纯真人全程 static' },
+        { id: 'punch-in', cn: '重音跳推', range: '1.00× → 1.12×', when: '强判断、反问、转折句首卡 prosody 高重音峰（配 snapToBeat:true）', pitfall: '下镜常配 punch-out 呼气释放张力' },
+        { id: 'punch-out', cn: '高潮回拉', range: '1.12× → 1.00× (0.28s)', when: '紧接 punch-in / crash-zoom-punch 后的节奏释放与释缓句', pitfall: '用于呼气总结，不用于爬升紧张感' },
+        { id: 'crash-zoom-punch', cn: '6 帧急推爆点', range: '1.0→1.24× 回弹 1.18×', when: '全片 ≤2 次最强断言/反转爆点，6 帧（0.20s）指数急推带微模糊，落定 0 模糊', pitfall: '全片含槽位与 media-crash-zoom 合计 ≤2 次' },
+        { id: 'slow-push', cn: '匀速呼吸缓推', range: '1.00× → 1.06×', when: '全屏口播 + 轻叠层黄金默认，与镜头同起同收', pitfall: '不可跨粗剪高风险跳切点' },
+        { id: 'slow-pull', cn: '匀速缓拉收束', range: '1.06× → 1.00×', when: '章节收尾、慢语速金句或片尾互动呼吁营造余韵', pitfall: '与 slow-push 形成呼吸对仗' },
+        { id: 'slow-pan', cn: '滑轨微横摇', range: '1.08× ±2.4% 水平', when: '≥4.2s 单人故事/观点长段，模拟滑轨电影感且严格零黑边', pitfall: '小于 2s 短镜勿用' },
+        { id: 'push-pan-left', cn: '推偏左 + 右叠层', range: '1.18→1.21× 左移', when: '人物居中需在右侧腾出负空间落 overlay-right + 自动右侧 Scrim', pitfall: '人物原片已极偏左时改用 push-pan-right' },
+        { id: 'push-pan-right', cn: '推偏右 + 左叠层', range: '1.18→1.21× 右移', when: '人物居中在左侧腾出负空间落 overlay-left + 自动左侧 Scrim', pitfall: '可与 push-pan-left 隔镜交替平衡视线' }
+      ];
+
+      var camState = { id: 'crash-zoom-punch', t: 0, playing: true, speed: 0.28 };
+      var camChips = document.getElementById('cam-chips');
+      var camSil = document.getElementById('cam-sil');
+      var camScrim = document.getElementById('cam-scrim');
+      var camOv = document.getElementById('cam-ov');
+      var camLabel = document.getElementById('cam-label');
+      var camPhase = document.getElementById('cam-phase');
+      var camPlay = document.getElementById('cam-play');
+      var camScrub = document.getElementById('cam-scrub');
+      var camTime = document.getElementById('cam-time');
+      var camInfo = document.getElementById('cam-info');
+      var camJson = document.getElementById('cam-json');
+
+      function updateCamMeta() {
+        var m = CAMERA_MOVES.find(function (x) { return x.id === camState.id; });
+        camLabel.textContent = m.id;
+        camInfo.innerHTML =
+          '<dt>运镜规格</dt><dd><strong><code>' + m.id + '</code>（' + m.cn + '）</strong> · ' + m.range + '</dd>' +
+          '<dt>何时选用</dt><dd>' + m.when + '</dd>' +
+          '<dt>避坑规则</dt><dd>' + m.pitfall + '</dd>';
+        var ex = { speakerLayout: m.id === 'punch-in' ? 'full-punch-in' : 'full-center', cameraMove: m.id };
+        if (m.id === 'push-pan-left') ex.bRoll = { mode: 'library', componentId: 'beat-stack', slotPlacement: 'overlay-right' };
+        if (m.id === 'push-pan-right') ex.bRoll = { mode: 'library', componentId: 'beat-stack', slotPlacement: 'overlay-left' };
+        camJson.textContent = JSON.stringify(ex, null, 2);
+      }
+
+      function drawCam() {
+        var t = camState.t;
+        var id = camState.id;
+        var sc = 1, tx = 0, blur = 0, scrimOp = 0, scrimSide = 'left', ovOp = 0, ph = '';
+
+        if (id === 'static') {
+          sc = 1; ph = '1.00× 定焦稳定';
+        } else if (id === 'punch-in') {
+          var p = easeOutCubic(clamp01(t / 0.14));
+          sc = lerp(1.0, 1.15, p); ph = t < 0.14 ? '句首跳推中' : '1.12× 稳态锁定';
+        } else if (id === 'punch-out') {
+          var po = easeOutCubic(clamp01(t / 0.22));
+          sc = lerp(1.15, 1.0, po); ph = po < 0.99 ? '0.28s 平滑回拉' : '1.00× 呼吸释放';
+        } else if (id === 'crash-zoom-punch') {
+          if (t < 0.16) {
+            var u = t / 0.16;
+            sc = lerp(1.0, 1.28, u * u * u);
+            blur = Math.sin(Math.PI * u) * 3.5;
+            ph = '6 帧指数急推 (微模糊)';
+          } else if (t < 0.34) {
+            var r = easeOutQuart((t - 0.16) / 0.18);
+            sc = lerp(1.28, 1.18, r);
+            blur = 0;
+            ph = '过冲回弹落定 (0 模糊)';
+          } else {
+            sc = 1.18; blur = 0; ph = '1.18× 锐利稳态';
+          }
+        } else if (id === 'slow-push') {
+          sc = lerp(1.0, 1.08, t); ph = '匀速呼吸缓推 ' + sc.toFixed(2) + '×';
+        } else if (id === 'slow-pull') {
+          sc = lerp(1.08, 1.0, t); ph = '匀速舒缓回拉 ' + sc.toFixed(2) + '×';
+        } else if (id === 'slow-pan') {
+          sc = 1.10; tx = lerp(-18, 18, easeInOutCubic(t)); ph = '1.08× 零黑边微横摇';
+        } else if (id === 'push-pan-left') {
+          var pl = easeInOutCubic(clamp01(t / 0.35));
+          sc = lerp(1.0, 1.20, pl); tx = lerp(0, -68, pl);
+          scrimSide = 'right'; scrimOp = pl; ovOp = easeOutQuart(clamp01((t - 0.22) / 0.22));
+          ph = '人推左三分线 · 右侧 Scrim + overlay-right';
+        } else if (id === 'push-pan-right') {
+          var pr = easeInOutCubic(clamp01(t / 0.35));
+          sc = lerp(1.0, 1.20, pr); tx = lerp(0, 68, pr);
+          scrimSide = 'left'; scrimOp = pr; ovOp = easeOutQuart(clamp01((t - 0.22) / 0.22));
+          ph = '人推右三分线 · 左侧 Scrim + overlay-left';
+        }
+
+        camSil.style.transform = 'translateX(' + tx.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+        camSil.style.filter = blur > 0.08 ? 'blur(' + blur.toFixed(1) + 'px)' : '';
+        camScrim.style.opacity = scrimOp.toFixed(3);
+        camScrim.style.background = scrimSide === 'right'
+          ? 'linear-gradient(90deg, transparent 38%, rgba(16,16,18,0.82) 100%)'
+          : 'linear-gradient(270deg, transparent 38%, rgba(16,16,18,0.82) 100%)';
+        camOv.style.opacity = ovOp.toFixed(3);
+        camOv.style.left = scrimSide === 'right' ? '56%' : '4%';
+        camOv.style.transform = 'translateX(' + ((scrimSide === 'right' ? 14 : -14) * (1 - ovOp)).toFixed(1) + 'px)';
+        camPhase.textContent = ph;
+        camScrub.value = String(Math.round(t * 1000));
+        camTime.textContent = Math.round(t * 100) + '%';
+      }
+
+      CAMERA_MOVES.forEach(function (m) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sel-chip' + (m.id === camState.id ? ' active' : '');
+        b.innerHTML = '<code>' + m.id + '</code> ' + m.cn;
+        b.addEventListener('click', function () {
+          camState.id = m.id; camState.t = 0; camState.playing = true; camPlay.textContent = '⏸';
+          Array.from(camChips.children).forEach(function (c) { c.classList.remove('active'); });
+          b.classList.add('active');
+          updateCamMeta(); drawCam();
+        });
+        camChips.appendChild(b);
+      });
+      camPlay.addEventListener('click', function () { camState.playing = !camState.playing; camPlay.textContent = camState.playing ? '⏸' : '▶'; });
+      camScrub.addEventListener('input', function () { camState.playing = false; camPlay.textContent = '▶'; camState.t = Number(camScrub.value) / 1000; drawCam(); });
+      updateCamMeta(); drawCam();
+      animLoops.push({ state: camState, draw: drawCam });
+
+      // =====================================================================
+      // 4. 4 TRANSITION-IN WHITELIST LIVE CARDS
+      // =====================================================================
+      var TRANS_CARDS = [
+        {
+          id: 'reframe-slide', cn: '站位重构图 (0.46s)', badge: '站位变化首选', cls: 'both',
+          desc: 'full ↔ split ↔ pip 必用；真人框平滑缩放位移并解圆，与 B-roll 推入同步。',
+          draw: function (stage, t, ph) {
+            var p = easeInOutCubic(clamp01((t - 0.25) / 0.45));
+            var spk = stage.querySelector('[data-el="spk"]');
+            var br = stage.querySelector('[data-el="br"]');
+            spk.style.left = lerp(0, 2.5, p).toFixed(1) + '%';
+            spk.style.top = lerp(0, 6, p).toFixed(1) + '%';
+            spk.style.width = lerp(100, 39, p).toFixed(1) + '%';
+            spk.style.height = lerp(100, 78, p).toFixed(1) + '%';
+            spk.style.borderRadius = lerp(0, 10, p).toFixed(1) + 'px';
+            br.style.transform = 'translateX(' + lerp(110, 0, p).toFixed(1) + '%)';
+            br.style.opacity = clamp01(p * 2).toFixed(2);
+            ph.textContent = p < 0.05 ? '全屏真人' : (p < 0.98 ? '0.46s 重构图' : '左人右图落位');
+          },
+          html: '<div class="m-speaker" data-el="spk" style="left:0;top:0;width:100%;height:100%;"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+                '<div class="m-slot b" data-el="br" style="left:44%;top:6%;width:53.5%;height:78%;padding:8px;"><div class="m-slot-kicker">B-ROLL</div><div class="m-slot-title" style="font-size:11.5px;">同步推入</div></div>'
+        },
+        {
+          id: 'chapter-wipe', cn: '幕布揭幕 (0.48s)', badge: '全屏幕布切真人必选', cls: 'both',
+          desc: '配前镜 exitEffect:"curtain-up" 整幅上拉，露出 100% 实色真人，禁叠化穿帮。',
+          draw: function (stage, t, ph) {
+            var p = easeInOutCubic(clamp01((t - 0.28) / 0.42));
+            var cur = stage.querySelector('[data-el="cur"]');
+            cur.style.transform = 'translateY(' + (-105 * p).toFixed(1) + '%)';
+            ph.textContent = p < 0.05 ? '全屏幕布' : (p < 0.98 ? 'curtain-up 上拉' : '100% 实色真人');
+          },
+          html: '<div class="m-speaker"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+                '<div class="m-slot b" data-el="cur" style="inset:0;border-radius:0;z-index:20;text-align:center;justify-content:center;padding-top:24px;"><div class="m-slot-kicker">CHAPTER CURTAIN</div><div class="m-slot-title" style="font-size:13px;">PART 01 · 幕布上拉</div></div>'
+        },
+        {
+          id: 'hard-cut', cn: '0 帧硬切', badge: '仅限同站位/强重音', cls: 'intra',
+          desc: '同构图连续推进（如连续 pip-canvas + carousel-left）或重音跳推，禁跨站位硬切。',
+          draw: function (stage, t, ph) {
+            var cut = t >= 0.48;
+            stage.querySelector('[data-el="s1"]').style.opacity = cut ? '0' : '1';
+            stage.querySelector('[data-el="s2"]').style.opacity = cut ? '1' : '0';
+            ph.textContent = cut ? '0 帧跳推 1.12×' : '原景别 1.00×';
+          },
+          html: '<div class="m-speaker" data-el="s1"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+                '<div class="m-speaker" data-el="s2" style="opacity:0;"><div class="m-speaker-silhouette" style="transform:scale(1.16);"><div class="m-head"></div><div class="m-torso"></div></div></div>'
+        },
+        {
+          id: 'cross-dissolve', cn: '柔和叠化 (0.30s)', badge: '克制慎用', cls: 'warn',
+          desc: '仅限极少数舒缓情绪过渡；严禁用于全屏网格/幕布切回真人（易灰脏穿帮）。',
+          draw: function (stage, t, ph) {
+            var p = clamp01((t - 0.35) / 0.30);
+            stage.querySelector('[data-el="d2"]').style.opacity = p.toFixed(2);
+            ph.textContent = p <= 0.01 ? '镜 A' : (p < 0.99 ? '0.30s 柔和叠化' : '镜 B');
+          },
+          html: '<div class="m-slot a" style="inset:8%;"><div class="m-slot-kicker">SCENE A</div><div class="m-slot-title" style="font-size:12px;">舒缓叙述</div></div>' +
+                '<div class="m-slot b" data-el="d2" style="inset:8%;opacity:0;"><div class="m-slot-kicker">SCENE B</div><div class="m-slot-title" style="font-size:12px;">柔和转入</div></div>'
+        }
+      ];
+
+      var gridTrans = document.getElementById('grid-trans');
+      TRANS_CARDS.forEach(function (tc) {
+        var card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="card-top" style="padding:12px 14px 8px;">' +
+            '<div class="card-title-row"><span class="code-id" style="font-size:13px;">' + tc.id + '</span></div>' +
+            '<span class="badge ' + tc.cls + '">' + tc.badge + '</span>' +
+          '</div>' +
+          '<div class="stage-box" style="margin:0 12px;"><span class="stage-phase"></span><div class="stage-inner" style="position:absolute;inset:0;">' + tc.html + '</div></div>' +
+          '<div class="card-meta" style="padding:10px 14px 12px;font-size:12px;"><strong>' + tc.cn + '：</strong>' + tc.desc + '</div>';
+        gridTrans.appendChild(card);
+        var st = { t: 0, playing: true, speed: 0.28 };
+        var inner = card.querySelector('.stage-inner');
+        var ph = card.querySelector('.stage-phase');
+        var draw = function () { tc.draw(inner, st.t, ph); };
+        draw();
+        animLoops.push({ state: st, draw: draw });
+      });
+
+      // =====================================================================
+      // 5. 23 PHYSICAL SLOT EFFECTS INTERACTIVE LAB
+      // =====================================================================
+      var FX_GROUPS = [
+        { name: '幕布与翻页 (2)', items: [
+          { id: 'curtain-up', cn: '幕布上拉', dur: '0.48s', use: 'cutaway-full-broll 退场配 chapter-wipe 露实色真人' },
+          { id: 'page-peel', cn: '斜向揭页', dur: '0.46s', use: '真人全屏切入 pip-canvas 白板建立翻开新一页仪式感' }
+        ]},
+        { name: '整页无缝推页 (4)', items: [
+          { id: 'carousel-left', cn: '左零缝横推', dur: '0.44s', use: '连续 pip-canvas 正向推进下一页（上下镜成对声明）' },
+          { id: 'carousel-right', cn: '右零缝回推', dur: '0.44s', use: '连续白板向前回溯复盘' },
+          { id: 'carousel-up', cn: '上零缝纵推', dur: '0.44s', use: '信息流/日志顺次上滑换页' },
+          { id: 'carousel-down', cn: '下零缝纵推', dur: '0.44s', use: '向下展开深层模块或回顶复盘' }
+        ]},
+        { name: '物理推入与落位 (3)', items: [
+          { id: 'push-from-right', cn: '右侧物理推入', dur: '0.46s', use: 'split-primary 右侧主槽默认入场' },
+          { id: 'push-from-left', cn: '左侧物理推入', dur: '0.46s', use: 'split-secondary 左侧主槽默认入场' },
+          { id: 'drop-from-top', cn: '上方干脆落位', dur: '0.44s', use: 'pip-corner 居中大卡默认入场' }
+        ]},
+        { name: '侧边叠层滑入滑出 (4)', items: [
+          { id: 'slide-left-in', cn: '左滑入负空间', dur: '0.38s', use: 'overlay-left / column-left 入场' },
+          { id: 'slide-left-out', cn: '左滑出清场', dur: '0.34s', use: 'overlay-left 干脆退场' },
+          { id: 'slide-right-in', cn: '右滑入负空间', dur: '0.38s', use: 'overlay-right / column-right 入场' },
+          { id: 'slide-right-out', cn: '右滑出清场', dur: '0.34s', use: 'overlay-right 干脆退场' }
+        ]},
+        { name: '方向裁切与虹膜 (4)', items: [
+          { id: 'wipe-up', cn: '上擦裁切', dur: '0.40s', use: '浅底零脏纱清场，pip-corner 切分屏必用' },
+          { id: 'wipe-left', cn: '左擦裁切', dur: '0.40s', use: '横向卡片利落左擦入/退场' },
+          { id: 'wipe-right', cn: '右擦裁切', dur: '0.40s', use: '左→右阅读顺序揭示或右擦退场' },
+          { id: 'iris-reveal', cn: '圆形虹膜展开', dur: '0.46s', use: '光标点击后从点击坐标（props.irisOrigin）圆扩展开' }
+        ]},
+        { name: '空间景深与编辑质感 (6)', items: [
+          { id: 'zoom-through', cn: '空间穿入缩放', dur: '0.44s', use: '章节总览切入专题或 2.5D behind-speaker' },
+          { id: 'rack-focus', cn: '光学拉焦换场', dur: '0.48s', use: '总结切向片尾 CTA（落定帧 0 模糊）' },
+          { id: 'caret-wipe', cn: '3px 光标扫屏', dur: '0.42s', use: '代码/CLI/Prompt/文档卡片干脆扫屏' },
+          { id: 'line-carry', cn: '单线画框揭示', dur: '0.44s', use: '编辑风数据/对比/定义卡克制优雅入场' },
+          { id: 'pullback-cool', cn: '0.90→1.0 冷静后拉', dur: '0.46s', use: '密集拆解后的降温复盘与收官呼气' },
+          { id: 'crash-zoom-punch', cn: '6 帧槽位急推', dur: '0.36s', use: '全片 ≤2 次爆点卡片砸入（crashLanding: rebound|slam）' }
+        ]}
+      ];
+
+      var fxState = { id: 'caret-wipe', dir: 'enter', t: 0, playing: true, speed: 0.36 };
+      var fxGroupsEl = document.getElementById('fx-groups');
+      var fxPrev = document.getElementById('fx-prev');
+      var fxCard = document.getElementById('fx-card');
+      var fxCaret = document.getElementById('fx-caret');
+      var fxLine = document.getElementById('fx-line');
+      var fxLabel = document.getElementById('fx-label');
+      var fxPhase = document.getElementById('fx-phase');
+      var fxPlay = document.getElementById('fx-play');
+      var fxScrub = document.getElementById('fx-scrub');
+      var fxTime = document.getElementById('fx-time');
+      var fxInfo = document.getElementById('fx-info');
+      var fxJson = document.getElementById('fx-json');
+
+      function findFx(id) {
+        for (var i = 0; i < FX_GROUPS.length; i += 1) {
+          for (var j = 0; j < FX_GROUPS[i].items.length; j += 1) {
+            if (FX_GROUPS[i].items[j].id === id) return FX_GROUPS[i].items[j];
+          }
+        }
+        return FX_GROUPS[0].items[0];
+      }
+
+      function updateFxMeta() {
+        var f = findFx(fxState.id);
+        fxLabel.textContent = f.id + ' (' + fxState.dir + ')';
+        fxInfo.innerHTML =
+          '<dt>物理特效</dt><dd><strong><code>' + f.id + '</code>（' + f.cn + '）</strong> · 默认 ' + f.dur + '</dd>' +
+          '<dt>最佳用法</dt><dd>' + f.use + '</dd>';
+        var bRoll = { mode: 'library', componentId: 'code-walk' };
+        bRoll[fxState.dir === 'enter' ? 'enterEffect' : 'exitEffect'] = f.id;
+        fxJson.textContent = JSON.stringify({ bRoll: bRoll }, null, 2);
+      }
+
+      function drawFx() {
+        var raw = fxState.t;
+        // Animate during [0.12, 0.72], hold rest state on [0.72, 1.0]
+        var p = clamp01((raw - 0.12) / 0.56);
+        var isExit = fxState.dir === 'exit';
+        var e = isExit ? easeInCubic(p) : easeOutQuart(p);
+        var u = isExit ? 1 - e : e; // 0 -> 1 on enter, 1 -> 0 on exit
+        var id = fxState.id;
+
+        fxPrev.style.opacity = '0'; fxPrev.style.transform = '';
+        fxCard.style.opacity = '1'; fxCard.style.transform = ''; fxCard.style.clipPath = ''; fxCard.style.filter = '';
+        fxCaret.style.opacity = '0'; fxLine.style.opacity = '0';
+
+        if (id === 'curtain-up') {
+          fxCard.style.transform = 'translateY(' + (-125 * (1 - u)).toFixed(1) + '%)';
+        } else if (id === 'page-peel') {
+          fxCard.style.clipPath = 'polygon(0 0, ' + (u * 130).toFixed(1) + '% 0, ' + Math.max(0, u * 130 - 26).toFixed(1) + '% 100%, 0 100%)';
+          fxCard.style.transform = 'scale(' + lerp(0.96, 1, u).toFixed(3) + ')';
+        } else if (id.indexOf('carousel-') === 0) {
+          var axis = (id === 'carousel-up' || id === 'carousel-down') ? 'Y' : 'X';
+          var sign = (id === 'carousel-left' || id === 'carousel-up') ? 1 : -1;
+          fxCard.style.transform = 'translate' + axis + '(' + (sign * 115 * (isExit ? -e : (1 - e))).toFixed(1) + '%)';
+          fxPrev.style.opacity = '1';
+          fxPrev.style.transform = 'translate' + axis + '(' + (sign * 115 * (isExit ? (1 - e) : -e)).toFixed(1) + '%)';
+          var velBlur = Math.sin(Math.PI * p) * 2.2;
+          if (velBlur > 0.1) fxCard.style.filter = 'blur(' + velBlur.toFixed(1) + 'px)';
+        } else if (id === 'push-from-right' || id === 'slide-right-in' || id === 'slide-right-out') {
+          fxCard.style.transform = 'translateX(' + (115 * (1 - u)).toFixed(1) + '%)';
+          fxCard.style.opacity = clamp01(u * 2.5).toFixed(2);
+        } else if (id === 'push-from-left' || id === 'slide-left-in' || id === 'slide-left-out') {
+          fxCard.style.transform = 'translateX(' + (-115 * (1 - u)).toFixed(1) + '%)';
+          fxCard.style.opacity = clamp01(u * 2.5).toFixed(2);
+        } else if (id === 'drop-from-top') {
+          fxCard.style.transform = 'translateY(' + (-115 * (1 - u)).toFixed(1) + '%)';
+          fxCard.style.opacity = clamp01(u * 2.5).toFixed(2);
+        } else if (id === 'wipe-up') {
+          fxCard.style.clipPath = 'inset(' + ((1 - u) * 100).toFixed(1) + '% 0 0 0)';
+        } else if (id === 'wipe-left') {
+          fxCard.style.clipPath = 'inset(0 0 0 ' + ((1 - u) * 100).toFixed(1) + '%)';
+        } else if (id === 'wipe-right') {
+          fxCard.style.clipPath = 'inset(0 ' + ((1 - u) * 100).toFixed(1) + '% 0 0)';
+        } else if (id === 'iris-reveal') {
+          fxCard.style.clipPath = 'circle(' + (u * 82).toFixed(1) + '% at 56% 50%)';
+        } else if (id === 'zoom-through') {
+          fxCard.style.transform = 'scale(' + lerp(isExit ? 1.24 : 0.82, 1, u).toFixed(3) + ')';
+          fxCard.style.opacity = u.toFixed(2);
+        } else if (id === 'rack-focus') {
+          var bl = (1 - u) * 10;
+          fxCard.style.transform = 'scale(' + lerp(1.08, 1, u).toFixed(3) + ')';
+          fxCard.style.opacity = u.toFixed(2);
+          fxCard.style.filter = bl > 0.15 ? 'blur(' + bl.toFixed(1) + 'px)' : '';
+        } else if (id === 'caret-wipe') {
+          fxCard.style.clipPath = 'inset(0 ' + ((1 - u) * 100).toFixed(1) + '% 0 0)';
+          if (p > 0.02 && p < 0.98) {
+            fxCaret.style.opacity = '1';
+            fxCaret.style.left = (12 + 76 * u).toFixed(1) + '%';
+          }
+        } else if (id === 'line-carry') {
+          var lp = clamp01(u / 0.45);
+          var cp = clamp01((u - 0.25) / 0.75);
+          fxLine.style.opacity = (p > 0.02 && p < 0.96 ? 1 : 0);
+          fxLine.style.transform = 'scaleX(' + lp.toFixed(2) + ')';
+          fxCard.style.clipPath = 'inset(0 0 ' + ((1 - cp) * 100).toFixed(1) + '% 0)';
+        } else if (id === 'pullback-cool') {
+          fxCard.style.transform = 'scale(' + lerp(0.90, 1.0, u).toFixed(3) + ')';
+          fxCard.style.opacity = u.toFixed(2);
+        } else if (id === 'crash-zoom-punch') {
+          var cz = u < 0.7 ? lerp(1.45, 0.97, u / 0.7) : lerp(0.97, 1.0, (u - 0.7) / 0.3);
+          var czb = p > 0.05 && p < 0.5 ? (1 - p / 0.5) * 3.5 : 0;
+          fxCard.style.transform = 'scale(' + cz.toFixed(3) + ')';
+          fxCard.style.opacity = clamp01(u * 4).toFixed(2);
+          fxCard.style.filter = czb > 0.1 ? 'blur(' + czb.toFixed(1) + 'px)' : '';
+        }
+
+        fxPhase.textContent = p <= 0.01 ? (isExit ? '稳态在场' : '准备入场') : (p < 0.99 ? (isExit ? 'accelExit 退场中' : '物理入场中') : (isExit ? '已清场' : '静止落定 (0 模糊)'));
+        fxScrub.value = String(Math.round(raw * 1000));
+        fxTime.textContent = Math.round(raw * 100) + '%';
+      }
+
+      FX_GROUPS.forEach(function (grp) {
+        var lbl = document.createElement('div');
+        lbl.className = 'effect-group-label';
+        lbl.textContent = grp.name;
+        fxGroupsEl.appendChild(lbl);
+        var bar = document.createElement('div');
+        bar.className = 'chip-bar';
+        grp.items.forEach(function (item) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sel-chip' + (item.id === fxState.id ? ' active' : '');
+          b.innerHTML = '<code>' + item.id + '</code>';
+          b.title = item.cn + ' · ' + item.use;
+          b.addEventListener('click', function () {
+            fxState.id = item.id; fxState.t = 0; fxState.playing = true; fxPlay.textContent = '⏸';
+            fxGroupsEl.querySelectorAll('.sel-chip').forEach(function (c) { c.classList.remove('active'); });
+            b.classList.add('active');
+            updateFxMeta(); drawFx();
+          });
+          bar.appendChild(b);
+        });
+        fxGroupsEl.appendChild(bar);
+      });
+
+      document.getElementById('fx-mode-enter').addEventListener('click', function () {
+        fxState.dir = 'enter'; fxState.t = 0;
+        this.classList.add('active'); document.getElementById('fx-mode-exit').classList.remove('active');
+        updateFxMeta(); drawFx();
+      });
+      document.getElementById('fx-mode-exit').addEventListener('click', function () {
+        fxState.dir = 'exit'; fxState.t = 0;
+        this.classList.add('active'); document.getElementById('fx-mode-enter').classList.remove('active');
+        updateFxMeta(); drawFx();
+      });
+      fxPlay.addEventListener('click', function () { fxState.playing = !fxState.playing; fxPlay.textContent = fxState.playing ? '⏸' : '▶'; });
+      fxScrub.addEventListener('input', function () { fxState.playing = false; fxPlay.textContent = '▶'; fxState.t = Number(fxScrub.value) / 1000; drawFx(); });
+      updateFxMeta(); drawFx();
+      animLoops.push({ state: fxState, draw: drawFx });
+
+      // =====================================================================
+      // 6. PART 05 & PART 06: 8 SHARED + STAGEDIM + 4 INTRA-SHOT CARDS
+      // =====================================================================
       var CARDS = [
         {
-          id: 'flip-to-next',
-          cn: '3D 跨槽翻面切',
-          group: 'shared',
+          id: 'flip-to-next', cn: '3D 跨槽翻面切', group: 'shared',
           scope: '镜内 ✅ · 镜间 ✅（自动配对）',
           when: '全屏 B-roll 反转落地成下镜右侧栏并显现全屏真人；或观点强反转、表里揭晓时 90° 侧身无痕换组件。',
           aiHint: 'AI 在前槽写 sharedTransition: { mode: "flip-to-next" }，编译器自动双向注入 partnerRect 计算 Rect_A → Rect_B 几何插值。',
@@ -865,11 +2105,7 @@
           ],
           json: {
             'seg-01 (cutaway-full-broll)': {
-              bRoll: {
-                mode: 'library',
-                componentId: 'bento-grid',
-                sharedTransition: { mode: 'flip-to-next', axis: 'y', direction: 1, durSec: 0.54 }
-              }
+              bRoll: { mode: 'library', componentId: 'bento-grid', sharedTransition: { mode: 'flip-to-next', axis: 'y', direction: 1, durSec: 0.54 } }
             },
             'seg-02 (full-center)': {
               bRoll: { mode: 'library', componentId: 'kpi-row', slotPlacement: 'overlay-right' }
@@ -878,8 +2114,8 @@
           mount: function (stage, state) {
             stage.innerHTML =
               '<div class="m-speaker" data-el="spk"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
-              '<div class="m-slot a" data-el="a"><div class="m-slot-kicker">ACT A · BENTO-GRID</div><div class="m-slot-title">全屏 B-roll 四宫格</div><div class="m-mini-grid"><div class="m-mini-cell hi">内容层</div><div class="m-mini-cell">编排层</div><div class="m-mini-cell">标注层</div><div class="m-mini-cell">站位层</div></div></div>' +
-              '<div class="m-slot b" data-el="b"><div class="m-slot-kicker">ACT B · KPI-ROW</div><div class="m-slot-title">翻面落地换组件</div><div class="m-slot-sub">8 种编排 · 0 行自绘</div></div>';
+              '<div class="m-slot a" data-el="a"><div class="m-slot-kicker">ACT A · BENTO-GRID</div><div class="m-slot-title">全屏 B-roll 四宫格</div><div class="m-mini-grid"><div class="m-mini-cell hi">传感通告</div><div class="m-mini-cell">导演蓝图</div><div class="m-mini-cell">单源目录</div><div class="m-mini-cell">红线护栏</div></div></div>' +
+              '<div class="m-slot b" data-el="b"><div class="m-slot-kicker">ACT B · KPI-ROW</div><div class="m-slot-title">翻面落地换组件</div><div class="m-slot-sub">8+1 编排 · 0 行自绘</div></div>';
             var spk = stage.querySelector('[data-el="spk"]');
             var a = stage.querySelector('[data-el="a"]');
             var b = stage.querySelector('[data-el="b"]');
@@ -889,91 +2125,59 @@
               var rectB = cross ? { x: 54, y: 14, w: 42, h: 72 } : { x: 14, y: 14, w: 72, h: 72 };
               a.style.left = rectA.x + '%'; a.style.top = rectA.y + '%'; a.style.width = rectA.w + '%'; a.style.height = rectA.h + '%';
               b.style.left = rectB.x + '%'; b.style.top = rectB.y + '%'; b.style.width = rectB.w + '%'; b.style.height = rectB.h + '%';
-
-              // Transition runs between t = 0.30 .. 0.70
-              var rawP = (t - 0.30) / 0.40;
-              var p = clamp01(rawP);
-              var W = stage.clientWidth || 480;
-              var H = stage.clientHeight || 270;
-              var cAx = (rectA.x + rectA.w * 0.5) / 100 * W;
-              var cAy = (rectA.y + rectA.h * 0.5) / 100 * H;
-              var cBx = (rectB.x + rectB.w * 0.5) / 100 * W;
-              var cBy = (rectB.y + rectB.h * 0.5) / 100 * H;
-              var wA = rectA.w / 100 * W, hA = rectA.h / 100 * H;
-              var wB = rectB.w / 100 * W, hB = rectB.h / 100 * H;
-
+              var p = clamp01((t - 0.30) / 0.40);
+              var W = stage.clientWidth || 480, H = stage.clientHeight || 270;
+              var cAx = (rectA.x + rectA.w * 0.5) / 100 * W, cAy = (rectA.y + rectA.h * 0.5) / 100 * H;
+              var cBx = (rectB.x + rectB.w * 0.5) / 100 * W, cBy = (rectB.y + rectB.h * 0.5) / 100 * H;
+              var wA = rectA.w / 100 * W, hA = rectA.h / 100 * H, wB = rectB.w / 100 * W, hB = rectB.h / 100 * H;
               spk.style.opacity = cross ? (t < 0.30 ? '0' : easeOutCubic(clamp01((t - 0.30) / 0.25)).toFixed(3)) : '0';
-
               if (t < 0.30) {
-                a.style.opacity = '1'; a.style.transform = '';
-                b.style.opacity = '0'; b.style.transform = '';
+                a.style.opacity = '1'; a.style.transform = ''; b.style.opacity = '0'; b.style.transform = '';
                 phaseEl.textContent = '前槽展示 (Rect_A)';
               } else if (t > 0.70) {
-                a.style.opacity = '0'; a.style.transform = '';
-                b.style.opacity = '1'; b.style.transform = '';
+                a.style.opacity = '0'; a.style.transform = ''; b.style.opacity = '1'; b.style.transform = '';
                 phaseEl.textContent = cross ? '右侧落位 + 全屏真人' : '后槽翻面完成';
               } else if (p < 0.5) {
-                var fe1 = Math.pow(p / 0.5, 2.2);
-                var arc = Math.sin(Math.PI * p);
-                var sc = 1 - 0.06 * arc;
-                var gp1 = 0.5 * fe1;
-                var dx1 = lerp(cAx, cBx, gp1) - cAx;
-                var dy1 = lerp(cAy, cBy, gp1) - cAy;
-                var sx1 = (lerp(wA, wB, gp1) / wA) * sc;
-                var sy1 = (lerp(hA, hB, gp1) / hA) * sc;
-                a.style.opacity = '1';
-                a.style.transform = 'translate(' + dx1.toFixed(1) + 'px,' + dy1.toFixed(1) + 'px) perspective(900px) scale(' + sx1.toFixed(3) + ',' + sy1.toFixed(3) + ') rotateY(' + (90 * fe1).toFixed(1) + 'deg)';
-                b.style.opacity = '0';
+                var fe1 = Math.pow(p / 0.5, 2.2), sc = 1 - 0.06 * Math.sin(Math.PI * p), gp1 = 0.5 * fe1;
+                a.style.opacity = '1'; b.style.opacity = '0';
+                a.style.transform = 'translate(' + (lerp(cAx, cBx, gp1) - cAx).toFixed(1) + 'px,' + (lerp(cAy, cBy, gp1) - cAy).toFixed(1) + 'px) perspective(900px) scale(' + (lerp(wA, wB, gp1) / wA * sc).toFixed(3) + ',' + (lerp(hA, hB, gp1) / hA * sc).toFixed(3) + ') rotateY(' + (90 * fe1).toFixed(1) + 'deg)';
                 phaseEl.textContent = '前半程翻转 ' + Math.round(90 * fe1) + '°';
               } else {
-                var fe2 = 1 - Math.pow(1 - (p - 0.5) / 0.5, 2.2);
-                var arc2 = Math.sin(Math.PI * p);
-                var sc2 = 1 - 0.06 * arc2;
-                var gp2 = 0.5 + 0.5 * fe2;
-                var dx2 = lerp(cAx, cBx, gp2) - cBx;
-                var dy2 = lerp(cAy, cBy, gp2) - cBy;
-                var sx2 = (lerp(wA, wB, gp2) / wB) * sc2;
-                var sy2 = (lerp(hA, hB, gp2) / hB) * sc2;
-                a.style.opacity = '0';
-                b.style.opacity = '1';
-                b.style.transform = 'translate(' + dx2.toFixed(1) + 'px,' + dy2.toFixed(1) + 'px) perspective(900px) scale(' + sx2.toFixed(3) + ',' + sy2.toFixed(3) + ') rotateY(' + (-90 * (1 - fe2)).toFixed(1) + 'deg)';
+                var fe2 = 1 - Math.pow(1 - (p - 0.5) / 0.5, 2.2), sc2 = 1 - 0.06 * Math.sin(Math.PI * p), gp2 = 0.5 + 0.5 * fe2;
+                a.style.opacity = '0'; b.style.opacity = '1';
+                b.style.transform = 'translate(' + (lerp(cAx, cBx, gp2) - cBx).toFixed(1) + 'px,' + (lerp(cAy, cBy, gp2) - cBy).toFixed(1) + 'px) perspective(900px) scale(' + (lerp(wA, wB, gp2) / wB * sc2).toFixed(3) + ',' + (lerp(hA, hB, gp2) / hB * sc2).toFixed(3) + ') rotateY(' + (-90 * (1 - fe2)).toFixed(1) + 'deg)';
                 phaseEl.textContent = '后半程接棒 ' + Math.round(-90 * (1 - fe2)) + '° → 0°';
               }
             };
           }
         },
         {
-          id: 'demote-backdrop',
-          cn: '主卡槽降级背景',
-          group: 'shared',
-          scope: '镜内 ✅ · 镜间 ✅（新增）',
-          when: '全屏原图/对比表先满幅亮相，随后缩小压暗沉底退居背景，上方叠出新主卡槽拆解结论（暗肤模糊 8px / 浅肤严格 0 模糊）。',
-          aiHint: 'AI 在前幕写 sharedTransition: { mode: "demote-backdrop" }，新主槽（z:10）自动锐利浮于降级槽（z:8）之上。',
+          id: 'demote-backdrop', cn: '主卡槽降级背景', group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅',
+          when: '全屏原图/对比表先满幅亮相，随后缩小压暗沉底（z:8），上方叠出新主槽拆解结论（暗肤 8px 模糊 / 浅肤严格 0 模糊）。',
+          aiHint: '只压暗前一个 B-roll 卡槽用 demote-backdrop；若要连全屏真人一起压暗请用 stageDim。',
           json: {
             sequence: [
-              { startOffsetSec: 0, endOffsetSec: 4, componentId: 'vs-table', sharedTransition: { mode: 'demote-backdrop', scale: 0.94, dimOpacity: 0.45, blurPx: 8 } },
-              { startOffsetSec: 4, componentId: 'clean-heading', variant: 'hero' }
+              { startOffsetSec: 0, endOffsetSec: 4, componentId: 'media-stage', props: { mediaSrc: 'assets/shot.png' }, sharedTransition: { mode: 'demote-backdrop', scale: 0.94, dimOpacity: 0.45, blurPx: 8 } },
+              { startOffsetSec: 4, componentId: 'clean-heading', variant: 'hero', props: { title: '正交编排，一镜演进' } }
             ]
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;z-index:8"><div class="m-slot-kicker">ACT 1 · VS-TABLE</div><div class="m-slot-title">旧版 4 轨 vs 新版 3 层架构</div><div class="m-mini-grid"><div class="m-mini-cell">旧版：17 声明式积木</div><div class="m-mini-cell hi">新版：8 种通用编排</div><div class="m-mini-cell">旧版：跨镜靠补丁</div><div class="m-mini-cell hi">新版：镜内+镜间统一</div></div></div>' +
-              '<div class="m-slot b" data-el="b" style="left:16%;top:22%;width:68%;height:56%;z-index:12;box-shadow:0 18px 40px var(--shadow)"><div class="m-slot-kicker">ACT 2 · CLEAN-HEADING (z:10)</div><div class="m-slot-title" style="font-size:18px;">正交编排，能力百倍放大</div><div class="m-slot-sub">原表已降级沉底 (z:8)，前景文字绝对锐利</div></div>' +
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;z-index:8"><div class="m-slot-kicker">ACT 1 · MEDIA-STAGE</div><div class="m-slot-title">实证页面满幅亮相</div><div class="m-mini-grid"><div class="m-mini-cell">单源目录 94 组件</div><div class="m-mini-cell hi">28 频道主力池</div><div class="m-mini-cell">物理传感通告单</div><div class="m-mini-cell hi">确定性护栏闭环</div></div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:16%;top:22%;width:68%;height:56%;z-index:12;box-shadow:0 18px 40px var(--shadow)"><div class="m-slot-kicker">ACT 2 · CLEAN-HEADING (z:10)</div><div class="m-slot-title" style="font-size:17px;">核心结论浮层拆解</div><div class="m-slot-sub">原槽沉底 (z:8)，前景文字绝对锐利</div></div>' +
               '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
             var a = stage.querySelector('[data-el="a"]');
             var b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
               var isLight = document.documentElement.getAttribute('data-polarity') === 'light';
               var ep = easeInOutCubic(clamp01((t - 0.32) / 0.28));
-              var sc = lerp(1, 0.94, ep);
-              a.style.transform = 'scale(' + sc.toFixed(4) + ')';
+              a.style.transform = 'scale(' + lerp(1, 0.94, ep).toFixed(4) + ')';
               if (isLight) {
-                a.style.filter = '';
-                a.style.opacity = lerp(1, 0.71, ep).toFixed(3);
+                a.style.filter = ''; a.style.opacity = lerp(1, 0.71, ep).toFixed(3);
               } else {
-                var br = lerp(1, 0.55, ep);
                 var bl = 8 * ep;
-                a.style.filter = 'brightness(' + br.toFixed(2) + ')' + (bl > 0.1 ? ' blur(' + bl.toFixed(1) + 'px)' : '');
+                a.style.filter = 'brightness(' + lerp(1, 0.55, ep).toFixed(2) + ')' + (bl > 0.1 ? ' blur(' + bl.toFixed(1) + 'px)' : '');
                 a.style.opacity = '1';
               }
               var bp = easeOutQuart(clamp01((t - 0.44) / 0.26));
@@ -984,11 +2188,9 @@
           }
         },
         {
-          id: 'absorb',
-          cn: '整槽吸入 / 分身飞入',
-          group: 'shared',
+          id: 'absorb', cn: '整槽吸入 / 分身飞入', group: 'shared',
           scope: '副槽→主槽 ✅ · 镜内 ✅ · 镜间 ✅',
-          when: '参考图/提示卡/副槽素材飞入主卡槽喂料；设 keepSource: true 可让源槽留守原地，仅分身抛物线飞入。',
+          when: '参考图/提示卡/副槽素材飞入主卡槽喂料；设 keepSource: true 让源槽留守原地，仅分身抛物线飞入。',
           aiHint: '写在副槽 overlays[] 或前槽，省略 targetRect 时编译器自动绑定目标主槽坐标。',
           variants: [
             { key: 'clone', label: '分身飞入 (keepSource: true)' },
@@ -996,10 +2198,8 @@
           ],
           json: {
             overlays: [{
-              componentId: 'keyword-callout',
-              slotPlacement: 'overlay-left',
-              startOffsetSec: 1.0,
-              endOffsetSec: 2.5,
+              componentId: 'keyword-callout', slotPlacement: 'overlay-left',
+              startOffsetSec: 1.0, endOffsetSec: 2.5,
               sharedTransition: { mode: 'absorb', keepSource: true, tiltDeg: 6 }
             }]
           },
@@ -1008,29 +2208,17 @@
               '<div class="m-slot b" data-el="target" style="left:44%;top:14%;width:50%;height:72%"><div class="m-slot-kicker">PRIMARY TARGET SLOT</div><div class="m-slot-title">AI 主工作台接收槽</div><div class="m-slot-sub" data-el="status">等待左侧参考素材飞入…</div></div>' +
               '<div class="m-slot ov" data-el="src" style="left:6%;top:28%;width:30%;height:42%"><div class="m-slot-kicker">SOURCE OVERLAY</div><div class="m-slot-title" style="font-size:12.5px;">参考图 / 源卡槽</div><div class="m-slot-sub">副槽起点</div></div>' +
               '<div class="m-clone" data-el="clone" style="left:6%;top:28%;width:30%;height:42%;opacity:0"><div class="m-slot-kicker">FLY CLONE</div><div class="m-slot-title" style="font-size:12px;">分身飞入中</div></div>';
-            var src = stage.querySelector('[data-el="src"]');
-            var clone = stage.querySelector('[data-el="clone"]');
-            var target = stage.querySelector('[data-el="target"]');
-            var status = stage.querySelector('[data-el="status"]');
+            var src = stage.querySelector('[data-el="src"]'), clone = stage.querySelector('[data-el="clone"]');
+            var target = stage.querySelector('[data-el="target"]'), status = stage.querySelector('[data-el="status"]');
             return function (t, phaseEl) {
-              var keep = state.variant === 'clone';
-              var p = clamp01((t - 0.28) / 0.42);
-              var ep = easeInOutCubic(p);
-              var W = stage.clientWidth || 480;
-              var H = stage.clientHeight || 270;
-              var dx = (0.56 - 0.06) * W * ep;
-              var dy = (0.34 - 0.28) * H * ep - Math.sin(Math.PI * p) * 26;
-              var sc = lerp(1, 0.65, ep);
-              var fade = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
-
+              var keep = state.variant === 'clone', p = clamp01((t - 0.28) / 0.42), ep = easeInOutCubic(p);
+              var W = stage.clientWidth || 480, H = stage.clientHeight || 270;
+              var dx = 0.50 * W * ep, dy = 0.06 * H * ep - Math.sin(Math.PI * p) * 26;
+              var sc = lerp(1, 0.65, ep), fade = p > 0.72 ? 1 - (p - 0.72) / 0.28 : 1;
               if (keep) {
                 src.style.opacity = '1'; src.style.transform = '';
-                if (p <= 0.01 || p >= 0.99) {
-                  clone.style.opacity = '0';
-                } else {
-                  clone.style.opacity = fade.toFixed(3);
-                  clone.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ') rotate(' + (6 * ep).toFixed(1) + 'deg)';
-                }
+                clone.style.opacity = (p <= 0.01 || p >= 0.99 ? 0 : fade).toFixed(3);
+                clone.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ') rotate(' + (6 * ep).toFixed(1) + 'deg)';
               } else {
                 clone.style.opacity = '0';
                 src.style.opacity = (p >= 0.99 ? 0 : fade).toFixed(3);
@@ -1044,45 +2232,37 @@
           }
         },
         {
-          id: 'swap',
-          cn: '卡槽干净交替',
-          group: 'shared',
-          scope: '镜内 ✅ · 镜间 ✅（新增）',
-          when: '长镜头 sequence[] 内两幕组件干净交替（A 退场、B 接棒），告别 PPT 硬切且不需写 Tier 3 幕间交接代码。',
-          aiHint: 'AI 在长镜头 sequence[] 中连讲两个相邻知识点但不想换人物站位时，默认首选 swap。',
+          id: 'swap', cn: '卡槽干净交替', group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅',
+          when: '长镜头 sequence[] 内两幕组件干净交替（A 退场、B 接棒），告别 PPT 硬切且不需写自绘交接代码。',
+          aiHint: '在长镜头 sequence[] 连讲相邻知识点但人物站位不变时，默认首选 swap。',
           json: {
             sequence: [
-              { startOffsetSec: 0, endOffsetSec: 3.5, componentId: 'checklist-pop', sharedTransition: { mode: 'swap', durSec: 0.42 } },
-              { startOffsetSec: 3.5, componentId: 'bar-chart-grow' }
+              { startOffsetSec: 0, endOffsetSec: 4, componentId: 'num-list', sharedTransition: { mode: 'swap', durSec: 0.42 } },
+              { startOffsetSec: 4, componentId: 'kpi-row' }
             ]
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" data-el="a" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 1 · CHECKLIST-POP</div><div class="m-slot-title">阶段一：痛点清单</div><div class="m-slot-sub">同镜 sequence[] 干净退场</div></div>' +
-              '<div class="m-slot b" data-el="b" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 2 · BAR-CHART-GROW</div><div class="m-slot-title">阶段二：提效数据柱图</div><div class="m-slot-sub">伴随轻位移动量无缝接棒</div></div>' +
+              '<div class="m-slot a" data-el="a" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 1 · NUM-LIST</div><div class="m-slot-title">阶段一：核心原则</div><div class="m-slot-sub">同镜 sequence[] 干净退场</div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:12%;top:14%;width:76%;height:72%"><div class="m-slot-kicker">ACT 2 · KPI-ROW</div><div class="m-slot-title">阶段二：量化结果</div><div class="m-slot-sub">伴随轻位移动量无缝接棒</div></div>' +
               '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
-            var a = stage.querySelector('[data-el="a"]');
-            var b = stage.querySelector('[data-el="b"]');
+            var a = stage.querySelector('[data-el="a"]'), b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
-              var p = clamp01((t - 0.34) / 0.32);
-              var ep = easeInOutCubic(p);
-              var outOp = p >= 0.56 ? 0 : 1 - p / 0.56;
-              a.style.opacity = outOp.toFixed(3);
+              var p = clamp01((t - 0.34) / 0.32), ep = easeInOutCubic(p);
+              a.style.opacity = (p >= 0.56 ? 0 : 1 - p / 0.56).toFixed(3);
               a.style.transform = 'translateY(' + (-14 * ep).toFixed(1) + 'px) scale(' + (1 - 0.06 * ep).toFixed(3) + ')';
-              var inOp = p < 0.14 ? 0 : clamp01((p - 0.14) / 0.42);
-              b.style.opacity = inOp.toFixed(3);
+              b.style.opacity = (p < 0.14 ? 0 : clamp01((p - 0.14) / 0.42)).toFixed(3);
               b.style.transform = 'translateY(' + (18 * (1 - ep)).toFixed(1) + 'px) scale(' + (0.94 + 0.06 * ep).toFixed(3) + ')';
               phaseEl.textContent = p <= 0.01 ? 'Act 1 主槽' : (p < 0.99 ? 'A 退场 ↔ B 接棒' : 'Act 2 接管唯一主槽');
             };
           }
         },
         {
-          id: 'dock',
-          cn: '任意目标框重排 / 停靠',
-          group: 'shared',
-          scope: '镜内 ✅ · 镜间 ✅（增强）',
+          id: 'dock', cn: '任意目标框重排 / 停靠', group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅',
           when: '把旧主槽缩停到角落留空间锚点、压成底条给新主角让位，或把左半屏卡片横向扩宽为全宽展示。',
-          aiHint: '必须提供 targetRect（百分比 x/y/w/h）；在 sequence[] 中自动保持可见至本镜结束。',
+          aiHint: '必须提供 targetRect（百分比 x/y/w/h）；透明文字缩移设 shadow:false 或 borderRadiusPx:0 抑制外槽阴影。',
           variants: [
             { key: 'corner', label: '缩角停靠' },
             { key: 'bottom-bar', label: '压成底条让位' },
@@ -1090,116 +2270,82 @@
           ],
           json: {
             bRoll: {
-              mode: 'library',
-              componentId: 'bento-grid',
-              sharedTransition: { mode: 'dock', targetRect: { x: 4, y: 66, w: 26, h: 24 }, borderRadiusPx: 14 }
+              mode: 'library', componentId: 'bento-grid',
+              sharedTransition: { mode: 'dock', targetRect: { x: 4, y: 66, w: 26, h: 24 }, borderRadiusPx: 14, shadow: true }
             }
           },
           mount: function (stage, state) {
             stage.innerHTML =
               '<div class="m-slot a" data-el="a"><div class="m-slot-kicker">DOCK / REFLOW</div><div class="m-slot-title">原主卡槽几何重排</div><div class="m-slot-sub">支持任意 targetRect</div></div>' +
               '<div class="m-slot b" data-el="b" style="left:36%;top:12%;width:58%;height:68%"><div class="m-slot-kicker">NEW PRIMARY</div><div class="m-slot-title">新主角卡槽登场</div><div class="m-slot-sub">旧卡保留空间记忆</div></div>';
-            var a = stage.querySelector('[data-el="a"]');
-            var b = stage.querySelector('[data-el="b"]');
+            var a = stage.querySelector('[data-el="a"]'), b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
               var mode = state.variant;
               var r0 = mode === 'widen' ? { x: 6, y: 16, w: 40, h: 68 } : { x: 8, y: 12, w: 84, h: 76 };
-              var r1 = mode === 'corner'
-                ? { x: 4, y: 64, w: 28, h: 28 }
-                : mode === 'bottom-bar'
-                  ? { x: 8, y: 76, w: 84, h: 18 }
-                  : { x: 8, y: 14, w: 84, h: 72 };
+              var r1 = mode === 'corner' ? { x: 4, y: 64, w: 28, h: 28 } : mode === 'bottom-bar' ? { x: 8, y: 76, w: 84, h: 18 } : { x: 8, y: 14, w: 84, h: 72 };
               var ep = easeInOutCubic(clamp01((t - 0.30) / 0.36));
-              a.style.left = lerp(r0.x, r1.x, ep).toFixed(2) + '%';
-              a.style.top = lerp(r0.y, r1.y, ep).toFixed(2) + '%';
-              a.style.width = lerp(r0.w, r1.w, ep).toFixed(2) + '%';
-              a.style.height = lerp(r0.h, r1.h, ep).toFixed(2) + '%';
-              a.style.borderRadius = lerp(10, 14, ep).toFixed(1) + 'px';
-
-              var showB = mode !== 'widen';
-              var bp = showB ? easeOutQuart(clamp01((t - 0.48) / 0.25)) : 0;
-              b.style.left = mode === 'bottom-bar' ? '12%' : '36%';
-              b.style.width = mode === 'bottom-bar' ? '76%' : '58%';
-              b.style.height = mode === 'bottom-bar' ? '56%' : '74%';
-              b.style.opacity = bp.toFixed(3);
-              b.style.transform = 'translateY(' + lerp(14, 0, bp).toFixed(1) + 'px)';
+              a.style.left = lerp(r0.x, r1.x, ep).toFixed(2) + '%'; a.style.top = lerp(r0.y, r1.y, ep).toFixed(2) + '%';
+              a.style.width = lerp(r0.w, r1.w, ep).toFixed(2) + '%'; a.style.height = lerp(r0.h, r1.h, ep).toFixed(2) + '%';
+              var bp = mode !== 'widen' ? easeOutQuart(clamp01((t - 0.48) / 0.25)) : 0;
+              b.style.left = mode === 'bottom-bar' ? '12%' : '36%'; b.style.width = mode === 'bottom-bar' ? '76%' : '58%'; b.style.height = mode === 'bottom-bar' ? '56%' : '74%';
+              b.style.opacity = bp.toFixed(3); b.style.transform = 'translateY(' + lerp(14, 0, bp).toFixed(1) + 'px)';
               phaseEl.textContent = ep < 0.05 ? '初始卡槽' : (ep < 0.98 ? '平滑重排中' : (mode === 'corner' ? '左下停靠' : mode === 'bottom-bar' ? '底条让位' : '横向扩宽完成'));
             };
           }
         },
         {
-          id: 'expand-from',
-          cn: '从前槽原地炸开展开',
-          group: 'shared',
-          scope: '镜内 ✅ · 镜间 ✅（自动继承前槽）',
+          id: 'expand-from', cn: '从前槽原地炸开展开', group: 'shared',
+          scope: '镜内 ✅ · 镜间 ✅（自动继承）',
           when: '点击卡片/提示框后，新主槽从原小框位置原地丝滑炸开铺满舞台（写在入场槽，可省略 originRect）。',
           aiHint: '与 absorb 搭配最顺滑：前槽吸入输入框 → 后槽 expand-from 从输入框位置原地炸开成结果页。',
           json: {
             bRoll: {
-              mode: 'library',
-              componentId: 'bento-grid',
+              mode: 'library', componentId: 'bento-grid',
               sharedTransition: { mode: 'expand-from', originRect: { x: 24, y: 36, w: 52, h: 28 }, durSec: 0.46 }
             }
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" data-el="origin" style="left:24%;top:36%;width:52%;height:28%"><div class="m-slot-kicker">ORIGIN BOX</div><div class="m-slot-title" style="font-size:12px;">一句话生成动效视频 ↵</div></div>' +
+              '<div class="m-slot a" data-el="origin" style="left:24%;top:36%;width:52%;height:28%"><div class="m-slot-kicker">ORIGIN BOX</div><div class="m-slot-title" style="font-size:12px;">一句话生成分镜蓝图 ↵</div></div>' +
               '<div class="m-slot b" data-el="b" style="left:6%;top:10%;width:88%;height:80%;transform-origin:0 0"><div class="m-slot-kicker">EXPAND-FROM</div><div class="m-slot-title" style="font-size:17px;">从原小框原地展开铺满</div><div class="m-mini-grid"><div class="m-mini-cell hi">零跳变连贯</div><div class="m-mini-cell">自动继承 originRect</div></div></div>';
-            var origin = stage.querySelector('[data-el="origin"]');
-            var b = stage.querySelector('[data-el="b"]');
+            var origin = stage.querySelector('[data-el="origin"]'), b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
-              var p = clamp01((t - 0.30) / 0.38);
-              var ep = easeInOutCubic(p);
-              var inv = 1 - ep;
-              var W = stage.clientWidth || 480;
-              var H = stage.clientHeight || 270;
-              var dx = (0.24 - 0.06) * W * inv;
-              var dy = (0.36 - 0.10) * H * inv;
-              var sx = 1 + (52 / 88 - 1) * inv;
-              var sy = 1 + (28 / 80 - 1) * inv;
+              var p = clamp01((t - 0.30) / 0.38), ep = easeInOutCubic(p), inv = 1 - ep;
+              var W = stage.clientWidth || 480, H = stage.clientHeight || 270;
               origin.style.opacity = (1 - clamp01(p * 3)).toFixed(3);
               b.style.opacity = (p <= 0.01 ? 0 : clamp01(p * 3.2)).toFixed(3);
-              b.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+              b.style.transform = 'translate(' + (0.18 * W * inv).toFixed(1) + 'px,' + (0.26 * H * inv).toFixed(1) + 'px) scale(' + (1 + (52 / 88 - 1) * inv).toFixed(3) + ',' + (1 + (28 / 80 - 1) * inv).toFixed(3) + ')';
               phaseEl.textContent = p <= 0.01 ? '前槽小框锚点' : (p < 0.99 ? '原地炸开展开中' : '铺满主槽');
             };
           }
         },
         {
-          id: 'zoom-into-target',
-          cn: '局部靶点推穿匹配切',
-          group: 'shared',
+          id: 'zoom-into-target', cn: '局部靶点推穿匹配切', group: 'shared',
           scope: '镜内 ✅ · 镜间 ✅（自动配对）',
           when: '前槽是网页总览/四宫格，后槽要“点进去看局部详情/后台”，沿靶点加速推穿并同动量吐出下槽。',
-          aiHint: '前槽是 media-frame 时可省略 targetRect 自动读取末焦点框；仅加速段加微模糊，静止帧 0 模糊。',
+          aiHint: '前槽是 media-stage(含 focus) 或 media-crash-zoom 时可省略 targetRect 自动读末焦点框；落定帧 0 模糊。',
           json: {
             bRoll: {
-              mode: 'library',
-              componentId: 'bento-grid',
-              sharedTransition: { mode: 'zoom-into-target', targetRect: { x: 54, y: 18, w: 34, h: 30 }, durSec: 0.48 }
+              mode: 'library', componentId: 'media-stage',
+              sharedTransition: { mode: 'zoom-into-target', targetRect: { x: 54, y: 18, w: 34, h: 30 }, durSec: 0.48 },
+              props: { mediaSrc: 'assets/pages/app/page.png' }
             }
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;transform-origin:74% 34%"><div class="m-slot-kicker">OVERVIEW</div><div class="m-slot-title">四模块总览</div><div class="m-mini-grid"><div class="m-mini-cell">01 粗剪</div><div class="m-mini-cell hi">02 核心引擎 ↗</div><div class="m-mini-cell">03 渲染</div><div class="m-mini-cell">04 质检</div></div></div>' +
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%;transform-origin:74% 34%"><div class="m-slot-kicker">OVERVIEW</div><div class="m-slot-title">四模块总览</div><div class="m-mini-grid"><div class="m-mini-cell">01 粗剪</div><div class="m-mini-cell hi">02 核心引擎 ↗</div><div class="m-mini-cell">03 编译</div><div class="m-mini-cell">04 护栏</div></div></div>' +
               '<div class="m-slot b" data-el="b" style="left:6%;top:10%;width:88%;height:80%"><div class="m-slot-kicker">DETAIL VIEW</div><div class="m-slot-title" style="font-size:17px;">02 核心引擎详情页</div><div class="m-slot-sub">同动量 0.80× → 1.00× 顺势吐出</div></div>';
-            var a = stage.querySelector('[data-el="a"]');
-            var b = stage.querySelector('[data-el="b"]');
+            var a = stage.querySelector('[data-el="a"]'), b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
-              var p = clamp01((t - 0.30) / 0.40);
-              var du = clamp01(p / 0.64);
-              var de = du * du * du;
+              var p = clamp01((t - 0.30) / 0.40), du = clamp01(p / 0.64), de = du * du * du;
               var scA = Math.exp(Math.log(2.8) * de);
               var opA = p <= 0.38 ? 1 : p >= 0.62 ? 0 : 1 - (p - 0.38) / 0.24;
               var blurA = du > 0.25 && du < 0.92 && opA > 0.05 ? Math.sin(Math.PI * ((du - 0.25) / 0.67)) * 3 : 0;
-              a.style.transform = 'scale(' + scA.toFixed(3) + ')';
-              a.style.opacity = opA.toFixed(3);
+              a.style.transform = 'scale(' + scA.toFixed(3) + ')'; a.style.opacity = opA.toFixed(3);
               a.style.filter = blurA > 0.1 ? 'blur(' + blurA.toFixed(1) + 'px)' : '';
-
-              if (p < 0.34) {
-                b.style.opacity = '0'; b.style.transform = 'scale(0.8)';
-              } else {
-                var zu = clamp01((p - 0.34) / 0.66);
-                var ze = easeOutQuart(zu);
+              if (p < 0.34) { b.style.opacity = '0'; b.style.transform = 'scale(0.8)'; }
+              else {
+                var zu = clamp01((p - 0.34) / 0.66), ze = easeOutQuart(zu);
                 b.style.opacity = clamp01(zu / 0.35).toFixed(3);
                 b.style.transform = 'scale(' + lerp(0.80, 1.0, ze).toFixed(3) + ')';
               }
@@ -1208,78 +2354,111 @@
           }
         },
         {
-          id: 'extract-box',
-          cn: '焦点框原地抽离',
-          group: 'shared',
+          id: 'extract-box', cn: '焦点框原地抽离', group: 'shared',
           scope: '镜内 ✅ · 镜间 ✅（自动配对）',
-          when: '前槽是网页/研报原图，要把里面高亮的某条数字或模块“单独拎出来讲”，原图优雅退暗、焦点框带单强调边原地抬起成下一主槽。',
-          aiHint: 'media-frame 含 stops/highlights 时省略 targetRect 自动继承末焦点框。',
+          when: '前槽是网页/研报实拍原图，把高亮的某条数字或模块“单独拎出来讲”，原图退暗、焦点框带单强调边原地抬起成下槽。',
+          aiHint: 'media-stage 含 focus 时省略 targetRect 自动继承末焦点框；accentRim 默认消费当前 --kf-color-accent。',
           json: {
             bRoll: {
-              mode: 'media-frame',
+              mode: 'library', componentId: 'media-stage',
               sharedTransition: { mode: 'extract-box', accentRim: true, durSec: 0.50 },
-              props: { mediaSrc: 'assets/report.png', stops: [{ x: 50, y: 40, w: 38, h: 30 }] }
+              props: { mediaSrc: 'assets/report.png', focus: [{ x: 50, y: 40, w: 38, h: 30 }] }
             }
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%"><div class="m-slot-kicker">ORIGINAL EVIDENCE PAGE</div><div class="m-slot-title">2026 行业调研原图</div><div class="m-slot-sub">背景原图优雅退暗，焦点框原地抽离</div><div class="m-focal-box" style="left:50%;top:40%;width:42%;height:42%"></div></div>' +
-              '<div class="m-slot b" data-el="b" style="left:10%;top:14%;width:80%;height:72%;transform-origin:0 0"><div class="m-slot-kicker">EXTRACTED KPI</div><div class="m-slot-title" style="font-size:18px;">提效 3.2× · 耗时 -68%</div><div class="m-slot-sub">焦点框带陶土橙单强调边抬升成新主槽</div></div>';
-            var a = stage.querySelector('[data-el="a"]');
-            var b = stage.querySelector('[data-el="b"]');
+              '<div class="m-slot a" data-el="a" style="left:6%;top:10%;width:88%;height:80%"><div class="m-slot-kicker">MEDIA-STAGE EVIDENCE</div><div class="m-slot-title">2026 行业调研原图</div><div class="m-slot-sub">背景原图优雅退暗，焦点框原地抽离</div><div class="m-focal-box" style="left:50%;top:40%;width:42%;height:42%"></div></div>' +
+              '<div class="m-slot b" data-el="b" style="left:10%;top:14%;width:80%;height:72%;transform-origin:0 0"><div class="m-slot-kicker">EXTRACTED KPI</div><div class="m-slot-title" style="font-size:17px;">提效 3.2× · 耗时 -68%</div><div class="m-slot-sub">焦点框带陶土橙单强调边抬升成新主槽</div></div>';
+            var a = stage.querySelector('[data-el="a"]'), b = stage.querySelector('[data-el="b"]');
             return function (t, phaseEl) {
-              var p = clamp01((t - 0.30) / 0.40);
-              var ep = easeInOutCubic(p);
-              var exU = clamp01(p / 0.68);
-              var exE = easeInOutCubic(exU);
+              var p = clamp01((t - 0.30) / 0.40), ep = easeInOutCubic(p), exE = easeInOutCubic(clamp01(p / 0.68));
               a.style.transform = 'scale(' + (1 - 0.065 * exE).toFixed(3) + ')';
               a.style.opacity = (p < 0.14 ? 1 : p >= 0.62 ? 0 : 1 - (p - 0.14) / 0.48).toFixed(3);
-
-              var W = stage.clientWidth || 480;
-              var H = stage.clientHeight || 270;
-              var inv = 1 - ep;
-              var lift = Math.sin(Math.PI * p);
-              var dx = (0.50 - 0.10) * W * inv;
-              var dy = (0.42 - 0.14) * H * inv - lift * 10;
-              var sx = 1 + (38 / 80 - 1) * inv;
-              var sy = 1 + (34 / 72 - 1) * inv;
+              var W = stage.clientWidth || 480, H = stage.clientHeight || 270, inv = 1 - ep, lift = Math.sin(Math.PI * p);
               b.style.opacity = (p <= 0.01 ? 0 : clamp01(p * 5)).toFixed(3);
-              b.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+              b.style.transform = 'translate(' + (0.40 * W * inv).toFixed(1) + 'px,' + (0.28 * H * inv - lift * 10).toFixed(1) + 'px) scale(' + (1 + (38 / 80 - 1) * inv).toFixed(3) + ',' + (1 + (34 / 72 - 1) * inv).toFixed(3) + ')';
               b.style.boxShadow = lift > 0.04 ? '0 0 0 2px var(--accent), 0 14px 30px var(--shadow)' : '';
               phaseEl.textContent = p <= 0.01 ? '原图高亮聚焦' : (p < 0.99 ? '焦点框原地抬升抽离' : '主槽图解展开');
             };
           }
         },
         {
-          id: 'bRoll.sequence[]',
-          cn: '单镜多幕时间轴 + 顶栏原地刷新',
-          hasChrome: true,
-          group: 'intra',
-          scope: '单镜专属（空间唯一 × 时间串行）',
+          id: 'stageDim', cn: '镜内整幅压暗聚焦（+1 景深压暗幕）', group: 'shared', featured: true,
+          scope: '任意主槽 / 副槽 ✅（#layer-stage-dim z:31 / z:32 / z:33）',
+          when: '长单镜内要把整幅原画面（含全屏真人 A-roll 与旧槽）均匀压暗并可选虚化，仅保留居中前景新组件、PiP 圆形头像、顶栏与字幕绝对锐利。',
+          aiHint: '直接在新组件上写 stageDim: true + slotPlacement: "overlay-center"；暗肤默认 8px 模糊，浅肤自动 0 模糊防灰纱（点击右上角「浅底模式」可立即对比验证）。',
+          variants: [
+            { key: 'full', label: '压暗全屏真人 + 居中巨字' },
+            { key: 'pip', label: '压暗白板 + 抬升 PiP 圆头像' }
+          ],
+          json: {
+            bRoll: {
+              mode: 'library', componentId: 'clean-heading', variant: 'centered',
+              slotPlacement: 'overlay-center',
+              stageDim: { opacity: 0.68, blurPx: 8, keepAvatarBright: true },
+              props: { kicker: 'KEY INSIGHT', title: '整幅压暗，前景绝对锐利' }
+            }
+          },
+          mount: function (stage, state) {
+            stage.innerHTML =
+              '<div class="m-speaker" data-el="bg-full"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>' +
+              '<div class="m-slot a" data-el="bg-board" style="left:5%;top:8%;width:90%;height:84%;z-index:6;opacity:0;"><div class="m-slot-kicker">PIP-CANVAS BOARD</div><div class="m-slot-title">底层白板数据表</div><div class="m-mini-grid"><div class="m-mini-cell">指标 A</div><div class="m-mini-cell">指标 B</div></div></div>' +
+              '<div class="m-dim-veil" data-el="veil"></div>' +
+              '<div class="m-slot b" data-el="focus" style="left:14%;top:22%;width:72%;height:54%;z-index:26;box-shadow:0 20px 44px var(--shadow);"><div class="m-slot-kicker">#LAYER-BROLL-FOCUS (z:32)</div><div class="m-slot-title" style="font-size:17px;">核心断言聚焦卡</div><div class="m-slot-sub">上方新槽 + 字幕 + PiP 头像均保持 100% 锐利</div></div>' +
+              '<div class="m-pip" data-el="pip" style="z-index:30;opacity:0;"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
+            var bgFull = stage.querySelector('[data-el="bg-full"]');
+            var bgBoard = stage.querySelector('[data-el="bg-board"]');
+            var veil = stage.querySelector('[data-el="veil"]');
+            var focus = stage.querySelector('[data-el="focus"]');
+            var pip = stage.querySelector('[data-el="pip"]');
+            return function (t, phaseEl) {
+              var isPip = state.variant === 'pip';
+              var isLight = document.documentElement.getAttribute('data-polarity') === 'light';
+              bgFull.style.opacity = isPip ? '0' : '1';
+              bgBoard.style.opacity = isPip ? '1' : '0';
+              pip.style.opacity = isPip ? '1' : '0';
+
+              var p = easeInOutCubic(clamp01((t - 0.25) / 0.28));
+              var veilBg = isLight ? 'rgba(243,239,231,' + (0.72 * p).toFixed(2) + ')' : 'rgba(10,10,12,' + (0.68 * p).toFixed(2) + ')';
+              veil.style.background = veilBg;
+              var bl = isLight ? 0 : 7 * p;
+              var bgEl = isPip ? bgBoard : bgFull;
+              bgEl.style.filter = bl > 0.1 ? 'blur(' + bl.toFixed(1) + 'px)' : '';
+
+              var fp = easeOutQuart(clamp01((t - 0.34) / 0.26));
+              focus.style.opacity = fp.toFixed(3);
+              focus.style.transform = 'scale(' + lerp(0.92, 1, fp).toFixed(3) + ') translateY(' + lerp(12, 0, fp).toFixed(1) + 'px)';
+              phaseEl.textContent = p < 0.05 ? '原画面在场' : (isLight ? '浅肤压暗 (0px 模糊)' : (isPip ? '白板压暗 + PiP z:33 抬升' : '全屏真人压暗聚焦'));
+            };
+          }
+        },
+        {
+          id: 'bRoll.sequence[]', cn: '单镜多幕时间轴 + 顶栏原地刷新', hasChrome: true, group: 'intra',
+          scope: '单镜专属（2–8 幕非重叠）',
           when: '8–15s 长镜头锁定同一站位，按时间串行切换 2–4 幕主组件，顶部 sectionHeader 与 subTabs 高亮胶囊随幕原地滑动刷新。',
-          aiHint: 'Schema 强约束每幕非重叠，Lint 自动拦截 <0.8s 闪屏；每幕可自由组合 8 种 sharedTransition。',
+          aiHint: 'Schema 强约束非重叠，Lint 自动拦截 <0.8s 闪屏及中长组件最小时长不足；每幕自由挂载 8 种 sharedTransition。',
           json: {
             speakerLayout: 'pip-canvas',
             bRoll: {
               mode: 'library',
               sequence: [
-                { startOffsetSec: 0, endOffsetSec: 4, componentId: 'world-canvas', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 0 }, sharedTransition: { mode: 'swap' } },
-                { startOffsetSec: 4, endOffsetSec: 8, componentId: 'vs-table', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 1 }, sharedTransition: { mode: 'swap' } },
-                { startOffsetSec: 8, componentId: 'kpi-row', subTabs: { items: ['拆解', '对比', '结论'], activeIndex: 2 } }
+                { startOffsetSec: 0, endOffsetSec: 4.5, componentId: 'timeline-travel', subTabs: { items: ['演进', '对比', '结论'], activeIndex: 0 }, sharedTransition: { mode: 'swap' } },
+                { startOffsetSec: 4.5, endOffsetSec: 8.5, componentId: 'comparison-split', subTabs: { items: ['演进', '对比', '结论'], activeIndex: 1 }, sharedTransition: { mode: 'swap' } },
+                { startOffsetSec: 8.5, componentId: 'kpi-row', subTabs: { items: ['演进', '对比', '结论'], activeIndex: 2 } }
               ]
             }
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-chrome"><span data-el="hdr" style="font-weight:700;color:var(--text);">01 拆解流程</span><div class="m-tabs"><span class="m-tab" data-tab="0">拆解</span><span class="m-tab" data-tab="1">对比</span><span class="m-tab" data-tab="2">结论</span></div></div>' +
-              '<div class="m-slot a" data-el="s0" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 1 (0–4s)</div><div class="m-slot-title">步骤一：架构拆解</div></div>' +
-              '<div class="m-slot b" data-el="s1" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 2 (4–8s)</div><div class="m-slot-title">步骤二：多维横评</div></div>' +
-              '<div class="m-slot b" data-el="s2" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 3 (8–12s)</div><div class="m-slot-title">步骤三：量化结论 3.2×</div></div>' +
+              '<div class="m-chrome"><span data-el="hdr" style="font-weight:700;color:var(--text);">01 版本演进</span><div class="m-tabs"><span class="m-tab" data-tab="0">演进</span><span class="m-tab" data-tab="1">对比</span><span class="m-tab" data-tab="2">结论</span></div></div>' +
+              '<div class="m-slot a" data-el="s0" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 1 · TIMELINE-TRAVEL</div><div class="m-slot-title">步骤一：版本演进史</div></div>' +
+              '<div class="m-slot b" data-el="s1" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 2 · COMPARISON-SPLIT</div><div class="m-slot-title">步骤二：双栏方案对比</div></div>' +
+              '<div class="m-slot b" data-el="s2" style="left:12%;top:22%;width:76%;height:62%"><div class="m-slot-kicker">ACT 3 · KPI-ROW</div><div class="m-slot-title">步骤三：量化结论 3.2×</div></div>' +
               '<div class="m-pip"><div class="m-speaker-silhouette"><div class="m-head"></div><div class="m-torso"></div></div></div>';
             var hdr = stage.querySelector('[data-el="hdr"]');
             var tabs = [0, 1, 2].map(function (i) { return stage.querySelector('[data-tab="' + i + '"]'); });
             var slots = ['s0', 's1', 's2'].map(function (k) { return stage.querySelector('[data-el="' + k + '"]'); });
-            var titles = ['01 拆解流程', '02 多维横评', '03 量化结论'];
+            var titles = ['01 版本演进', '02 方案对比', '03 量化结论'];
             return function (t, phaseEl) {
               var idx = t < 0.34 ? 0 : t < 0.67 ? 1 : 2;
               hdr.textContent = titles[idx];
@@ -1294,16 +2473,13 @@
           }
         },
         {
-          id: 'bRoll.annotations',
-          cn: '全组件零代码镜级标注层',
-          group: 'intra',
+          id: 'bRoll.annotations', cn: '全组件零代码镜级标注层', group: 'intra',
           scope: '单镜专属（#layer-annotations z:38）',
-          when: '在任意 ui-lib 组件或多幕卡槽上零代码叠加拟真光标点击 + 跨槽曲线弯箭头 + 斜便签与红杠划掉，彻底替代手写自绘。',
-          aiHint: '全部 x/y 均为 0..100 画布百分比坐标；编译器自动按需打包底层零件，零布局碰撞误报。',
+          when: '在任意 ui-lib 组件或多幕卡槽上零代码叠加拟真光标点击 + 跨槽弯箭头 + 斜便签与红杠划掉，彻底替代手写自绘。',
+          aiHint: '全部 x/y 为 0..100 画布百分比坐标；仅启用 annotations 时自动按需打包 27KB 精简底层零件。',
           json: {
             bRoll: {
-              mode: 'library',
-              componentId: 'vs-table',
+              mode: 'library', componentId: 'comparison-split',
               annotations: {
                 cursor: { path: [{ at: 0.3, x: 20, y: 35 }, { at: 1.2, x: 52, y: 56, shape: 'pointer' }], clicks: [1.25] },
                 callouts: [{ at: 1.3, x: 76, y: 26, text: '旧流程已淘汰', tone: 'danger', strikeAt: 2.1, arrowTo: { x: 52, y: 54 } }]
@@ -1312,91 +2488,68 @@
           },
           mount: function (stage) {
             stage.innerHTML =
-              '<div class="m-slot a" style="left:8%;top:16%;width:84%;height:68%"><div class="m-slot-kicker">ANY UI-LIB COMPONENT</div><div class="m-slot-title">普通表格组件（零修改）</div><div class="m-mini-grid"><div class="m-mini-cell">传统手剪流程</div><div class="m-mini-cell hi">新编排自动化</div></div></div>' +
+              '<div class="m-slot a" style="left:8%;top:16%;width:84%;height:68%"><div class="m-slot-kicker">ANY UI-LIB COMPONENT</div><div class="m-slot-title">普通对比组件（零源码修改）</div><div class="m-mini-grid"><div class="m-mini-cell">旧版正则打分</div><div class="m-mini-cell hi">新版 4 步导演流</div></div></div>' +
               '<div class="m-ann-layer">' +
                 '<svg viewBox="0 0 1000 562.5" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;">' +
                   '<path data-el="arrow" d="M 740 165 Q 600 185 520 305" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>' +
                   '<path data-el="head" d="M 516 286 L 520 305 L 538 296" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>' +
                 '</svg>' +
-                '<div class="m-sticky" data-el="sticky" style="left:60%;top:18%;transform:rotate(-3deg)">17 声明式积木<span class="m-strike" data-el="strike"></span></div>' +
+                '<div class="m-sticky" data-el="sticky" style="left:60%;top:18%;transform:rotate(-3deg)">旧版 6 步打分<span class="m-strike" data-el="strike"></span></div>' +
                 '<div class="m-ripple" data-el="ripple" style="left:52%;top:55%;opacity:0"></div>' +
                 '<svg class="m-cursor" data-el="cursor" viewBox="0 0 24 28"><path d="M2 2 L2 22 L7.5 17 L11.5 25 L14.5 23.5 L10.5 15.5 L18 15.5 Z" fill="#fff" stroke="#161617" stroke-width="1.8" stroke-linejoin="round"/></svg>' +
               '</div>';
-            var cursor = stage.querySelector('[data-el="cursor"]');
-            var ripple = stage.querySelector('[data-el="ripple"]');
-            var sticky = stage.querySelector('[data-el="sticky"]');
-            var strike = stage.querySelector('[data-el="strike"]');
-            var arrow = stage.querySelector('[data-el="arrow"]');
-            var head = stage.querySelector('[data-el="head"]');
+            var cursor = stage.querySelector('[data-el="cursor"]'), ripple = stage.querySelector('[data-el="ripple"]');
+            var sticky = stage.querySelector('[data-el="sticky"]'), strike = stage.querySelector('[data-el="strike"]');
+            var arrow = stage.querySelector('[data-el="arrow"]'), head = stage.querySelector('[data-el="head"]');
             return function (t, phaseEl) {
               var mp = easeInOutCubic(clamp01(t / 0.34));
-              cursor.style.left = lerp(18, 51, mp).toFixed(1) + '%';
-              cursor.style.top = lerp(34, 54, mp).toFixed(1) + '%';
-
+              cursor.style.left = lerp(18, 51, mp).toFixed(1) + '%'; cursor.style.top = lerp(34, 54, mp).toFixed(1) + '%';
               var rp = clamp01((t - 0.35) / 0.16);
               ripple.style.opacity = (rp > 0 && rp < 1 ? 1 - rp : 0).toFixed(2);
               ripple.style.transform = 'scale(' + lerp(0.5, 1.9, rp).toFixed(2) + ')';
-
               var sp = easeOutQuart(clamp01((t - 0.42) / 0.18));
-              sticky.style.opacity = sp.toFixed(3);
-              sticky.style.transform = 'rotate(-3deg) scale(' + lerp(0.84, 1, sp).toFixed(3) + ')';
-
+              sticky.style.opacity = sp.toFixed(3); sticky.style.transform = 'rotate(-3deg) scale(' + lerp(0.84, 1, sp).toFixed(3) + ')';
               var ap = easeOutCubic(clamp01((t - 0.48) / 0.22));
               arrow.setAttribute('stroke-dashoffset', (100 * (1 - ap)).toFixed(1));
               head.setAttribute('opacity', ap > 0.8 ? ((ap - 0.8) / 0.2).toFixed(2) : '0');
-
-              var stp = easeOutCubic(clamp01((t - 0.72) / 0.18));
-              strike.style.transform = 'scaleX(' + stp.toFixed(3) + ')';
+              strike.style.transform = 'scaleX(' + easeOutCubic(clamp01((t - 0.72) / 0.18)).toFixed(3) + ')';
               phaseEl.textContent = t < 0.35 ? '拟真光标移动' : t < 0.48 ? '点击波纹 + 贴便签' : t < 0.72 ? '弯箭头描边指向' : '红杠划掉强调';
             };
           }
         },
         {
-          id: 'overlays[] 定时副槽',
-          cn: '单镜多副卡槽分拍进退场',
-          group: 'intra',
-          scope: '单镜专属（最多 4 个副槽）',
-          when: '主卡槽稳定展示大框架，两侧副卡槽通过 startOffsetSec + endOffsetSec 按口播节拍错峰弹出与提前退场，不互相打架。',
-          aiHint: '与唯一主卡槽正交共存；副槽还可挂载 sharedTransition: absorb 飞入主槽。',
+          id: 'overlays[] 定时副槽', cn: '单镜多副卡槽分拍进退场', group: 'intra',
+          scope: '单镜专属（最多 4 副槽 · 建议 ≤2）',
+          when: '主卡槽稳定展示大框架，两侧副卡槽通过 startOffsetSec + endOffsetSec 按口播节拍错峰弹出与提前退场。',
+          aiHint: '遵守一主一辅；窄辅槽仅放 narrow-ok 轻排印，还可挂载 sharedTransition: absorb 飞入主槽。',
           json: {
             overlays: [
-              { componentId: 'keyword-callout', slotPlacement: 'overlay-left', startOffsetSec: 0.8, endOffsetSec: 3.2 },
-              { componentId: 'annotation-cue', slotPlacement: 'overlay-right', startOffsetSec: 2.2, endOffsetSec: 5.0 }
+              { componentId: 'beat-stack', slotPlacement: 'column-left', startOffsetSec: 0.6, endOffsetSec: 3.4 },
+              { componentId: 'kinetic-phrase', slotPlacement: 'overlay-right', startOffsetSec: 2.2, endOffsetSec: 5.0 }
             ]
           },
           mount: function (stage) {
             stage.innerHTML =
               '<div class="m-slot a" style="left:22%;top:16%;width:56%;height:68%"><div class="m-slot-kicker">UNIQUE PRIMARY SLOT</div><div class="m-slot-title">唯一主卡槽常驻居中</div><div class="m-slot-sub">左右副槽按拍分时进退场</div></div>' +
-              '<div class="m-slot ov" data-el="ov1" style="left:4%;top:22%;width:24%;height:34%"><div class="m-slot-kicker">OVERLAY 1</div><div class="m-slot-title" style="font-size:11px;">0.8–3.2s 弹出</div></div>' +
+              '<div class="m-slot ov" data-el="ov1" style="left:4%;top:22%;width:24%;height:34%"><div class="m-slot-kicker">OVERLAY 1</div><div class="m-slot-title" style="font-size:11px;">0.6–3.4s 弹出</div></div>' +
               '<div class="m-slot ov" data-el="ov2" style="right:4%;top:44%;width:24%;height:34%"><div class="m-slot-kicker">OVERLAY 2</div><div class="m-slot-title" style="font-size:11px;">2.2–5.0s 接力</div></div>';
-            var ov1 = stage.querySelector('[data-el="ov1"]');
-            var ov2 = stage.querySelector('[data-el="ov2"]');
+            var ov1 = stage.querySelector('[data-el="ov1"]'), ov2 = stage.querySelector('[data-el="ov2"]');
             return function (t, phaseEl) {
-              var in1 = easeOutQuart(clamp01((t - 0.14) / 0.12));
-              var out1 = 1 - clamp01((t - 0.56) / 0.10);
-              var op1 = in1 * out1;
-              ov1.style.opacity = op1.toFixed(3);
-              ov1.style.transform = 'translateX(' + lerp(-14, 0, in1).toFixed(1) + 'px)';
-
-              var in2 = easeOutQuart(clamp01((t - 0.40) / 0.12));
-              var out2 = 1 - clamp01((t - 0.88) / 0.10);
-              var op2 = in2 * out2;
-              ov2.style.opacity = op2.toFixed(3);
-              ov2.style.transform = 'translateX(' + lerp(14, 0, in2).toFixed(1) + 'px)';
+              var in1 = easeOutQuart(clamp01((t - 0.14) / 0.12)), out1 = 1 - clamp01((t - 0.56) / 0.10), op1 = in1 * out1;
+              ov1.style.opacity = op1.toFixed(3); ov1.style.transform = 'translateX(' + lerp(-14, 0, in1).toFixed(1) + 'px)';
+              var in2 = easeOutQuart(clamp01((t - 0.40) / 0.12)), out2 = 1 - clamp01((t - 0.88) / 0.10), op2 = in2 * out2;
+              ov2.style.opacity = op2.toFixed(3); ov2.style.transform = 'translateX(' + lerp(14, 0, in2).toFixed(1) + 'px)';
               phaseEl.textContent = op1 > 0.2 && op2 > 0.2 ? '双副槽错峰同框' : op1 > 0.2 ? '副槽 1 在场' : op2 > 0.2 ? '副槽 1 离场 · 副槽 2 接力' : '纯净主卡槽';
             };
           }
         },
         {
-          id: 'cameraBeats[]',
-          cn: '全屏长镜头镜内多拍推拉',
-          group: 'intra',
-          scope: '单镜专属（不切站位）',
+          id: 'cameraBeats[]', cn: '全屏长镜头镜内多拍推拉', group: 'intra',
+          scope: '单镜专属（至多 8 拍）',
           when: '8–15s 全屏真人讲述保持 full-center 站位不变，在重音词节点叠加 punch-in / slow-push / slow-pull 制造呼吸感。',
           aiHint: 'atSec 须严格递增且小于本镜时长；100% 确定性倒拖并自动钳位防黑边。',
           json: {
-            speakerLayout: 'full-center',
-            cameraMove: 'static',
+            speakerLayout: 'full-center', cameraMove: 'static',
             cameraBeats: [
               { atSec: 2.5, move: 'punch-in' },
               { atSec: 6.5, move: 'slow-pull', durSec: 3.0 }
@@ -1410,18 +2563,14 @@
                 '<div style="position:absolute;left:28%;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);" title="2.5s punch-in"></div>' +
                 '<div style="position:absolute;left:64%;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ok);border:2px solid var(--bg);" title="6.5s slow-pull"></div>' +
               '</div>';
-            var sil = stage.querySelector('[data-el="sil"]');
-            var bar = stage.querySelector('[data-el="bar"]');
+            var sil = stage.querySelector('[data-el="sil"]'), bar = stage.querySelector('[data-el="bar"]');
             return function (t, phaseEl) {
-              var sc = 1.0;
-              var label = '0–2.5s 定焦起讲 (1.00×)';
+              var sc = 1.0, label = '0–2.5s 定焦起讲 (1.00×)';
               if (t >= 0.28 && t < 0.64) {
-                var pu = easeOutCubic(clamp01((t - 0.28) / 0.08));
-                sc = lerp(1.0, 1.16, pu);
+                sc = lerp(1.0, 1.16, easeOutCubic(clamp01((t - 0.28) / 0.08)));
                 label = '2.5s 重音 punch-in (' + sc.toFixed(2) + '×)';
               } else if (t >= 0.64) {
-                var pl = clamp01((t - 0.64) / 0.26);
-                sc = lerp(1.16, 1.0, pl);
+                sc = lerp(1.16, 1.0, clamp01((t - 0.64) / 0.26));
                 label = '6.5s 舒缓 slow-pull (' + sc.toFixed(2) + '×)';
               }
               sil.style.transform = 'scale(' + sc.toFixed(3) + ')';
@@ -1434,42 +2583,33 @@
 
       var gridShared = document.getElementById('grid-shared');
       var gridIntra = document.getElementById('grid-intra');
-      var instances = [];
-      var globalPlaying = true;
 
       CARDS.forEach(function (spec) {
         var card = document.createElement('article');
-        card.className = 'card';
-        card.dataset.group = spec.group;
-
-        var state = {
-          t: 0,
-          playing: true,
-          variant: spec.variants ? spec.variants[0].key : 'default',
-          speed: 0.24
-        };
-
+        card.className = 'card' + (spec.featured ? ' featured' : '');
+        var state = { t: 0, playing: true, variant: spec.variants ? spec.variants[0].key : 'default', speed: 0.24 };
         var badgeCls = spec.group === 'shared' ? 'both' : 'intra';
-        card.innerHTML =
-          '<div class="card-top">' +
-            '<div>' +
-              '<div class="card-title-row"><span class="code-id">' + spec.id + '</span><span class="cn-name">· ' + spec.cn + '</span></div>' +
-            '</div>' +
-            '<div class="badges"><span class="badge ' + badgeCls + '">' + spec.scope + '</span></div>' +
-          '</div>' +
+        var stagePart =
           '<div class="stage-box' + (spec.hasChrome ? ' has-chrome' : '') + '"><span class="stage-label">' + spec.id + '</span><span class="stage-phase"></span><div class="stage-inner" style="position:absolute;inset:0;"></div></div>' +
           '<div class="stage-ctrl">' +
             '<button class="play-mini" type="button" title="播放/暂停">⏸</button>' +
             '<input class="scrubber" type="range" min="0" max="1000" value="0">' +
             '<span class="time-readout">0%</span>' +
           '</div>' +
-          (spec.variants ? '<div class="variant-strip"></div>' : '') +
+          (spec.variants ? '<div class="variant-strip"></div>' : '');
+        var metaPart =
           '<div class="card-meta">' +
             '<div><strong>何时选用：</strong>' + spec.when + '</div>' +
             '<div><strong>AI 编排逻辑：</strong>' + spec.aiHint + '</div>' +
             '<div class="json-toggle"><button class="json-btn" type="button">{ } 查看 / 隐藏 JSON 写法</button></div>' +
-            '<pre class="json-pre">' + JSON.stringify(spec.json, null, 2) + '</pre>' +
+            '<pre class="json-pre' + (spec.featured ? ' open' : '') + '">' + JSON.stringify(spec.json, null, 2) + '</pre>' +
           '</div>';
+        card.innerHTML =
+          '<div class="card-top">' +
+            '<div><div class="card-title-row"><span class="code-id">' + spec.id + '</span><span class="cn-name">· ' + spec.cn + '</span></div></div>' +
+            '<div class="badges"><span class="badge ' + badgeCls + '">' + spec.scope + '</span></div>' +
+          '</div>' +
+          (spec.featured ? '<div class="featured-body"><div>' + stagePart + '</div>' + metaPart + '</div>' : (stagePart + metaPart));
 
         var stageInner = card.querySelector('.stage-inner');
         var phaseEl = card.querySelector('.stage-phase');
@@ -1478,7 +2618,6 @@
         var readout = card.querySelector('.time-readout');
         var jsonBtn = card.querySelector('.json-btn');
         var jsonPre = card.querySelector('.json-pre');
-
         var renderFn = spec.mount(stageInner, state);
 
         function draw() {
@@ -1486,7 +2625,6 @@
           scrubber.value = String(Math.round(state.t * 1000));
           readout.textContent = Math.round(state.t * 100) + '%';
         }
-
         if (spec.variants) {
           var strip = card.querySelector('.variant-strip');
           spec.variants.forEach(function (v, vi) {
@@ -1503,23 +2641,12 @@
             strip.appendChild(vb);
           });
         }
-
-        playBtn.addEventListener('click', function () {
-          state.playing = !state.playing;
-          playBtn.textContent = state.playing ? '⏸' : '▶';
-        });
-        scrubber.addEventListener('input', function () {
-          state.playing = false;
-          playBtn.textContent = '▶';
-          state.t = Number(scrubber.value) / 1000;
-          draw();
-        });
-        jsonBtn.addEventListener('click', function () {
-          jsonPre.classList.toggle('open');
-        });
+        playBtn.addEventListener('click', function () { state.playing = !state.playing; playBtn.textContent = state.playing ? '⏸' : '▶'; });
+        scrubber.addEventListener('input', function () { state.playing = false; playBtn.textContent = '▶'; state.t = Number(scrubber.value) / 1000; draw(); });
+        jsonBtn.addEventListener('click', function () { jsonPre.classList.toggle('open'); });
 
         (spec.group === 'shared' ? gridShared : gridIntra).appendChild(card);
-        instances.push({ state: state, draw: draw, playBtn: playBtn, card: card });
+        animLoops.push({ state: state, draw: draw });
         draw();
       });
 
@@ -1528,37 +2655,22 @@
       function tick(now) {
         var dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
-        for (var i = 0; i < instances.length; i += 1) {
-          var inst = instances[i];
-          if (globalPlaying && inst.state.playing) {
-            inst.state.t = (inst.state.t + dt * inst.state.speed) % 1;
-            inst.draw();
+        for (var i = 0; i < animLoops.length; i += 1) {
+          var item = animLoops[i];
+          if (globalPlaying && item.state.playing) {
+            item.state.t = (item.state.t + dt * item.state.speed) % 1;
+            item.draw();
           }
         }
         requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
 
-      // Filter buttons
-      var filterBtns = Array.from(document.querySelectorAll('.pill-btn[data-filter]'));
-      filterBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var f = btn.dataset.filter;
-          filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
-          instances.forEach(function (inst) {
-            inst.card.classList.toggle('hidden', f !== 'all' && inst.card.dataset.group !== f);
-          });
-          document.querySelectorAll('.sec-head[data-sec]').forEach(function (h) {
-            h.style.display = f === 'all' || h.dataset.sec === f ? '' : 'none';
-          });
-        });
-      });
-
-      // Global play/pause
+      // Global Play/Pause
       var playAllBtn = document.getElementById('toggle-play-all');
       playAllBtn.addEventListener('click', function () {
         globalPlaying = !globalPlaying;
-        playAllBtn.textContent = globalPlaying ? '⏸ 暂停全部' : '▶ 播放全部';
+        playAllBtn.textContent = globalPlaying ? '⏸ 暂停' : '▶ 播放';
       });
 
       // Polarity toggle
@@ -1567,9 +2679,22 @@
         var cur = document.documentElement.getAttribute('data-polarity');
         var next = cur === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-polarity', next);
-        polBtn.textContent = next === 'dark' ? '☀ 切换浅底 (测 0 模糊)' : '🌙 切回暗棚 (matte-charcoal)';
-        instances.forEach(function (inst) { inst.draw(); });
+        polBtn.textContent = next === 'dark' ? '☀ 浅底模式' : '🌙 暗棚模式';
+        for (var i = 0; i < animLoops.length; i += 1) animLoops[i].draw();
       });
+
+      // Active nav highlight on scroll
+      var navLinks = Array.from(document.querySelectorAll('.nav-a'));
+      var secIds = navLinks.map(function (a) { return a.getAttribute('href').slice(1); });
+      window.addEventListener('scroll', function () {
+        var y = window.scrollY + 110;
+        var active = secIds[0];
+        for (var i = 0; i < secIds.length; i += 1) {
+          var el = document.getElementById(secIds[i]);
+          if (el && el.offsetTop <= y) active = secIds[i];
+        }
+        navLinks.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + active); });
+      }, { passive: true });
     })();
   </script>
 </body>

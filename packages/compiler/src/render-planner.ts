@@ -19,10 +19,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isLightThemeId, type Timeline } from '@studio/schema';
+import { fileURLToPath } from 'node:url';
+import type { Timeline } from '@studio/schema';
 import { buildCameraSchedule, type CompiledCameraKeyframe } from './aroll-camera.ts';
 import { REFRAME_SLIDE_DUR_SEC } from './aroll-camera-math.ts';
-import { isStageDimEnabled } from './slot-layout.ts';
+import { loadChannelProfile } from './channel-brain.ts';
+import { computeTimelineClipWindows, isFullScreenSpeakerLayout } from './clip-windows.ts';
 import { isLikelyVideoPath, normalizeAssetRelKey } from './video-proxy.ts';
 
 export type RenderSliceMode =
@@ -71,129 +73,95 @@ export interface RenderPlan {
   summary: Record<RenderSliceMode, { sliceCount: number; frameCount: number; durationSec: number }>;
 }
 
-export const HYBRID_RENDER_ENGINE_VERSION = 'hybrid-v2';
+export const HYBRID_RENDER_ENGINE_VERSION = 'hybrid-v4';
 
-interface ClipWindow {
-  clip: Timeline['bRollTrack'][number];
-  startSec: number;
-  endSec: number;
-  hasVideo: boolean;
-  hasBlurStageDim: boolean;
-}
+const DEFAULT_STUDIO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+);
 
-function clipContainsVideo(clip: Timeline['bRollTrack'][number]): boolean {
-  const props = (clip.props ?? {}) as Record<string, unknown>;
-  const checkMediaObj = (raw: unknown): boolean => {
-    if (!raw || typeof raw !== 'object') return false;
-    const rec = raw as Record<string, unknown>;
-    if (rec.kind === 'video' || rec.mediaType === 'video') return true;
-    if (typeof rec.src === 'string' && isLikelyVideoPath(rec.src)) return true;
-    return false;
-  };
+export function collectGlobalRuntimeFingerprints(studioRoot: string): string[] {
+  const candidates: string[] = [
+    path.join(studioRoot, 'packages', 'themes', 'extra-themes.css'),
+    path.join(studioRoot, 'ui-lib', 'skin', 'tokens.css'),
+    path.join(studioRoot, 'ui-lib', 'skin', 'base.css'),
+    path.join(studioRoot, 'ui-lib', 'kf.js'),
+  ];
 
-  if (checkMediaObj(props.media)) return true;
-  const singleSrc = props.mediaSrc ?? props.imageSrc ?? props.videoSrc;
-  if (typeof singleSrc === 'string' && (props.mediaType === 'video' || isLikelyVideoPath(singleSrc))) {
-    return true;
+  // Include every top-level static runtime script/stylesheet (kf-timeline, aroll-camera-math, stage-runtime, etc.)
+  const runtimeDir = path.join(studioRoot, 'packages', 'runtime');
+  if (fs.existsSync(runtimeDir)) {
+    const runtimeFiles = fs
+      .readdirSync(runtimeDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && (e.name.endsWith('.js') || e.name.endsWith('.css')) && !e.name.startsWith('.'))
+      .map((e) => path.join(runtimeDir, e.name))
+      .sort();
+    candidates.push(...runtimeFiles);
   }
-  if (typeof props.previewSrc === 'string' && (props.previewMediaType === 'video' || isLikelyVideoPath(props.previewSrc))) {
-    return true;
+  const slotEffectsDir = path.join(runtimeDir, 'slot-effects');
+  if (fs.existsSync(slotEffectsDir)) {
+    const slotEffectFiles = fs
+      .readdirSync(slotEffectsDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && e.name.endsWith('.js') && !e.name.startsWith('.'))
+      .map((e) => path.join(slotEffectsDir, e.name))
+      .sort();
+    candidates.push(...slotEffectFiles);
   }
 
-  const dual = props.dualCompare as Record<string, unknown> | undefined;
-  if (dual && typeof dual === 'object') {
-    if (typeof dual.leftSrc === 'string' && (dual.leftMediaType === 'video' || isLikelyVideoPath(dual.leftSrc))) return true;
-    if (typeof dual.rightSrc === 'string' && (dual.rightMediaType === 'video' || isLikelyVideoPath(dual.rightSrc))) return true;
-  }
-
-  for (const listKey of ['items', 'flyers', 'cards', 'slides']) {
-    const arr = props[listKey];
-    if (Array.isArray(arr)) {
-      for (const item of arr) {
-        if (!item || typeof item !== 'object') continue;
-        const rec = item as Record<string, unknown>;
-        if (checkMediaObj(rec) || checkMediaObj(rec.media)) return true;
-        if (typeof rec.previewSrc === 'string' && (rec.previewMediaType === 'video' || isLikelyVideoPath(rec.previewSrc))) {
-          return true;
-        }
-      }
+  // Include compiler modules whose code directly affects generated dist-hf/stage.js, styles.css, or FFmpeg camera filters
+  const compilerEmitters = [
+    'compile.ts',
+    'aroll-camera.ts',
+    'aroll-camera-math.ts',
+    'clip-windows.ts',
+    'runtime-bundles.ts',
+    'runtime-scripts.ts',
+    'slot-effects.ts',
+    'slot-layout.ts',
+    'stage-annotations.ts',
+    'stage-css.ts',
+    'type-scale.ts',
+  ];
+  for (const name of compilerEmitters) {
+    const full = path.join(studioRoot, 'packages', 'compiler', 'src', name);
+    if (fs.existsSync(full)) {
+      candidates.push(full);
     }
   }
 
-  for (const nestedKey of ['liveBento', 'spatialWall']) {
-    const nested = props[nestedKey] as { items?: unknown[] } | undefined;
-    if (nested && Array.isArray(nested.items)) {
-      for (const item of nested.items) {
-        if (checkMediaObj(item)) return true;
+  return candidates.map((p) => fileFingerprint(p));
+}
+
+function collectSliceComponentFingerprints(
+  studioRoot: string,
+  clips: readonly Timeline['bRollTrack'][number][],
+  hasAnns: boolean,
+): string[] {
+  const fps: string[] = [];
+  const libIds = Array.from(
+    new Set(clips.filter((c) => c.mode === 'library').map((c) => c.componentId)),
+  ).sort();
+  for (const id of libIds) {
+    fps.push(fileFingerprint(path.join(studioRoot, 'ui-lib', 'components', `${id}.js`)));
+    fps.push(fileFingerprint(path.join(studioRoot, 'ui-lib', 'components', `${id}.css`)));
+  }
+  const hasCustom = clips.some((c) => c.mode === 'custom');
+  if (hasCustom || hasAnns) {
+    const primDir = path.join(studioRoot, 'packages', 'runtime', 'primitives');
+    if (fs.existsSync(primDir)) {
+      const files = fs
+        .readdirSync(primDir)
+        .filter((f) => (f.endsWith('.js') || f.endsWith('.css')) && !f.startsWith('.'))
+        .sort();
+      for (const f of files) {
+        if (!hasCustom && !f.startsWith('01')) continue;
+        fps.push(fileFingerprint(path.join(primDir, f)));
       }
     }
   }
-
-  return false;
-}
-
-function computeClipEffectiveWindows(timeline: Timeline): ClipWindow[] {
-  const isFullScreenLayout = (layout?: string) =>
-    layout === 'full-center' || layout === 'full-punch-in';
-
-  return timeline.bRollTrack.map((clip) => {
-    const segIdx = timeline.aRoll.segments.findIndex((s) => s.segmentId === clip.segmentId);
-    const currSeg = segIdx >= 0 ? timeline.aRoll.segments[segIdx] : null;
-    const afterSeg = timeline.aRoll.segments.find((s) => s.startSec >= clip.endSec - 0.05) ?? null;
-
-    const isCurtainExit = clip.exitEffect === 'curtain-up';
-    const isCarouselExit =
-      clip.exitEffect === 'carousel-left' ||
-      clip.exitEffect === 'carousel-right' ||
-      clip.exitEffect === 'carousel-up' ||
-      clip.exitEffect === 'carousel-down';
-    const endsAtStageEnd = clip.endSec >= timeline.durationSec - 0.01;
-    const holdBehindExpand =
-      afterSeg?.transitionIn === 'reframe-slide' && isFullScreenLayout(afterSeg.layout);
-
-    const st = clip.sharedTransition;
-    const isExitShared = Boolean(st && st.mode !== 'expand-from' && st.role !== 'enter');
-    const keepThroughSegment =
-      isExitShared &&
-      st &&
-      (st.mode === 'demote-backdrop' ||
-        st.mode === 'dock' ||
-        (st.mode === 'absorb' && st.keepSource === true)) &&
-      currSeg &&
-      clip.endSec < currSeg.endSec - 0.05;
-    const defaultKeepEnd =
-      keepThroughSegment && currSeg ? currSeg.endSec : clip.endSec + (st?.durSec ?? 0.48);
-    const sharedEnd =
-      isExitShared && st
-        ? Math.max(clip.endSec + st.durSec, st.keepVisibleUntilSec ?? defaultKeepEnd)
-        : clip.endSec;
-
-    const endSec = isExitShared
-      ? Math.min(timeline.durationSec, Number(sharedEnd.toFixed(3)))
-      : isCurtainExit || holdBehindExpand || (isCarouselExit && !endsAtStageEnd)
-        ? Math.min(timeline.durationSec, Number((clip.endSec + 0.46).toFixed(3)))
-        : clip.endSec;
-
-    const effectiveTheme = currSeg?.themeOverride ?? timeline.themeId;
-    const isLight = isLightThemeId(effectiveTheme);
-    const dimEnabled = isStageDimEnabled(clip.stageDim);
-    const dimBlurPx =
-      dimEnabled && typeof clip.stageDim === 'object' && clip.stageDim !== null && typeof clip.stageDim.blurPx === 'number'
-        ? clip.stageDim.blurPx
-        : dimEnabled
-          ? isLight
-            ? 0
-            : 8
-          : 0;
-
-    return {
-      clip,
-      startSec: Math.max(0, clip.startSec),
-      endSec: Math.min(timeline.durationSec, Math.max(clip.startSec + 0.05, endSec)),
-      hasVideo: clipContainsVideo(clip),
-      hasBlurStageDim: dimEnabled && dimBlurPx >= 0.15,
-    };
-  });
+  return fps;
 }
 
 function fileFingerprint(absPath: string | null): string {
@@ -256,17 +224,31 @@ function collectReferencedAssetPaths(
 export function buildRenderPlan(options: {
   timeline: Timeline;
   projectDir: string;
+  studioRoot?: string;
+  themeOverride?: string;
+  typography?: unknown;
   aRollSourceAbs?: string;
   fpsOverride?: number;
   bitrate?: string;
 }): RenderPlan {
-  const { timeline, projectDir, aRollSourceAbs, bitrate = '10M' } = options;
+  const { timeline, projectDir, themeOverride, aRollSourceAbs, bitrate = '10M' } = options;
+  const studioRoot = options.studioRoot ?? DEFAULT_STUDIO_ROOT;
+  const effectiveThemeId = themeOverride ?? timeline.themeId;
+  const typographyForHash =
+    options.typography !== undefined
+      ? options.typography
+      : loadChannelProfile(studioRoot).typography ?? null;
+  const globalRuntimeFp = collectGlobalRuntimeFingerprints(studioRoot);
   const fps = options.fpsOverride ?? timeline.fps ?? 30;
   const totalFrames = Math.max(1, Math.round(timeline.durationSec * fps));
   const schedule: CompiledCameraKeyframe[] = buildCameraSchedule(timeline);
-  const clipWindows = computeClipEffectiveWindows(timeline);
+  const clipWindows = computeTimelineClipWindows(timeline, { themeOverride: effectiveThemeId });
   const annotations = timeline.annotationTrack ?? [];
   const hasMatteSandwich = Boolean(timeline.aRoll.matteSrc);
+  const hasBrandBug = Boolean(
+    timeline.stageChrome?.enabled !== false &&
+      (timeline.stageChrome?.brandLogoSrc || timeline.stageChrome?.brandLogoDarkSrc),
+  );
 
   // Collect exact integer frame boundaries for all state transitions
   const boundaryFrames = new Set<number>([0, totalFrames]);
@@ -300,8 +282,8 @@ export function buildRenderPlan(options: {
 
   for (const cw of clipWindows) {
     if (cw.hasVideo || cw.hasBlurStageDim) {
-      addSec(cw.startSec);
-      addSec(cw.endSec);
+      addSec(cw.effectiveStartSec);
+      addSec(cw.effectiveEndSec);
     }
   }
 
@@ -348,7 +330,9 @@ export function buildRenderPlan(options: {
       ? schedule.find((s) => s.segmentId === primarySeg.segmentId)
       : schedule[0];
 
-    const activeClips = clipWindows.filter((cw) => cw.endSec > s0 + EPS && cw.startSec < s1 - EPS);
+    const activeClips = clipWindows.filter(
+      (cw) => cw.effectiveEndSec > s0 + EPS && cw.effectiveStartSec < s1 - EPS,
+    );
     const activeAnns = annotations.filter((a) => a.endSec > s0 + EPS && a.startSec < s1 - EPS);
     const activeSubs = timeline.subtitleTrack.filter((sub) => sub.endSec > s0 + EPS && sub.startSec < s1 - EPS);
 
@@ -396,14 +380,8 @@ export function buildRenderPlan(options: {
         !isSelfARollSrc(seg.backdropMedia!.src),
     );
     const blurStageDimClip = activeClips.find((cw) => cw.hasBlurStageDim);
-    const isFullscreenLayout =
-      primarySeg?.layout === 'full-center' || primarySeg?.layout === 'full-punch-in';
-    const stageDimBlurVal = (() => {
-      if (!blurStageDimClip) return 0;
-      const sd = blurStageDimClip.clip.stageDim;
-      if (typeof sd === 'object' && sd !== null && typeof sd.blurPx === 'number') return sd.blurPx;
-      return 8;
-    })();
+    const isFullscreenLayout = isFullScreenSpeakerLayout(primarySeg?.layout);
+    const stageDimBlurVal = blurStageDimClip?.stageDimBlurPx ?? 0;
     // Fullscreen stageDim blur over A-roll is handled natively in FFmpeg!
     // Only non-fullscreen stageDim blur (e.g. dimming #layer-broll-back behind bright PiP avatar) needs fallback.
     const needsFallbackStageDimBlur = Boolean(aRollVisible && blurStageDimClip && !isFullscreenLayout);
@@ -461,6 +439,9 @@ export function buildRenderPlan(options: {
     } else if (needsFallbackStageDimBlur) {
       mode = 'hyperframes-fallback';
       reason = '非全屏 stageDim 背景虚化窗';
+    } else if (aRollBackdrop && aRollVisible && isReframeWindow) {
+      mode = 'hyperframes-fallback';
+      reason = '原片模糊底床 + reframe-slide 动态变形窗';
     } else if (!aRollVisible && !aRollBackdrop && !hasCrossDissolveARoll) {
       mode = 'chrome-opaque';
       reason = '全屏 B-roll 切页（无 A-roll，JPEG 快捕 + 脏帧去重）';
@@ -474,7 +455,8 @@ export function buildRenderPlan(options: {
       activeAnns.length === 0 &&
       !hasAnyBackdropMedia &&
       !hasCustomScrim &&
-      !hasTopChrome
+      !hasTopChrome &&
+      !hasBrandBug
     ) {
       mode = 'ffmpeg-direct';
       subtitleOnlyOverlay = activeSubs.length > 0;
@@ -504,7 +486,8 @@ export function buildRenderPlan(options: {
       reason,
       segmentIds: activeSegs.map((s) => s.segmentId),
       hasSubtitles: activeSubs.length > 0,
-      hasOverlays: activeClips.length > 0 || activeAnns.length > 0 || hasTopChrome || hasCustomScrim,
+      hasOverlays:
+        activeClips.length > 0 || activeAnns.length > 0 || hasTopChrome || hasCustomScrim || hasBrandBug,
       subtitleOnlyOverlay,
       aRollVisible,
       ...(aRollBackdrop ? { aRollBackdrop } : {}),
@@ -526,6 +509,9 @@ export function buildRenderPlan(options: {
     }
   }
 
+  const aRollMathFp = fileFingerprint(
+    path.join(studioRoot, 'packages', 'runtime', 'aroll-camera-math.js'),
+  );
   const aRollFp = fileFingerprint(aRollSourceAbs ?? null);
   const summary: RenderPlan['summary'] = {
     'ffmpeg-direct': { sliceCount: 0, frameCount: 0, durationSec: 0 },
@@ -549,7 +535,7 @@ export function buildRenderPlan(options: {
       : -1;
     const prevSegForHash = firstSegIdx > 0 ? timeline.aRoll.segments[firstSegIdx - 1] : null;
     const clipsInSlice = clipWindows
-      .filter((cw) => cw.endSec > startSec + EPS && cw.startSec < endSec - EPS)
+      .filter((cw) => cw.effectiveEndSec > startSec + EPS && cw.effectiveStartSec < endSec - EPS)
       .map((cw) => cw.clip);
     const annsInSlice = annotations.filter(
       (a) => a.endSec > startSec + EPS && a.startSec < endSec - EPS,
@@ -564,6 +550,10 @@ export function buildRenderPlan(options: {
       timeline.stageChrome,
       timeline.mascotSrc,
     );
+    const sliceComponentsFp =
+      m.mode === 'ffmpeg-direct' && !m.subtitleOnlyOverlay
+        ? []
+        : collectSliceComponentFingerprints(studioRoot, clipsInSlice, annsInSlice.length > 0);
 
     const hashPayload = JSON.stringify({
       v: HYBRID_RENDER_ENGINE_VERSION,
@@ -573,10 +563,12 @@ export function buildRenderPlan(options: {
       fps,
       w: timeline.width,
       h: timeline.height,
-      themeId: timeline.themeId,
+      themeId: effectiveThemeId,
       subtitleStyle: timeline.subtitleStyle,
       filmTexture: timeline.filmTexture !== false,
+      opticalLens: timeline.opticalLens ?? null,
       bitrate,
+      typography: m.mode === 'ffmpeg-direct' && !m.subtitleOnlyOverlay ? null : typographyForHash,
       speakerFocus: timeline.aRoll.speakerFocus,
       stageChrome: timeline.stageChrome ?? null,
       aRollFp: m.mode === 'chrome-opaque' ? 'unused' : aRollFp,
@@ -586,6 +578,9 @@ export function buildRenderPlan(options: {
       anns: annsInSlice,
       subs: subsInSlice,
       assets: assetPaths.map((p) => fileFingerprint(p)),
+      runtimeFp:
+        m.mode === 'ffmpeg-direct' && !m.subtitleOnlyOverlay ? [aRollMathFp] : globalRuntimeFp,
+      compFp: sliceComponentsFp,
     });
     const sliceHash = crypto.createHash('sha1').update(hashPayload).digest('hex').slice(0, 16);
 

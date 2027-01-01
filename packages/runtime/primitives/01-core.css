@@ -26,12 +26,53 @@
   paint-order: stroke;
 }
 
-.kfp-cursor-hand {
+.kfp-cursor-hand,
+.kfp-cursor-grab {
   fill: var(--kf-color-surface);
   stroke: var(--kf-color-text);
   stroke-width: 2.4;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+.kfp-cursor-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 29;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: var(--kf-font-sans);
+  font-size: 13px;
+  font-weight: var(--kf-weight-bold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-on-accent);
+  box-shadow: 0 8px 20px var(--kf-color-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.kfp-cursor-tag[data-tone="info"] {
+  background: var(--kf-color-info);
+  color: var(--kf-color-on-info);
+}
+
+.kfp-cursor-tag[data-tone="success"] {
+  background: var(--kf-color-success);
+  color: var(--kf-color-on-success);
+}
+
+.kfp-cursor-tag[data-tone="warning"] {
+  background: var(--kf-color-warning);
+  color: var(--kf-color-on-warning);
+}
+
+.kfp-cursor-tag[data-tone="danger"] {
+  background: var(--kf-color-danger);
+  color: var(--kf-color-on-danger);
 }
 
 .kfp-cursor-ripple {

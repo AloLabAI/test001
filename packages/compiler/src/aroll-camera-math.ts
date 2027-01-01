@@ -4,6 +4,10 @@
  * hardware compositing places A-roll pixel-for-pixel identically inside every layout
  * (full-center, full-punch-in, split-*, pip-*, side-feather-*, center-wings, reframe-slide).
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import type { Timeline } from '@studio/schema';
 import type { CompiledCameraKeyframe } from './aroll-camera.ts';
 
@@ -49,192 +53,45 @@ export interface FFmpegARollPlacement {
   dstRect: { x: number; y: number; w: number; h: number };
 }
 
-export const REFRAME_SLIDE_DUR_SEC = 0.46;
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+interface SharedCameraMathApi {
+  REFRAME_SLIDE_DUR_SEC: number;
+  clamp: (v: number, lo: number, hi: number) => number;
+  lerp: (a: number, b: number, t: number) => number;
+  easeOutCubic: (t: number) => number;
+  easeInOutCubic: (t: number) => number;
+  evaluateCameraFrameAt: (
+    schedule: readonly CompiledCameraKeyframe[],
+    focus: SpeakerFocus,
+    srcAspect: number,
+    t: number,
+  ) => EvaluatedCameraFrame;
 }
 
-function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
-}
+const SHARED_MATH_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  'runtime',
+  'aroll-camera-math.js',
+);
 
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
+const sharedMath: SharedCameraMathApi = (() => {
+  const sandbox: Record<string, unknown> = { Math, Number, Array, Object, Boolean };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(SHARED_MATH_PATH, 'utf8'), sandbox, {
+    filename: 'packages/runtime/aroll-camera-math.js',
+  });
+  return sandbox.KFARollCameraMath as SharedCameraMathApi;
+})();
 
-function easeOutCubic(t: number): number {
-  const u = 1 - t;
-  return 1 - u * u * u;
-}
+export const REFRAME_SLIDE_DUR_SEC = sharedMath.REFRAME_SLIDE_DUR_SEC;
 
-function easeOutQuart(t: number): number {
-  const u = 1 - t;
-  return 1 - u * u * u * u;
-}
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function crashZoomMoveScale(localT: number, baseScale: number): number {
-  const restMul = baseScale <= 1.01 ? 1.18 : 1.08;
-  const peakMul = baseScale <= 1.01 ? 1.24 : 1.13;
-  const pushDur = 0.2;
-  if (localT < pushDur) {
-    const u = clamp01(localT / pushDur);
-    const p = u * u * u;
-    return Math.exp(lerp(Math.log(1.0), Math.log(peakMul), p));
-  }
-  const dtFrames = (localT - pushDur) * 30;
-  const rebound =
-    (peakMul - restMul) * Math.exp(-dtFrames / 2.2) * Math.cos((Math.PI * dtFrames) / 5.2);
-  return Math.max(1.0, restMul + (Math.abs(rebound) < 0.0008 ? 0 : rebound));
-}
-
-function evalSingleMove(
-  move: string,
-  localT: number,
-  spanDur: number,
-  baseScale: number,
-  fromScale: number,
-  fromPanX: number,
-  focus: SpeakerFocus,
-): { scale: number; panX: number; blur: number } {
-  const spanP = clamp01(localT / Math.max(0.001, spanDur));
-  let sc = 1;
-  let panX = 0;
-  let blur = 0;
-
-  if (move === 'static') {
-    const settleU = easeOutCubic(clamp01(localT / 0.3));
-    sc = lerp(fromScale, 1.0, settleU);
-    panX = lerp(fromPanX, 0, settleU);
-  } else if (move === 'slow-push') {
-    const pushTarget = Math.min(1.18, Math.max(1.06, fromScale + 0.06));
-    sc = lerp(fromScale, pushTarget, spanP);
-    panX = lerp(fromPanX, 0, easeOutCubic(clamp01(localT / 0.4)));
-  } else if (move === 'slow-pull') {
-    const pullStart = Math.max(fromScale, 1.06);
-    sc = lerp(pullStart, 1.0, spanP);
-    panX = lerp(fromPanX, 0, spanP);
-  } else if (move === 'slow-pan') {
-    sc = Math.max(fromScale, 1.08);
-    panX = lerp(-2.4, 2.4, spanP);
-  } else if (move === 'push-pan-left' || move === 'push-pan-right') {
-    const pushEase = easeOutCubic(clamp01(localT / 0.48));
-    sc = lerp(fromScale, 1.18, pushEase) + lerp(0, 0.03, spanP);
-    const targetPan = ((move === 'push-pan-left' ? 0.28 : 0.72) - focus.x) * 100;
-    panX = lerp(fromPanX, targetPan, pushEase);
-  } else if (move === 'crash-zoom-punch') {
-    sc = crashZoomMoveScale(localT, baseScale);
-    panX = lerp(fromPanX, 0, easeOutCubic(clamp01(localT / 0.2)));
-    if (localT > 0.05 && localT < 0.198) {
-      const cu = clamp01((localT - 0.05) / 0.148);
-      blur = Math.sin(Math.PI * cu) * 2.2 * cu;
-    }
-  } else if (move === 'punch-in') {
-    const targetIn = baseScale <= 1.01 ? 1.12 : 1.0;
-    sc =
-      fromScale === 1.0
-        ? targetIn
-        : lerp(fromScale, targetIn, easeOutCubic(clamp01(localT / 0.22)));
-    panX = lerp(fromPanX, 0, easeOutCubic(clamp01(localT / 0.22)));
-  } else if (move === 'punch-out') {
-    const startOut = Math.max(fromScale, 1.08);
-    sc = lerp(startOut, 1.0, easeOutCubic(clamp01(localT / 0.28)));
-    panX = lerp(fromPanX, 0, easeOutCubic(clamp01(localT / 0.28)));
-  }
-
-  return { scale: sc, panX, blur };
-}
-
-function evalSegmentMove(
-  seg: CompiledCameraKeyframe,
-  localT: number,
-  segDur: number,
-  focus: SpeakerFocus,
-): { scale: number; panX: number; blur: number } {
-  const beats = seg.cameraBeats;
-  if (!Array.isArray(beats) || beats.length === 0) {
-    return evalSingleMove(seg.cameraMove, localT, segDur, seg.rect.scale, 1.0, 0, focus);
-  }
-
-  const stages: Array<{
-    start: number;
-    end: number;
-    dur?: number;
-    move: string;
-    isFirst: boolean;
-  }> = [];
-  if (beats[0]!.atSec > 0.001) {
-    stages.push({
-      start: 0,
-      end: beats[0]!.atSec,
-      move: seg.cameraMove || 'static',
-      isFirst: true,
-    });
-  }
-  for (let bi = 0; bi < beats.length; bi += 1) {
-    const b = beats[bi]!;
-    const nextStart = bi < beats.length - 1 ? beats[bi + 1]!.atSec : segDur;
-    const span =
-      typeof b.durSec === 'number' && b.durSec > 0
-        ? Math.min(nextStart - b.atSec, b.durSec)
-        : Math.max(0.05, nextStart - b.atSec);
-    stages.push({
-      start: b.atSec,
-      end: Math.max(b.atSec + 0.05, nextStart),
-      dur: Math.max(0.05, span),
-      move: b.move,
-      isFirst: bi === 0 && stages.length === 0,
-    });
-  }
-
-  let curSc = 1.0;
-  let curPan = 0;
-  for (let si = 0; si < stages.length; si += 1) {
-    const st = stages[si]!;
-    const stDur = st.dur || Math.max(0.05, st.end - st.start);
-    if (localT >= st.end && si < stages.length - 1) {
-      const endState = evalSingleMove(
-        st.move,
-        stDur,
-        stDur,
-        seg.rect.scale,
-        st.isFirst ? 1.0 : curSc,
-        st.isFirst ? 0 : curPan,
-        focus,
-      );
-      curSc = endState.scale;
-      curPan = endState.panX;
-      continue;
-    }
-    const lt = Math.max(0, localT - st.start);
-    return evalSingleMove(
-      st.move,
-      lt,
-      stDur,
-      seg.rect.scale,
-      st.isFirst ? 1.0 : curSc,
-      st.isFirst ? 0 : curPan,
-      focus,
-    );
-  }
-  return { scale: curSc, panX: curPan, blur: 0 };
-}
-
-function endMoveStateOf(
-  seg: CompiledCameraKeyframe,
-  focus: SpeakerFocus,
-): { scale: number; panX: number; blur: number } {
-  const segDur = Math.max(0.05, seg.endSec - seg.startSec);
-  return evalSegmentMove(seg, segDur, segDur, focus);
-}
+const { clamp, lerp, easeOutCubic, easeInOutCubic } = sharedMath;
 
 /**
  * Evaluates the exact A-roll camera box & lens state at timeline timestamp `t` (seconds),
- * bit-for-bit aligned with `packages/compiler/src/aroll-camera.ts`.
+ * powered by the single shared runtime (`packages/runtime/aroll-camera-math.js`).
  */
 export function evaluateCameraFrameAt(
   schedule: readonly CompiledCameraKeyframe[],
@@ -242,146 +99,7 @@ export function evaluateCameraFrameAt(
   srcAspect: number,
   t: number,
 ): EvaluatedCameraFrame {
-  if (!schedule.length) {
-    return {
-      visible: true,
-      opacity: 1,
-      box: {
-        xPct: 0,
-        yPct: 0,
-        wPct: 100,
-        hPct: 100,
-        radiusPx: 0,
-        featherLeftPct: 0,
-        featherRightPct: 0,
-        featherTopPct: 0,
-        featherBottomPct: 0,
-      },
-      media: {
-        objPosX: focus.x,
-        objPosY: focus.y,
-        effFocusX: focus.x,
-        effFocusY: focus.y,
-        txPct: 0,
-        tyPct: 0,
-        finalScale: 1,
-        blurPx: 0,
-      },
-    };
-  }
-
-  let idx = 0;
-  for (let i = 0; i < schedule.length; i += 1) {
-    if (t >= schedule[i]!.startSec) idx = i;
-  }
-  const cur = schedule[idx]!;
-  const prev = idx > 0 ? schedule[idx - 1]! : cur;
-  const localT = Math.max(0, t - cur.startSec);
-  const segDur = Math.max(0.001, cur.endSec - cur.startSec);
-
-  let blend = 1;
-  if (idx > 0 && cur.transitionIn === 'reframe-slide') {
-    blend = easeInOutCubic(clamp01(localT / REFRAME_SLIDE_DUR_SEC));
-  }
-
-  const xPct = lerp(prev.rect.x, cur.rect.x, blend);
-  const yPct = lerp(prev.rect.y, cur.rect.y, blend);
-  const wPct = lerp(prev.rect.w, cur.rect.w, blend);
-  const hPct = lerp(prev.rect.h, cur.rect.h, blend);
-  const radiusPx = lerp(prev.rect.radiusPx, cur.rect.radiusPx, blend);
-  const featherLeftPct = lerp(prev.rect.featherLeftPct || 0, cur.rect.featherLeftPct || 0, blend);
-  const featherRightPct = lerp(prev.rect.featherRightPct || 0, cur.rect.featherRightPct || 0, blend);
-  const featherTopPct = lerp(prev.rect.featherTopPct || 0, cur.rect.featherTopPct || 0, blend);
-  const featherBottomPct = lerp(
-    prev.rect.featherBottomPct || 0,
-    cur.rect.featherBottomPct || 0,
-    blend,
-  );
-
-  const curMoveState = evalSegmentMove(cur, localT, segDur, focus);
-  let wipeSettleScale = 1;
-  if (idx > 0 && !prev.rect.visible && cur.rect.visible && cur.transitionIn === 'chapter-wipe') {
-    wipeSettleScale = lerp(1.07, 1.0, easeOutQuart(clamp01(localT / 0.48)));
-  }
-
-  const prevEndState = idx > 0 ? endMoveStateOf(prev, focus) : { scale: 1, panX: 0, blur: 0 };
-  const prevFinalScale = prev.rect.scale * prevEndState.scale;
-  const curFinalScale = cur.rect.scale * curMoveState.scale * wipeSettleScale;
-  const finalScale = lerp(prevFinalScale, curFinalScale, blend);
-
-  const prevPip = prev.rect.w < 45 && prev.rect.h < 45 ? 1 : 0;
-  const curPip = cur.rect.w < 45 && cur.rect.h < 45 ? 1 : 0;
-  const pipBlend = lerp(prevPip, curPip, blend);
-  const prevCircle = prevPip && prev.rect.radiusPx > 55 ? 1 : 0;
-  const curCircle = curPip && cur.rect.radiusPx > 55 ? 1 : 0;
-  const circleBlend = lerp(prevCircle, curCircle, blend);
-
-  const safeSrcAspect = Number.isFinite(srcAspect) && srcAspect > 0.05 ? srcAspect : 16 / 9;
-  let circleObjPosX = focus.x;
-  let circleObjPosY = focus.y;
-  let bxFocusAtCircle = focus.x;
-  let byFocusAtCircle = focus.y;
-  const targetCircleY = 0.35;
-
-  if (safeSrcAspect > 1.05) {
-    circleObjPosX = clamp((safeSrcAspect * focus.x - 0.5) / (safeSrcAspect - 1), 0, 1);
-    bxFocusAtCircle = safeSrcAspect * focus.x - (safeSrcAspect - 1) * circleObjPosX;
-  } else if (safeSrcAspect < 0.95) {
-    const vRatio = 1 / Math.max(0.1, safeSrcAspect);
-    circleObjPosY = clamp((vRatio * focus.y - targetCircleY) / (vRatio - 1), 0, 1);
-    byFocusAtCircle = vRatio * focus.y - (vRatio - 1) * circleObjPosY;
-  }
-
-  const objPosX = lerp(focus.x, circleObjPosX, circleBlend);
-  const objPosY = lerp(focus.y, circleObjPosY, circleBlend);
-  const effFocusX = lerp(focus.x, bxFocusAtCircle, circleBlend);
-  const effFocusY = lerp(focus.y, byFocusAtCircle, circleBlend);
-
-  const prevPanX = idx > 0 ? prevEndState.panX : 0;
-  const curPanX = curMoveState.panX;
-  const desiredPanX = lerp(prevPanX, curPanX, blend) * (1 - pipBlend);
-  const maxScaleDelta = Math.max(0, finalScale - 1);
-  const txPct = clamp(
-    (0.5 - effFocusX) * 100 * pipBlend + desiredPanX,
-    -(1 - effFocusX) * maxScaleDelta * 100,
-    effFocusX * maxScaleDelta * 100,
-  );
-  const tyPct = clamp(
-    (targetCircleY - effFocusY) * 100 * pipBlend,
-    -(1 - effFocusY) * maxScaleDelta * 100,
-    effFocusY * maxScaleDelta * 100,
-  );
-
-  let opacity = cur.rect.visible ? 1 : 0;
-  if (idx > 0 && prev.rect.visible !== cur.rect.visible && cur.transitionIn === 'cross-dissolve') {
-    opacity = lerp(prev.rect.visible ? 1 : 0, cur.rect.visible ? 1 : 0, clamp01(localT / 0.3));
-  }
-
-  return {
-    visible: opacity > 0.005,
-    opacity,
-    box: {
-      xPct,
-      yPct,
-      wPct,
-      hPct,
-      radiusPx,
-      featherLeftPct,
-      featherRightPct,
-      featherTopPct,
-      featherBottomPct,
-    },
-    media: {
-      objPosX,
-      objPosY,
-      effFocusX,
-      effFocusY,
-      txPct,
-      tyPct,
-      finalScale,
-      blurPx: curMoveState.blur,
-    },
-  };
+  return sharedMath.evaluateCameraFrameAt(schedule, focus, srcAspect, t);
 }
 
 /**

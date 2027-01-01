@@ -27,12 +27,20 @@ export function handleQaAudioCommand(cmd, projectId, flags) {
   switch (cmd) {
     case 'review-pack': {
       const pDir = projectPath(projectId);
+      const segmentIds =
+        typeof flags.segs === 'string'
+          ? String(flags.segs)
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : undefined;
       const manifest = generateReviewPack({
         studioRoot: STUDIO_ROOT,
         projectDir: pDir,
         videoPath: flags.video ? String(flags.video) : undefined,
         fromSnapshots: Boolean(flags['from-snapshots']),
         intervalSec: flags.interval ? Number(flags.interval) : undefined,
+        segmentIds,
       });
       const outRel = formatDisplayPath(STUDIO_ROOT, path.join(pDir, 'snapshots', 'review'));
       console.log(

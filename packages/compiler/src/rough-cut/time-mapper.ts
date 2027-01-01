@@ -91,6 +91,23 @@ export function formatCuesToSrt(cues: TranscriptCue[]): string {
 }
 
 /**
+ * Quantizes a segment duration to an exact integer number of video frames when `fps` is given.
+ * Keeps video (`-frames:v`), 48kHz audio sample splicing, and `cut-map.json` / subtitles
+ * locked to identical frame boundaries with zero cumulative drift across 100+ rough cuts.
+ */
+export function quantizeSegmentDurationToFps(
+  rawDurSec: number,
+  fps?: number,
+): { frameCount: number | null; durationSec: number } {
+  const safeRaw = Math.max(0.01, rawDurSec);
+  if (typeof fps === 'number' && Number.isFinite(fps) && fps > 0) {
+    const frameCount = Math.max(1, Math.round(safeRaw * fps));
+    return { frameCount, durationSec: frameCount / fps };
+  }
+  return { frameCount: null, durationSec: safeRaw };
+}
+
+/**
  * Builds the canonical `RoughCutMap` handoff artifact linking source video timestamps,
  * edited video timestamps, jump cuts (for downstream visual masking), and BGM mute windows.
  */
@@ -98,6 +115,7 @@ export function buildRoughCutMap(
   plan: RoughCutPlan,
   options: {
     sourceDurationSec: number;
+    videoFps?: number;
     editedVideo?: string;
     editedSrt?: string;
     originalSrt?: string;
@@ -116,10 +134,14 @@ export function buildRoughCutMap(
   let prevWasKeep = false;
 
   for (const seg of plan.segments) {
-    const dur =
+    const rawDur =
       seg.kind === 'gap'
         ? seg.gapDurationSec ?? 0
         : Math.max(0.01, seg.srcEndSec - seg.srcStartSec);
+    const dur =
+      seg.kind === 'gap' && rawDur <= 0
+        ? 0
+        : quantizeSegmentDurationToFps(rawDur, options.videoFps).durationSec;
     const editedStartSec = Number(cursor.toFixed(3));
     const editedEndSec = Number((cursor + dur).toFixed(3));
 
@@ -407,7 +429,7 @@ export function mapTextOverridesToEditedTimeline(
 
 /**
  * Rebuilds clean sentence/clause-level SRT cues from word-level timings,
- * respecting aspect-ratio single-line CJK width caps (`16:9` <= 19 chars, `9:16` <= 13 chars)
+ * strictly respecting aspect-ratio single-line CJK width caps (`16:9` <= 17 chars, `9:16` <= 13 chars)
  * and applying `terms.ts` canonical terminology without altering timestamps.
  */
 export function buildSubtitlesFromWords(
@@ -423,8 +445,7 @@ export function buildSubtitlesFromWords(
   },
 ): RebuiltSubtitlesResult {
   const aspectRatio = options?.aspectRatio ?? '16:9';
-  const maxWeight =
-    options?.maxLineWeight ?? (aspectRatio === '9:16' ? SAFE_ZONES['9:16'].maxCharsPerLine : 19);
+  const maxWeight = options?.maxLineWeight ?? SAFE_ZONES[aspectRatio].maxCharsPerLine;
   const maxPauseBreakSec = options?.maxPauseBreakSec ?? 0.42;
   const maxCueDurationSec = options?.maxCueDurationSec ?? 5.5;
   const seamSet = options?.seamTimestampsSec ?? [];
@@ -487,7 +508,7 @@ export function buildSubtitlesFromWords(
       !crossesSeam(prev[prev.length - 1]!.endSec, grp[0]!.startSec)
     ) {
       const combined = cleanSubtitleText(joinWordTokens([...prev, ...grp].map((x) => x.word)));
-      if (textWeight(combined) <= maxWeight + 1.5) {
+      if (textWeight(combined) <= maxWeight) {
         prev.push(...grp);
         continue;
       }

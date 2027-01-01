@@ -40,8 +40,16 @@ export function listRuntimeModuleFiles(subdir: string, ext: '.js' | '.css'): str
     .map((f) => path.join(dirPath, f));
 }
 
+export function loadRuntimeFile(relPath: string): string {
+  return fs.readFileSync(path.join(RUNTIME_DIR, relPath), 'utf8');
+}
+
+export function emitARollCameraMathScript(): string {
+  return '\n' + loadRuntimeFile('aroll-camera-math.js');
+}
+
 export function emitStageRuntimeScript(): string {
-  return '\n' + fs.readFileSync(path.join(RUNTIME_DIR, 'stage-runtime.js'), 'utf8');
+  return '\n' + loadRuntimeFile('stage-runtime.js');
 }
 
 export function emitPrimitivesJs(): string {
@@ -50,4 +58,23 @@ export function emitPrimitivesJs(): string {
 
 export function emitPrimitivesCss(): string {
   return loadRuntimeBundle('primitives', '.css', 'kf-primitives.css');
+}
+
+/**
+ * Slim primitives bundle (~27 KB vs 224 KB full) containing ONLY 01-core + 01a-annotations
+ * (`createCursor`, `createStrikeLine`, `createCurvedArrow`, `createStickyTag`) for episodes
+ * using `bRoll.annotations` without `mode: "custom"`.
+ */
+export function emitAnnotationPrimitivesJs(): string {
+  const primDir = path.join(RUNTIME_DIR, 'primitives');
+  return ['01-core.js', '01a-annotations.js']
+    .map((f) => fs.readFileSync(path.join(primDir, f), 'utf8'))
+    .join('\n');
+}
+
+export function emitAnnotationPrimitivesCss(): string {
+  const primDir = path.join(RUNTIME_DIR, 'primitives');
+  return ['01-core.css', '01a-annotations.css']
+    .map((f) => fs.readFileSync(path.join(primDir, f), 'utf8'))
+    .join('\n');
 }

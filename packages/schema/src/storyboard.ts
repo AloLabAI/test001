@@ -5,7 +5,7 @@ import {
   SpeakerLayoutPresetSchema,
   TransitionInSchema,
 } from './staging.ts';
-import { AccentOverrideSchema, SubtitleStyleSchema, ThemeIdSchema } from './project.ts';
+import { AccentOverrideSchema, OpticalLensConfigSchema, SubtitleStyleSchema, ThemeIdSchema } from './project.ts';
 import { AudioPlanSchema } from './audio.ts';
 import {
   BackdropMediaSchema,
@@ -22,20 +22,24 @@ import {
   SubTabsSchema,
 } from './timeline.ts';
 
-export const SceneBeatSchema = z.object({
-  atSec: z.number().min(0),
-  label: z.string().min(1),
-});
+export const SceneBeatSchema = z
+  .object({
+    atSec: z.number().min(0),
+    label: z.string().min(1),
+  })
+  .strict();
 export type SceneBeat = z.infer<typeof SceneBeatSchema>;
 
-export const RequiredUserInputSchema = z.object({
-  field: z.string().min(1),
-  kind: z.enum(['image', 'video', 'number', 'text', 'brand-asset']),
-  prompt: z.string().min(1),
-  suggestedFormat: z.string().optional(),
-  fallbackIfSkipped: z.string().min(1),
-  resolvedValue: z.string().optional(),
-});
+export const RequiredUserInputSchema = z
+  .object({
+    field: z.string().min(1),
+    kind: z.enum(['image', 'video', 'number', 'text', 'brand-asset']),
+    prompt: z.string().min(1),
+    suggestedFormat: z.string().optional(),
+    fallbackIfSkipped: z.string().min(1),
+    resolvedValue: z.string().optional(),
+  })
+  .strict();
 export type RequiredUserInput = z.infer<typeof RequiredUserInputSchema>;
 
 export const BRollOverlaySchema = z
@@ -71,6 +75,7 @@ export const BRollOverlaySchema = z
     /** Manual type-scale override for this overlay slot (default: automatic slot-aware scale). */
     typeScale: z.number().min(0.8).max(2.2).optional(),
   })
+  .strict()
   .superRefine((val, ctx) => {
     if (typeof val.endOffsetSec === 'number' && val.endOffsetSec <= val.startOffsetSec) {
       ctx.addIssue({
@@ -107,6 +112,7 @@ export const BRollSequenceItemSchema = z
     props: z.record(z.unknown()).default({}),
     typeScale: z.number().min(0.8).max(2.2).optional(),
   })
+  .strict()
   .superRefine((val, ctx) => {
     if (typeof val.endOffsetSec === 'number' && val.endOffsetSec <= val.startOffsetSec) {
       ctx.addIssue({
@@ -144,6 +150,7 @@ export const BRollPlanSchema = z
     /** Zero-code stage-level cursor, curved arrows & tilted sticky-note callouts over any component. */
     annotations: StageAnnotationsSchema.optional(),
   })
+  .strict()
   .superRefine((val, ctx) => {
     if (Array.isArray(val.sequence) && val.sequence.length > 0) {
       for (let i = 0; i < val.sequence.length - 1; i += 1) {
@@ -176,10 +183,11 @@ export type BRollPlan = z.infer<typeof BRollPlanSchema>;
 
 /**
  * Composition recipes (channel-style-guide.md): pick the shot's layout recipe first, then fill slots.
- *   hero-type R1 巨字宣言 · speaker-sidebar R2 真人侧栏 · text-window R3 左文右窗
- *   tutorial-console R4 教程控制台 · triptych R5 三联 · chapter-page R6 章节页
+ *   pure-speaker R0 纯人像呼吸 · hero-type R1 巨字宣言 · speaker-sidebar R2 真人侧栏
+ *   text-window R3 左文右窗 · tutorial-console R4 教程控制台 · triptych R5 三联 · chapter-page R6 章节页
  */
 export const CompositionRecipeSchema = z.enum([
+  'pure-speaker',
   'hero-type',
   'speaker-sidebar',
   'text-window',
@@ -201,9 +209,11 @@ export const StoryboardSegmentSchema = z
     recipe: CompositionRecipeSchema.optional(),
     accentOverride: AccentOverrideSchema.optional(),
     themeOverride: ThemeIdSchema.optional(),
+    opticalLens: OpticalLensConfigSchema.optional(),
     backdropMedia: BackdropMediaSchema.optional(),
     sectionHeader: SectionHeaderSchema.optional(),
-    transcriptExcerpt: z.string().min(1),
+    /** Optional excerpt — when omitted, storyboard-md & suggest auto-derive it from transcript.json cues. */
+    transcriptExcerpt: z.string().min(1).optional(),
     visualSubject: z.string().min(1),
     speakerLayout: SpeakerLayoutPresetSchema,
     layoutRationale: z.string().min(1),
@@ -215,6 +225,7 @@ export const StoryboardSegmentSchema = z
     subtitleEmphasisWords: z.array(z.string()).default([]),
     requiredUserInputs: z.array(RequiredUserInputSchema).default([]),
   })
+  .strict()
   .superRefine((seg, ctx) => {
     const segDur = seg.endSec - seg.startSec;
     if (Array.isArray(seg.cameraBeats) && seg.cameraBeats.length > 0) {
@@ -239,30 +250,47 @@ export const StoryboardSegmentSchema = z
   });
 export type StoryboardSegment = z.infer<typeof StoryboardSegmentSchema>;
 
-export const GlobalMotifSchema = z.object({
-  id: z.string().min(1),
-  label: z.string().min(1),
-  items: z.array(z.string().min(1)).min(2).max(12),
-});
+export const GlobalMotifSchema = z
+  .object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    items: z.array(z.string().min(1)).min(2).max(12),
+  })
+  .strict();
 export type GlobalMotif = z.infer<typeof GlobalMotifSchema>;
 
 export const PacingProfileSchema = z.enum(['standard', 'fast-tech', 'deep-dive']);
 export type PacingProfile = z.infer<typeof PacingProfileSchema>;
 
-export const StoryboardSchema = z.object({
-  version: z.literal('1.0'),
-  projectId: z.string().min(1),
-  title: z.string().min(1),
-  aspectRatio: AspectRatioSchema,
-  themeId: ThemeIdSchema.optional(),
-  subtitleStyle: SubtitleStyleSchema.optional(),
-  pacingProfile: PacingProfileSchema.optional(),
-  motif: GlobalMotifSchema.optional(),
-  durationSec: z.number().positive(),
-  approvedByUser: z.boolean().default(false),
-  directorNotes: z.array(z.string()).min(1),
-  stageChrome: StageChromeConfigSchema.optional(),
-  audio: AudioPlanSchema.optional(),
-  segments: z.array(StoryboardSegmentSchema).min(1),
-});
+/** Optional top-down director blueprint declaring episode visual palette, breathing & evidence plan before per-segment authoring. */
+export const DirectorPlanSchema = z
+  .object({
+    visualPalette: z.array(z.string().min(1)).max(16).optional(),
+    highlightSpans: z.array(z.string().min(1)).max(6).optional(),
+    breatherStrategy: z.string().min(1).optional(),
+    evidenceNotes: z.string().min(1).optional(),
+  })
+  .strict();
+export type DirectorPlan = z.infer<typeof DirectorPlanSchema>;
+
+export const StoryboardSchema = z
+  .object({
+    version: z.literal('1.0'),
+    projectId: z.string().min(1),
+    title: z.string().min(1),
+    aspectRatio: AspectRatioSchema,
+    themeId: ThemeIdSchema.optional(),
+    opticalLens: OpticalLensConfigSchema.optional(),
+    subtitleStyle: SubtitleStyleSchema.optional(),
+    pacingProfile: PacingProfileSchema.optional(),
+    motif: GlobalMotifSchema.optional(),
+    directorPlan: DirectorPlanSchema.optional(),
+    durationSec: z.number().positive(),
+    approvedByUser: z.boolean().default(false),
+    directorNotes: z.array(z.string()).min(1),
+    stageChrome: StageChromeConfigSchema.optional(),
+    audio: AudioPlanSchema.optional(),
+    segments: z.array(StoryboardSegmentSchema).min(1),
+  })
+  .strict();
 export type Storyboard = z.infer<typeof StoryboardSchema>;

@@ -6,7 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { decodeFfmpegMonoFloat32 } from '../ffmpeg-pcm.ts';
 
 export interface AnchorOffsetEstimate {
   atSec: number;
@@ -169,12 +170,19 @@ export function estimateThreePointAudioOffsetMs(
 }
 
 function decodeMono16kFloat32(mediaPath: string): Float32Array {
-  const raw = execFileSync(
-    'ffmpeg',
-    ['-v', 'error', '-i', mediaPath, '-vn', '-ac', '1', '-ar', String(ALIGN_SR), '-f', 'f32le', '-'],
-    { maxBuffer: 128 * 1024 * 1024 },
-  );
-  return new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
+  return decodeFfmpegMonoFloat32([
+    '-v',
+    'error',
+    '-i',
+    mediaPath,
+    '-vn',
+    '-ac',
+    '1',
+    '-ar',
+    String(ALIGN_SR),
+    '-f',
+    'f32le',
+  ]);
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   type Timeline,
 } from '@studio/schema';
 import { buildCameraSchedule, emitARollCameraScript } from './aroll-camera.ts';
+import { computeClipEffectiveWindow, inferFocalStageRect } from './clip-windows.ts';
 import { extractClipMediaRefs, isMediaRequiredComponent } from './media-slots.ts';
 import { emitPreviewToolbarScript } from './preview-toolbar.ts';
 import { copyFileFast } from './fs-utils.ts';
@@ -17,7 +18,12 @@ import { probeImageDimensions } from './image-probe.ts';
 import { emitSlotMountChoreographyScript } from './slot-effects.ts';
 import { emitStageAnnotationsScript } from './stage-annotations.ts';
 import { emitFilmTextureScript, emitSubtitleRuntimeScript } from './runtime-scripts.ts';
-import { emitPrimitivesCss, emitPrimitivesJs } from './runtime-bundles.ts';
+import {
+  emitAnnotationPrimitivesCss,
+  emitAnnotationPrimitivesJs,
+  emitPrimitivesCss,
+  emitPrimitivesJs,
+} from './runtime-bundles.ts';
 import { loadTranscriptWords } from './srt-parser.ts';
 import {
   buildAudioPreviewProxy,
@@ -54,6 +60,8 @@ export interface CompileOptions {
   renderConform?: 'smart' | 'full';
   /** Slot-aware type scale config (defaults to channel-profile.json `typography`) */
   typography?: Partial<TypeScaleConfig>;
+  /** When true, embeds external words.json into STAGE_DATA.words even without custom components (default: auto for custom/inline words) */
+  includeStageWords?: boolean;
 }
 
 export interface CompileResult {
@@ -143,16 +151,45 @@ function copyProjectAssetsFiltered(
   return copiedAny;
 }
 
+function swapDirAtomically(stageDir: string, targetDir: string): void {
+  const backupDir = `${targetDir}.bak-${process.pid}-${Date.now()}`;
+  const hadExisting = fs.existsSync(targetDir);
+  if (hadExisting) {
+    fs.renameSync(targetDir, backupDir);
+  }
+  try {
+    fs.renameSync(stageDir, targetDir);
+  } catch (err) {
+    if (hadExisting && fs.existsSync(backupDir) && !fs.existsSync(targetDir)) {
+      try {
+        fs.renameSync(backupDir, targetDir);
+      } catch {
+        // best-effort rollback
+      }
+    }
+    throw err;
+  }
+  if (hadExisting) {
+    fs.rmSync(backupDir, { recursive: true, force: true });
+  }
+}
+
 export function compileTimelineToHyperFrames(options: CompileOptions): CompileResult {
   const parsed = TimelineSchema.parse(options.timeline);
   const motionEngine = options.motionEngineOverride ?? parsed.motionEngine;
   const themeId = options.themeOverride ?? parsed.themeId;
 
-  const outDir = path.join(options.projectDir, 'dist-hf');
-  fs.rmSync(outDir, { recursive: true, force: true });
+  const finalOutDir = path.join(options.projectDir, 'dist-hf');
+  fs.mkdirSync(options.projectDir, { recursive: true });
+  const outDir = path.join(
+    options.projectDir,
+    `.dist-hf.staging-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  );
   fs.mkdirSync(path.join(outDir, 'assets'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'runtime'), { recursive: true });
   fs.mkdirSync(path.join(outDir, 'themes'), { recursive: true });
+
+  try {
 
   // 1. Copy A-roll video into dist-hf/assets/a-roll.mp4
   const aRollCandidates = [
@@ -218,7 +255,8 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
   const hasCustom = parsed.bRollTrack.some((c) => c.mode === 'custom');
   const hasAnnotations = Boolean(parsed.annotationTrack && parsed.annotationTrack.length > 0);
   const omitUnused = options.omitUnusedPrimitives ?? true;
-  const needsPrimitives = !omitUnused || hasCustom || hasAnnotations;
+  const needsFullPrimitives = !omitUnused || hasCustom;
+  const needsPrimitives = needsFullPrimitives || hasAnnotations;
   if (motionEngine === 'mit') {
     fs.copyFileSync(
       path.join(options.studioRoot, 'packages', 'runtime', 'kf-timeline.js'),
@@ -229,9 +267,24 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
     path.join(options.studioRoot, 'packages', 'runtime', 'stage-runtime.js'),
     path.join(outDir, 'runtime', 'stage-runtime.js'),
   );
-  if (needsPrimitives) {
+  if (needsFullPrimitives) {
     fs.writeFileSync(path.join(outDir, 'runtime', 'kf-primitives.js'), emitPrimitivesJs(), 'utf8');
-    fs.writeFileSync(path.join(outDir, 'runtime', 'kf-primitives.css'), scaleComponentCss(emitPrimitivesCss()), 'utf8');
+    fs.writeFileSync(
+      path.join(outDir, 'runtime', 'kf-primitives.css'),
+      scaleComponentCss(emitPrimitivesCss()),
+      'utf8',
+    );
+  } else if (hasAnnotations) {
+    fs.writeFileSync(
+      path.join(outDir, 'runtime', 'kf-primitives.js'),
+      emitAnnotationPrimitivesJs(),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(outDir, 'runtime', 'kf-primitives.css'),
+      scaleComponentCss(emitAnnotationPrimitivesCss()),
+      'utf8',
+    );
   }
   fs.copyFileSync(
     path.join(options.studioRoot, 'packages', 'themes', 'extra-themes.css'),
@@ -330,51 +383,6 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
   const pxScale = computePxScale(stageSize, typographyConfig);
   const typeCapPx = computeTypeCapPx(stageSize, typographyConfig);
   const cameraSchedule = buildCameraSchedule(parsed);
-  const isFullScreenLayout = (layout?: string) =>
-    layout === 'full-center' || layout === 'full-punch-in';
-  const isPipLayout = (layout?: string) =>
-    layout === 'pip-corner' ||
-    layout === 'pip-canvas' ||
-    layout === 'pip-canvas-right' ||
-    layout === 'pip-rect-right' ||
-    layout === 'pip-rect-left';
-  const OVERLAY_PIP_EXPAND_DELAY_SEC = 0.36;
-
-  const inferFocalStageRect = (
-    clip: Timeline['bRollTrack'][number],
-    slotRect: { x: number; y: number; w: number; h: number },
-  ): { x: number; y: number; w: number; h: number } => {
-    const projectBox = (raw: unknown): { x: number; y: number; w: number; h: number } | null => {
-      if (!raw || typeof raw !== 'object') return null;
-      const b = raw as Record<string, unknown>;
-      const bx = Number(b.x);
-      const by = Number(b.y);
-      const bw = Number(b.w);
-      const bh = Number(b.h);
-      if (![bx, by, bw, bh].every(Number.isFinite) || bw <= 0 || bh <= 0) return null;
-      return {
-        x: Number((slotRect.x + (bx / 100) * slotRect.w).toFixed(2)),
-        y: Number((slotRect.y + (by / 100) * slotRect.h).toFixed(2)),
-        w: Number(((bw / 100) * slotRect.w).toFixed(2)),
-        h: Number(((bh / 100) * slotRect.h).toFixed(2)),
-      };
-    };
-    if (clip.props && (clip.componentId === 'media-crash-zoom' || clip.componentId === 'media-stage')) {
-      const p = clip.props as Record<string, unknown>;
-      const rawFocus = p.focus;
-      const focusList = Array.isArray(rawFocus) ? rawFocus : rawFocus && typeof rawFocus === 'object' ? [rawFocus] : [];
-      const inferred =
-        projectBox(p.target) ??
-        projectBox(focusList[focusList.length - 1]);
-      if (inferred) return inferred;
-    }
-    return {
-      x: Number((slotRect.x + slotRect.w * 0.26).toFixed(2)),
-      y: Number((slotRect.y + slotRect.h * 0.26).toFixed(2)),
-      w: Number((slotRect.w * 0.48).toFixed(2)),
-      h: Number((slotRect.h * 0.48).toFixed(2)),
-    };
-  };
 
   const compiledClips = parsed.bRollTrack.map((clip) => {
     const safeRect = resolveSlotRect(parsed, clip);
@@ -436,78 +444,17 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
       computeSlotTypeScale(safeRect, stageSize, typographyConfig, clip.typeScale),
       typeof clip.typeScale === 'number',
     );
-    const segIdx = parsed.aRoll.segments.findIndex((s) => s.segmentId === clip.segmentId);
-    const prevSeg = segIdx > 0 ? parsed.aRoll.segments[segIdx - 1] : null;
-    const currSeg = segIdx >= 0 ? parsed.aRoll.segments[segIdx] : null;
-    const afterSeg = parsed.aRoll.segments.find((s) => s.startSec >= clip.endSec - 0.05) ?? null;
-    const holdBehindExpand =
-      rect.layer === 'back' &&
-      afterSeg?.transitionIn === 'reframe-slide' &&
-      isFullScreenLayout(afterSeg.layout);
-    const isCurtainExit = clip.exitEffect === 'curtain-up';
-    const isCarouselExit =
-      clip.exitEffect === 'carousel-left' ||
-      clip.exitEffect === 'carousel-right' ||
-      clip.exitEffect === 'carousel-up' ||
-      clip.exitEffect === 'carousel-down';
-    const endsAtStageEnd = clip.endSec >= parsed.durationSec - 0.01;
     const resolvedSharedOut =
       clip.sharedTransition &&
       (clip.sharedTransition.mode === 'zoom-into-target' || clip.sharedTransition.mode === 'extract-box') &&
       !clip.sharedTransition.targetRect
         ? { ...clip.sharedTransition, targetRect: inferFocalStageRect(clip, rect) }
         : clip.sharedTransition;
-    const isExitShared = Boolean(
-      resolvedSharedOut && resolvedSharedOut.mode !== 'expand-from' && resolvedSharedOut.role !== 'enter',
-    );
-    const keepThroughSegment =
-      isExitShared &&
-      resolvedSharedOut &&
-      (resolvedSharedOut.mode === 'demote-backdrop' ||
-        resolvedSharedOut.mode === 'dock' ||
-        (resolvedSharedOut.mode === 'absorb' && resolvedSharedOut.keepSource === true)) &&
-      currSeg &&
-      clip.endSec < currSeg.endSec - 0.05;
-    const defaultKeepEnd =
-      keepThroughSegment && currSeg ? currSeg.endSec : clip.endSec + (resolvedSharedOut?.durSec ?? 0.48);
-    const sharedEnd =
-      isExitShared && resolvedSharedOut
-        ? Math.max(
-            clip.endSec + resolvedSharedOut.durSec,
-            resolvedSharedOut.keepVisibleUntilSec ?? defaultKeepEnd,
-          )
-        : clip.endSec;
-    const effectiveEndSec = isExitShared
-      ? Math.min(parsed.durationSec, Number(sharedEnd.toFixed(3)))
-      : isCurtainExit || holdBehindExpand || (isCarouselExit && !endsAtStageEnd)
-        ? Math.min(parsed.durationSec, Number((clip.endSec + 0.46).toFixed(3)))
-        : clip.endSec;
-
-    const rawCues = Array.isArray(clip.props?.cues)
-      ? (clip.props.cues as unknown[]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
-      : [];
-    const maxCue = rawCues.length > 0 ? Math.max(...rawCues) : -1;
-    const remainingIfDelayed = clip.endSec - (clip.startSec + OVERLAY_PIP_EXPAND_DELAY_SEC);
-    const delayOverlayAfterPipExpand =
-      !clip.sharedTransitionIn &&
-      clip.slotPlacement.startsWith('overlay-') &&
-      isPipLayout(prevSeg?.layout) &&
-      currSeg?.transitionIn === 'reframe-slide' &&
-      isFullScreenLayout(currSeg.layout) &&
-      remainingIfDelayed >= 1.2 &&
-      (maxCue < 0 || maxCue + 0.2 < remainingIfDelayed);
-
-    const effectiveStartSec = delayOverlayAfterPipExpand
-      ? Number((clip.startSec + OVERLAY_PIP_EXPAND_DELAY_SEC).toFixed(3))
-      : clip.startSec;
-    const effectiveAnimateDurSec = delayOverlayAfterPipExpand
-      ? Number(
-          Math.max(
-            maxCue >= 0 ? maxCue + 0.15 : 0.4,
-            Math.min(clip.animateDurSec, Math.max(0.4, remainingIfDelayed - 0.12)),
-          ).toFixed(3),
-        )
-      : clip.animateDurSec;
+    const timing = computeClipEffectiveWindow(parsed, clip, {
+      rectLayer: rect.layer,
+      resolvedSharedOut,
+      themeOverride: themeId,
+    });
 
     return {
       ...clip,
@@ -515,10 +462,10 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
       ...(resolvedSharedOut ? { sharedTransition: resolvedSharedOut } : {}),
       rect,
       typeScale,
-      holdBehindExpand,
-      effectiveStartSec,
-      effectiveAnimateDurSec,
-      effectiveEndSec,
+      holdBehindExpand: timing.holdBehindExpand,
+      effectiveStartSec: timing.effectiveStartSec,
+      effectiveAnimateDurSec: timing.effectiveAnimateDurSec,
+      effectiveEndSec: timing.effectiveEndSec,
     };
   });
 
@@ -700,6 +647,15 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
   };
 
   const filmTextureEnabled = parsed.filmTexture !== false;
+  const isOpticalActive = (cfg: unknown): boolean => {
+    if (!cfg || cfg === 'off') return false;
+    if (typeof cfg === 'object' && (cfg as { preset?: string }).preset === 'off') return false;
+    return true;
+  };
+  const hasOpticalLens =
+    isOpticalActive(parsed.opticalLens) ||
+    parsed.aRoll.segments.some((s) => isOpticalActive(s.opticalLens));
+  const mountFilmTextureLayer = filmTextureEnabled || hasOpticalLens;
   const isStepperStyle = parsed.stageChrome?.style === 'stepper';
   const showTopBar = Boolean(parsed.stageChrome?.enabled !== false && parsed.stageChrome && !isStepperStyle);
   const resolvedBrandLogoSrc = resolveAndCopyOptionalAsset(parsed.stageChrome?.brandLogoSrc);
@@ -731,10 +687,15 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
 
   const subtitleStyle = parsed.subtitleStyle ?? 'dark-pill';
   const resolvedMascotSrc = resolveAndCopyOptionalAsset(parsed.mascotSrc);
-  const stageWords =
-    parsed.words && parsed.words.length > 0
+  const shouldEmbedWords =
+    Boolean(parsed.words && parsed.words.length > 0) ||
+    hasCustom ||
+    options.includeStageWords === true;
+  const stageWords = shouldEmbedWords
+    ? parsed.words && parsed.words.length > 0
       ? parsed.words
-      : loadTranscriptWords(options.projectDir, parsed.wordsPath);
+      : loadTranscriptWords(options.projectDir, parsed.wordsPath)
+    : [];
 
   const usedSlotEffects = new Set<string>();
   for (const c of compiledClips) {
@@ -750,34 +711,34 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
     }
   }
 
+  const stageDataJson = JSON.stringify({
+    title: parsed.title,
+    width: parsed.width,
+    height: parsed.height,
+    durationSec: parsed.durationSec,
+    themeId,
+    subtitleStyle,
+    mascotSrc: resolvedMascotSrc,
+    aspectRatio: parsed.aspectRatio,
+    filmTexture: filmTextureEnabled,
+    opticalLens: parsed.opticalLens ?? null,
+    stageChrome: parsed.stageChrome ?? null,
+    speakerFocus: parsed.aRoll.speakerFocus,
+    aRollSegments: parsed.aRoll.segments,
+    backdropItems: resolvedBackdropItems,
+    proxies,
+    cameraSchedule,
+    clips: compiledClips,
+    annotations: parsed.annotationTrack ?? [],
+    subtitles: parsed.subtitleTrack,
+    ...(stageWords.length > 0 ? { words: stageWords } : {}),
+  });
+  const stageDataFormatted = `${stageDataJson.slice(0, -1)}\n}`;
+
   const stageJs = `(function () {
   'use strict';
 
-  var STAGE_DATA = ${JSON.stringify(
-    {
-      title: parsed.title,
-      width: parsed.width,
-      height: parsed.height,
-      durationSec: parsed.durationSec,
-      themeId,
-      subtitleStyle,
-      mascotSrc: resolvedMascotSrc,
-      aspectRatio: parsed.aspectRatio,
-      filmTexture: filmTextureEnabled,
-      stageChrome: parsed.stageChrome ?? null,
-      speakerFocus: parsed.aRoll.speakerFocus,
-      aRollSegments: parsed.aRoll.segments,
-      backdropItems: resolvedBackdropItems,
-      proxies,
-      cameraSchedule,
-      clips: compiledClips,
-      annotations: parsed.annotationTrack ?? [],
-      subtitles: parsed.subtitleTrack,
-      words: stageWords,
-    },
-    null,
-    2,
-  )};
+  var STAGE_DATA = ${stageDataFormatted};
 
   var rootEl = document.getElementById('root');
   window.__STUDIO_MASCOT_SRC__ = STAGE_DATA.mascotSrc || '';
@@ -815,7 +776,7 @@ export function compileTimelineToHyperFrames(options: CompileOptions): CompileRe
   setupSegmentAccent(tl, STAGE_DATA.durationSec, STAGE_DATA.aRollSegments);
 ${emitSlotMountChoreographyScript(easeTokens, { usedEffects: usedSlotEffects })}
   ${hasAnnotations ? 'setupStageAnnotations(tl, STAGE_DATA.durationSec, STAGE_DATA.annotations, STAGE_DATA.aspectRatio);' : ''}
-  setupFilmTexture(tl, STAGE_DATA.durationSec, STAGE_DATA.filmTexture);
+  setupFilmTexture(tl, STAGE_DATA.durationSec, STAGE_DATA.filmTexture, STAGE_DATA.opticalLens, STAGE_DATA.aRollSegments);
   setupSubtitles(tl, STAGE_DATA.durationSec, STAGE_DATA.subtitles);
 
   // Ensure total duration matches video length cleanly
@@ -1017,10 +978,11 @@ ${focusSlotHtml}
 ${stageChromeHtml}
     <div id="layer-transitions" aria-hidden="true" data-layout-allow-overlap="true"></div>
 ${
-  filmTextureEnabled
+  mountFilmTextureLayer
     ? `
-    <div id="layer-film-texture" aria-hidden="true">
-      <div id="studio-grain" class="studio-grain"></div>
+    <div id="layer-film-texture" aria-hidden="true" data-layout-ignore="true">
+      ${filmTextureEnabled ? '<div id="studio-grain" class="studio-grain"></div>' : ''}
+      ${hasOpticalLens ? '<div id="studio-optical" class="studio-optical"><div id="studio-optical-screen" class="studio-optical-screen"></div><div class="studio-optical-chroma"></div><div class="studio-optical-glint"></div></div>' : ''}
       <div class="studio-vignette"></div>
     </div>`
     : ''
@@ -1042,12 +1004,15 @@ ${componentScriptTags}
 </html>
 `;
 
-  const indexHtmlPath = path.join(outDir, 'index.html');
-  fs.writeFileSync(indexHtmlPath, indexHtml, 'utf8');
+  const stagedHtmlPath = path.join(outDir, 'index.html');
+  fs.writeFileSync(stagedHtmlPath, indexHtml, 'utf8');
+
+  // Atomic swap: only replace existing dist-hf/ once the entire build succeeds
+  swapDirAtomically(outDir, finalOutDir);
 
   return {
-    outDir,
-    indexHtmlPath,
+    outDir: finalOutDir,
+    indexHtmlPath: path.join(finalOutDir, 'index.html'),
     motionEngine,
     themeId,
     componentIds,
@@ -1056,4 +1021,8 @@ ${componentScriptTags}
     proxies,
     audioProxy,
   };
+  } catch (err) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+    throw err;
+  }
 }

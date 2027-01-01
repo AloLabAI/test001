@@ -8,7 +8,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { decodeFfmpegStereoFloat32 } from '../ffmpeg-pcm.ts';
 import type {
   RoughCutMap,
   RoughCutPlan,
@@ -16,7 +17,7 @@ import type {
 } from '@studio/schema';
 import { writeWav16Stereo } from '../sfx-lib.ts';
 import type { RoughCutAuditReport } from './acoustic-guard.ts';
-import { formatSecToClock } from './time-mapper.ts';
+import { formatSecToClock, quantizeSegmentDurationToFps } from './time-mapper.ts';
 
 export const PREVIEW_AUDIO_SR = 48000;
 
@@ -47,18 +48,9 @@ function decodeStereo48k(mediaPath: string, range?: { startSec: number; endSec: 
   if (range) {
     args.push('-t', Math.max(0.02, range.endSec - range.startSec).toFixed(4));
   }
-  args.push('-vn', '-ac', '2', '-ar', String(PREVIEW_AUDIO_SR), '-f', 'f32le', '-');
+  args.push('-vn', '-ac', '2', '-ar', String(PREVIEW_AUDIO_SR), '-f', 'f32le');
 
-  const raw = execFileSync('ffmpeg', args, { maxBuffer: 512 * 1024 * 1024 });
-  const floats = new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
-  const frames = Math.floor(floats.length / 2);
-  const left = new Float32Array(frames);
-  const right = new Float32Array(frames);
-  for (let i = 0; i < frames; i += 1) {
-    left[i] = floats[i * 2]!;
-    right[i] = floats[i * 2 + 1]!;
-  }
-  return { left, right };
+  return decodeFfmpegStereoFloat32(args);
 }
 
 /**
@@ -69,9 +61,11 @@ export function spliceStereoPcmByPlan(params: {
   sourceRight: Float32Array;
   plan: RoughCutPlan;
   sampleRate?: number;
+  videoFps?: number;
   insertAudioBySegmentId?: Map<string, { left: Float32Array; right: Float32Array }>;
 }): { left: Float32Array; right: Float32Array; seamFadeCount: number; durationSec: number } {
   const sr = params.sampleRate ?? PREVIEW_AUDIO_SR;
+  const videoFps = params.videoFps;
   const { sourceLeft, sourceRight, plan } = params;
   const defaultFadeMs = plan.pacingPolicy.seamFadeMs;
 
@@ -86,7 +80,8 @@ export function spliceStereoPcmByPlan(params: {
     const next = i + 1 < plan.segments.length ? plan.segments[i + 1]! : null;
 
     if (seg.kind === 'gap') {
-      const frames = Math.max(1, Math.round((seg.gapDurationSec ?? 0) * sr));
+      const gapDur = quantizeSegmentDurationToFps(seg.gapDurationSec ?? 0, videoFps).durationSec;
+      const frames = Math.max(1, Math.round(gapDur * sr));
       chunksL.push(new Float32Array(frames));
       chunksR.push(new Float32Array(frames));
       totalFrames += frames;
@@ -94,7 +89,8 @@ export function spliceStereoPcmByPlan(params: {
     }
 
     if (seg.kind === 'insert') {
-      const targetFrames = Math.max(1, Math.round((seg.srcEndSec - seg.srcStartSec) * sr));
+      const insDur = quantizeSegmentDurationToFps(seg.srcEndSec - seg.srcStartSec, videoFps).durationSec;
+      const targetFrames = Math.max(1, Math.round(insDur * sr));
       const inserted = seg.insertHasAudio ? params.insertAudioBySegmentId?.get(seg.id) : undefined;
       const outL = new Float32Array(targetFrames);
       const outR = new Float32Array(targetFrames);
@@ -121,15 +117,16 @@ export function spliceStereoPcmByPlan(params: {
     // kind === 'keep'
     const sFrame = Math.max(0, Math.min(sourceLeft.length, Math.round(seg.srcStartSec * sr)));
     const eFrame = Math.max(sFrame, Math.min(sourceLeft.length, Math.round(seg.srcEndSec * sr)));
-    const expectedFrames = Math.max(1, Math.round((seg.srcEndSec - seg.srcStartSec) * sr));
+    const keepDur = quantizeSegmentDurationToFps(seg.srcEndSec - seg.srcStartSec, videoFps).durationSec;
+    const expectedFrames = Math.max(1, Math.round(keepDur * sr));
     const sliceLen = eFrame - sFrame;
+    const activeFrames = Math.min(expectedFrames, sliceLen);
 
     const segL = new Float32Array(expectedFrames);
     const segR = new Float32Array(expectedFrames);
-    if (sliceLen > 0) {
-      const nCopy = Math.min(expectedFrames, sliceLen);
-      segL.set(sourceLeft.subarray(sFrame, sFrame + nCopy));
-      segR.set(sourceRight.subarray(sFrame, sFrame + nCopy));
+    if (activeFrames > 0) {
+      segL.set(sourceLeft.subarray(sFrame, sFrame + activeFrames));
+      segR.set(sourceRight.subarray(sFrame, sFrame + activeFrames));
     }
 
     const contiguousFromPrev =
@@ -139,7 +136,7 @@ export function spliceStereoPcmByPlan(params: {
 
     if (!contiguousFromPrev) {
       const fadeInMs = seg.fadeInMs ?? defaultFadeMs;
-      const nFade = Math.min(Math.floor(expectedFrames / 2), Math.round((fadeInMs / 1000) * sr));
+      const nFade = Math.min(Math.floor(activeFrames / 2), Math.round((fadeInMs / 1000) * sr));
       if (nFade > 0) {
         for (let k = 0; k < nFade; k += 1) {
           const g = k / nFade;
@@ -152,11 +149,11 @@ export function spliceStereoPcmByPlan(params: {
 
     if (!contiguousToNext) {
       const fadeOutMs = seg.fadeOutMs ?? defaultFadeMs;
-      const nFade = Math.min(Math.floor(expectedFrames / 2), Math.round((fadeOutMs / 1000) * sr));
+      const nFade = Math.min(Math.floor(activeFrames / 2), Math.round((fadeOutMs / 1000) * sr));
       if (nFade > 0) {
         for (let k = 0; k < nFade; k += 1) {
           const g = k / nFade;
-          const idx = expectedFrames - 1 - k;
+          const idx = activeFrames - 1 - k;
           segL[idx] = segL[idx]! * g;
           segR[idx] = segR[idx]! * g;
         }
@@ -195,8 +192,9 @@ export function assembleEditedAudioTrack(options: {
   plan: RoughCutPlan;
   projectDir: string;
   outWavPath: string;
+  videoFps?: number;
 }): AssembledAudioResult {
-  const { sourceAudioOrVideoPath, plan, projectDir, outWavPath } = options;
+  const { sourceAudioOrVideoPath, plan, projectDir, outWavPath, videoFps } = options;
   if (!fs.existsSync(sourceAudioOrVideoPath)) {
     throw new Error(`找不到源音频/视频文件：${sourceAudioOrVideoPath}`);
   }
@@ -219,6 +217,7 @@ export function assembleEditedAudioTrack(options: {
     sourceRight: src.right,
     plan,
     sampleRate: PREVIEW_AUDIO_SR,
+    videoFps,
     insertAudioBySegmentId: insertMap,
   });
 

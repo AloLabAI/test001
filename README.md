@@ -4,14 +4,14 @@
 
 ## 核心目录
 
-- `ui-lib/`：零入侵迁入并扩展至 79 个离线组件（78 个可用组件 + `sample` 验证桩）的 `koubo-ui-lib`，保持零构建、可双击 `ui-lib/preview.html` 离线单测
-- `.agents/skills/talking-head-editor/`：Antigravity 口播剪辑导演 Skill（可选阶段 0 粗剪前置 + 4 阶段精剪 SOP + 3 道人工门禁 + 全局站位/运镜/字幕/组件规范 + 执行脚本）
+- `ui-lib/`：零入侵迁入并扩展至 91 个离线组件（含 4 个一级 `media-*` 实拍素材组件、9 个可插图混血组件 + `sample` 验证桩），保持零构建、可双击 `ui-lib/preview.html` 离线单测
+- `.agents/skills/talking-head-editor/`：Antigravity 口播剪辑导演 Skill（可选阶段 0 粗剪前置 + 4 阶段精剪 SOP + 3 道人工门禁 + 全局站位/运镜/字幕/组件规范，纯提示词文档层）
 - `.agents/skills/rough-cut-director/`：独立前置粗剪 Skill 入口（可单独粗剪出片，也可一键直通精剪阶段 1）
 - `packages/schema/`：Timeline IR、Storyboard 与 16:9 / 9:16 站位几何 Zod 契约
 - `packages/runtime/kf-timeline.js`：纯 MIT 确定性时间轴运行时（零修改驱动所有 `ui-lib` 组件，默认零 GSAP 依赖）
-- `packages/themes/extra-themes.css`：基于 `--kf-*` 扩展的 8 套全局皮肤包（`light` / `dark` / `tech-dark` / `creator-warm` / `tech-light` / `warm-cream` / `espresso-amber` / `studio-obsidian`）与全局字幕变量
-- `packages/compiler/`：Timeline IR → HyperFrames 编译器（单源 A-roll 连续挂载、字幕清洗断行与防遮挡、`media-frame`、仅预览态换肤与安全区辅助线）
-- `cli/studio.mjs`：统一命令行入口
+- `packages/themes/extra-themes.css`：基于 `--kf-*` 扩展的 10 套全局皮肤包（默认 `matte-charcoal` 阳极炭黑 / `smoked-ember` 烟熏暖光 / `espresso-amber` / `studio-obsidian` / `warm-cream` / `tech-light` / `tech-dark` / `creator-warm` / `light` / `dark`）与全局字幕变量
+- `packages/compiler/`：Timeline IR → HyperFrames 编译器 + 4 通道分段分层混合渲染器 + 阶段 0 粗剪引擎（含 `scripts/whisper_transcribe.py`）
+- `cli/studio.mjs` & `cli/tools/`：统一命令行入口与初始化/分镜审阅/全局校验/组件沉淀工具
 
 ## 快速上手
 
@@ -31,14 +31,14 @@ npm run rough-cut -- preview-audio ep01
 
 # 0.4 确认批准（approvedByUser: true）后分段缓存秒拼出片，并一键直通阶段 1
 npm run rough-cut -- render ep01
-npm run init -- ep01 --from-rough-cut --theme espresso-amber
+npm run init -- ep01 --from-rough-cut --theme matte-charcoal
 ```
 
 ### 路径 B：已有粗剪成片 + `.srt`（直接进入阶段 1）
 
 ```bash
 # 1. 初始化项目（自动探测 16:9 / 9:16 并解析 .srt）
-npm run init -- ep01 --video /path/to/a-roll.mp4 --srt /path/to/subtitles.srt --theme espresso-amber
+npm run init -- ep01 --video /path/to/a-roll.mp4 --srt /path/to/subtitles.srt --theme matte-charcoal
 
 # 2. 让 AI 使用 talking-head-editor Skill 生成 storyboard.json 并输出审阅表
 npm run storyboard-md -- ep01
@@ -48,7 +48,7 @@ npm run storyboard-md -- ep01
 npm run validate:all
 npm run compile -- ep01
 
-# 4. 启动浏览器交互预览（可实时切换 8 套皮肤 & 开关平台安全区线）
+# 4. 启动浏览器交互预览（可实时切换 10 套皮肤 & 开关平台安全区线）
 npm run preview -- ep01
 
 # 5. 预览确认满意后，按需导出最终 MP4

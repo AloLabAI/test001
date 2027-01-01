@@ -36,6 +36,31 @@ export type SubtitleStyle = z.infer<typeof SubtitleStyleSchema>;
 export const MotionEngineSchema = z.enum(['mit', 'gsap']);
 export type MotionEngine = z.infer<typeof MotionEngineSchema>;
 
+export const OpticalLensPresetSchema = z.enum([
+  'off',
+  'subtle-glass',
+  'macro-screen',
+  'crt-soft',
+]);
+export type OpticalLensPreset = z.infer<typeof OpticalLensPresetSchema>;
+
+export const OpticalLensObjectSchema = z
+  .object({
+    preset: OpticalLensPresetSchema.default('subtle-glass'),
+    strength: z.number().min(0).max(1.5).optional(),
+    vignette: z.number().min(0).max(1).optional(),
+    chroma: z.number().min(0).max(1).optional(),
+    scanlines: z.number().min(0).max(1).optional(),
+    reflection: z.number().min(0).max(1).optional(),
+  })
+  .strict();
+
+export const OpticalLensConfigSchema = z.union([
+  OpticalLensPresetSchema,
+  OpticalLensObjectSchema,
+]);
+export type OpticalLensConfig = z.infer<typeof OpticalLensConfigSchema>;
+
 export const SpeakerFocusSchema = z.object({
   x: z.number().min(0).max(1).default(0.5),
   y: z.number().min(0).max(1).default(0.35),
@@ -79,6 +104,7 @@ export const ProjectConfigSchema = z.object({
   faceSafeZone: FaceSafeZoneSchema.optional(),
   aRollMattePath: z.string().min(1).optional(),
   filmTexture: z.boolean().default(true),
+  opticalLens: OpticalLensConfigSchema.optional(),
   subtitleStyle: SubtitleStyleSchema.optional(),
   mascotAsset: z.string().min(1).optional(),
   roughCut: ProjectRoughCutMetaSchema.optional(),

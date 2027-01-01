@@ -115,7 +115,7 @@ npm run rough-cut -- preview-audio <projectId>
 npm run rough-cut -- render <projectId> [--hw] [--fix-vfr]
 
 # 0.6 无缝交接至阶段 1（APFS CoW 零拷贝 + 自动透传 edited-words.json 与 roughCutJumpCuts 跳切图谱）
-npm run init -- <projectId> --from-rough-cut --theme espresso-amber
+npm run init -- <projectId> --from-rough-cut --theme matte-charcoal
 ```
 
 > **下游衔接保障**：`init --from-rough-cut` 会将 `rough-cut/cut-map.json` 中的全部物理跳切点写入 `transcript.json.roughCutJumpCuts` 与 `project.json.roughCut`，阶段 2 `suggest` 将自动在导演简报中标出每处跳切点建议换站位/切镜遮蔽，`storyboard-lint` 自动拦截平滑全屏运镜跨越大跳切，且 `edited-words.json` 直接赋能词级动画与 `0.16s` 视听提前量，全程零二次转写。

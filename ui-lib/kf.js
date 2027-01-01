@@ -5,7 +5,7 @@
   var hasOwn = Object.prototype.hasOwnProperty;
   var SLUG_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
   var TAG_RE = /^[a-z][a-z0-9-]*$/;
-  var OPTION_KEYS = ['id', 'mount', 'tl', 'at', 'dur', 'ratio', 'variant', 'props'];
+  var OPTION_KEYS = ['id', 'mount', 'tl', 'at', 'dur', 'clipDur', 'ratio', 'variant', 'props'];
   var RATIOS = ['16:9', '9:16'];
   var DEMO_KEYS = ['at', 'dur', 'variant', 'props'];
   var MEDIA_POLICIES = ['none', 'optional', 'required'];
@@ -214,6 +214,8 @@
     return null;
   }
 
+  var mountWindowStack = [];
+
   function mountMedia(container, mediaInput, opts) {
     var o = isPlainObject(opts) ? opts : {};
     var spec = normalizeMediaInput(mediaInput);
@@ -234,8 +236,9 @@
     var startSec = isFiniteNumber(o.startSec) && o.startSec >= 0 ? o.startSec : spec.startSec;
     var playbackRate = isFiniteNumber(o.playbackRate) && o.playbackRate > 0 ? o.playbackRate : spec.playbackRate;
     var loop = o.loop !== undefined ? Boolean(o.loop) : spec.loop;
-    var clipAt = isFiniteNumber(o.at) && o.at >= 0 ? o.at : 0;
-    var clipDur = isFiniteNumber(o.dur) && o.dur > 0 ? o.dur : 3;
+    var activeWin = mountWindowStack.length ? mountWindowStack[mountWindowStack.length - 1] : null;
+    var clipAt = isFiniteNumber(o.at) && o.at >= 0 ? o.at : (activeWin ? activeWin.at : 0);
+    var clipDur = isFiniteNumber(o.dur) && o.dur > 0 ? o.dur : (activeWin ? activeWin.dur : 3);
 
     if (spec.kind === 'video') {
       if (window.KFSpritePlayer && typeof window.KFSpritePlayer.createMediaSurface === 'function') {
@@ -271,6 +274,16 @@
       vid.preload = 'auto';
       vid.setAttribute('data-start', String(clipAt));
       vid.setAttribute('data-duration', String(clipDur));
+      if (startSec > 0) {
+        vid.setAttribute('data-media-start', String(startSec));
+      }
+      if (Math.abs(playbackRate - 1) > 0.0001) {
+        vid.setAttribute('data-playback-rate', String(playbackRate));
+      }
+      if (loop) {
+        vid.loop = true;
+        vid.setAttribute('loop', '');
+      }
       if (vid.style) {
         vid.style.objectFit = fit;
       }
@@ -344,6 +357,7 @@
 
     var at = opts.at === undefined ? 0 : opts.at;
     var dur = opts.dur === undefined ? entry.defaultDur : opts.dur;
+    var mediaDur = isFiniteNumber(opts.clipDur) && opts.clipDur > 0 ? opts.clipDur : dur;
     var ratio = opts.ratio === undefined ? '16:9' : opts.ratio;
     var variant = opts.variant === undefined ? entry.defaultVariant : opts.variant;
     var props = opts.props === undefined ? {} : opts.props;
@@ -353,6 +367,9 @@
     }
     if (!isFiniteNumber(dur) || dur <= 0) {
       fail(name, 'dur 必须是大于 0 的有限秒数');
+    }
+    if (opts.clipDur !== undefined && (!isFiniteNumber(opts.clipDur) || opts.clipDur <= 0)) {
+      fail(name, 'clipDur 必须是大于 0 的有限秒数');
     }
     if (RATIOS.indexOf(ratio) === -1) {
       fail(name, 'ratio 只支持 ' + RATIOS.join(' 或 '));
@@ -382,6 +399,8 @@
     var ctx = {
       name: name,
       id: id,
+      at: at,
+      clipDur: mediaDur,
       ratio: ratio,
       variant: variant,
       props: Object.assign({}, props),
@@ -422,15 +441,33 @@
       }
     };
 
-    var nodes = entry.build(ctx);
-    ctx.nodes = nodes || {};
-    mount.appendChild(root);
+    var pushedSpriteWin = Boolean(
+      typeof window !== 'undefined' &&
+      window.KFSpritePlayer &&
+      typeof window.KFSpritePlayer.pushMountWindow === 'function'
+    );
+    mountWindowStack.push({ at: at, dur: mediaDur });
+    if (pushedSpriteWin) {
+      window.KFSpritePlayer.pushMountWindow(at, mediaDur);
+    }
 
+    var appended = false;
     try {
+      var nodes = entry.build(ctx);
+      ctx.nodes = nodes || {};
+      mount.appendChild(root);
+      appended = true;
       entry.animate(ctx, opts.tl, at, dur);
     } catch (error) {
-      root.remove();
+      if (appended) {
+        root.remove();
+      }
       throw error;
+    } finally {
+      mountWindowStack.pop();
+      if (pushedSpriteWin && typeof window.KFSpritePlayer.popMountWindow === 'function') {
+        window.KFSpritePlayer.popMountWindow();
+      }
     }
 
     return root;

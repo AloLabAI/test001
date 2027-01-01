@@ -33,7 +33,6 @@ projects/*/raw/
 # Final rendered deliverables (archive externally after publishing)
 projects/*/output/
 
-# Local episode working directories & unversioned demos (keep repo clean; only _fixtures & tracked demo-* are versioned)
-projects/ep*/
-projects/director-showcase/
-projects/demo-continuous-reel/
+# Local episode working directories (keep repo clean; only _fixtures metadata is versioned)
+projects/*/
+!projects/_fixtures/

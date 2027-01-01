@@ -154,7 +154,7 @@ export function evaluateVisualWeightBudget(
   }
   if (entry.modeRatios.custom > profile.visualWeightBudget.maxCustomRatio + 1e-6) {
     warnings.push(
-      `定制成本提醒：单期自绘组件占比 ${Math.round(entry.modeRatios.custom * 100)}% 超过频道上限 ${Math.round(profile.visualWeightBudget.maxCustomRatio * 100)}%，建议检查能否用跨段 sceneId 或标准组件替代`,
+      `定制成本提醒：单期自绘组件占比 ${Math.round(entry.modeRatios.custom * 100)}% 超过频道上限 ${Math.round(profile.visualWeightBudget.maxCustomRatio * 100)}%，建议检查能否用长镜头 sequence[] / sharedTransition 或标准组件替代`,
     );
   }
   return warnings;
@@ -188,7 +188,7 @@ export function recordEpisodeToChannel(
 
 /**
  * Returns component IDs used as openers or top staples in the last `cooldownEpisodes` episodes
- * (excluding `currentProjectId`), so `component-semantics.ts` gently diversifies consecutive episodes.
+ * (excluding `currentProjectId`), so `episode-brief.ts` and `component-catalog.ts` flag recent high-frequency staples.
  */
 export function getCrossEpisodeCooldownComponents(
   profile: ChannelProfile,

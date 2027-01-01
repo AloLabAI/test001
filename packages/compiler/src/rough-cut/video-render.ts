@@ -29,6 +29,7 @@ import {
   buildRoughCutMap,
   buildSubtitlesFromWords,
   mapTextOverridesToEditedTimeline,
+  quantizeSegmentDurationToFps,
   remapWordsToEditedTimeline,
 } from './time-mapper.ts';
 
@@ -112,13 +113,16 @@ export function computeSegmentCacheKey(params: {
   height: number;
   fps: number;
   encoderProfile: string;
+  frameCount?: number;
 }): string {
   const raw = JSON.stringify({
+    v: 'rc-frame-v2',
     sourceKey: params.sourceKey,
     kind: params.seg.kind,
     s: Number(params.seg.srcStartSec.toFixed(3)),
     e: Number(params.seg.srcEndSec.toFixed(3)),
     d: params.seg.gapDurationSec ? Number(params.seg.gapDurationSec.toFixed(3)) : null,
+    fc: params.frameCount ?? null,
     ins: params.seg.insertSrc ?? null,
     w: params.width,
     h: params.height,
@@ -236,6 +240,14 @@ export function renderRoughCutProject(options: {
   const segmentFiles: string[] = [];
 
   for (const seg of plan.segments) {
+    const rawSegDur =
+      seg.kind === 'gap'
+        ? Math.max(0.05, seg.gapDurationSec ?? 1.0)
+        : Math.max(0.04, seg.srcEndSec - seg.srcStartSec);
+    const quantized = quantizeSegmentDurationToFps(rawSegDur, meta.fps);
+    const frameCount = quantized.frameCount ?? Math.max(1, Math.round(rawSegDur * meta.fps));
+    const exactDur = quantized.durationSec;
+
     const hash = computeSegmentCacheKey({
       sourceKey,
       seg,
@@ -243,6 +255,7 @@ export function renderRoughCutProject(options: {
       height: meta.height,
       fps: meta.fps,
       encoderProfile,
+      frameCount,
     });
     const segOutPath = path.join(segCacheDir, `${seg.id}-${hash}.mp4`);
 
@@ -254,8 +267,7 @@ export function renderRoughCutProject(options: {
 
     cacheMisses += 1;
     if (seg.kind === 'keep') {
-      const dur = Math.max(0.04, seg.srcEndSec - seg.srcStartSec);
-      // Fast pre-seek 2s before target + accurate post-seek for speed and frame accuracy
+      // Fast pre-seek 2s before target + accurate post-seek + exact -frames:v to eliminate cumulative drift
       const fastSeek = Math.max(0, seg.srcStartSec - 2.0);
       const accurateSeek = Math.max(0, seg.srcStartSec - fastSeek);
       const args: string[] = [];
@@ -268,20 +280,23 @@ export function renderRoughCutProject(options: {
       }
       args.push(
         '-t',
-        dur.toFixed(3),
+        (exactDur + 0.25).toFixed(3),
         ...encodeUniformVideoArgs({ fps: meta.fps, useHardware: useHw }),
+        '-frames:v',
+        String(frameCount),
         segOutPath,
       );
       runFfmpegStrict(args, `编码视频片段 ${seg.id}`);
     } else if (seg.kind === 'gap') {
-      const dur = Math.max(0.05, seg.gapDurationSec ?? 1.0);
       runFfmpegStrict(
         [
           '-f',
           'lavfi',
           '-i',
-          `color=c=black:s=${meta.width}x${meta.height}:r=${meta.fps}:d=${dur.toFixed(3)}`,
+          `color=c=black:s=${meta.width}x${meta.height}:r=${meta.fps}:d=${(exactDur + 0.25).toFixed(3)}`,
           ...encodeUniformVideoArgs({ fps: meta.fps, useHardware: useHw }),
+          '-frames:v',
+          String(frameCount),
           segOutPath,
         ],
         `生成停顿黑场片段 ${seg.id}`,
@@ -293,7 +308,6 @@ export function renderRoughCutProject(options: {
       if (!fs.existsSync(absInsert)) {
         throw new Error(`找不到插入片段素材：${absInsert}`);
       }
-      const dur = Math.max(0.04, seg.srcEndSec - seg.srcStartSec);
       const scaleFilter =
         `scale=${meta.width}:${meta.height}:force_original_aspect_ratio=decrease,` +
         `pad=${meta.width}:${meta.height}:(ow-iw)/2:(oh-ih)/2:black`;
@@ -304,8 +318,10 @@ export function renderRoughCutProject(options: {
           '-i',
           absInsert,
           '-t',
-          dur.toFixed(3),
+          (exactDur + 0.25).toFixed(3),
           ...encodeUniformVideoArgs({ fps: meta.fps, useHardware: useHw, scaleFilter }),
+          '-frames:v',
+          String(frameCount),
           segOutPath,
         ],
         `编码插入片段 ${seg.id}`,
@@ -346,6 +362,7 @@ export function renderRoughCutProject(options: {
     plan,
     projectDir: options.projectDir,
     outWavPath: singlePassWavPath,
+    videoFps: meta.fps,
   });
 
   // Mux lossless concatenated video + single-pass AAC 256k audio (no denoise, no burn-in subs)
@@ -403,6 +420,7 @@ export function renderRoughCutProject(options: {
   // Build bidirectional cut-map.json & mathematically remapped word-level subtitles
   const cutMap = buildRoughCutMap(plan, {
     sourceDurationSec: meta.durationSec,
+    videoFps: meta.fps,
     editedVideo: 'rough-cut/edited-video.mp4',
     editedSrt: 'rough-cut/edited-subtitles.srt',
     originalSrt: 'rough-cut/original-subtitles.srt',

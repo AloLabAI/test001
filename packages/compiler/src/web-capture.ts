@@ -2,8 +2,8 @@
  * Clean-room MIT Web Evidence Capture (2x DPR full-page screenshot + DOM-measured targets.json):
  * - Auto-scrolls lazy-loaded images, waits for webfonts, converts fixed/sticky elements to static
  * - Measures visible DOM bounding boxes (filtering 0x0 hidden nav clones) in the same session
- * - Emits ready-to-paste percentage coordinates for `media-frame` `stops` and `scrollTour`
- * - Uses existing `puppeteer-core` (Apache 2.0) with auto-detected local Chromium/Chrome (zero new deps)
+ * - Emits ready-to-paste percentage coordinates for `media-stage` `focus`/`marks` and `media-crash-zoom` `target`
+ * - Uses declared `puppeteer-core` (Apache 2.0) with auto-detected local Chromium/Chrome
  */
 import fs from 'node:fs';
 import os from 'node:os';

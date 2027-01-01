@@ -19,107 +19,12 @@ import { loadTermDictionary, type TermDictionary } from './terms.ts';
 import { loadSfxIndex } from './sfx-lib.ts';
 import { deriveStructuralSfxCues, planSfxCues } from './sfx-plan.ts';
 import { resolveTranscriptProsody } from './audio-prosody.ts';
+import { buildDefaultComponentDurs } from './component-registry.ts';
 
-export const DEFAULT_COMPONENT_DURS: Record<string, number> = {
-  // framing (17)
-  'title-card': 2.2,
-  'clean-heading': 2.2,
-  'keyword-callout': 1.8,
-  'lower-third': 2.2,
-  'beat-stack': 2.6,
-  'cta-endcard': 2.8,
-  'chapter-toc': 3.0,
-  'word-slot-cycle': 3.0,
-  'title-demote': 3.4,
-  'app-dock-hub': 2.6,
-  'kinetic-phrase': 1.8,
-  'platform-cta': 2.8,
-  'archive-stamp': 2.4,
-  'number-arc-hook': 3.0,
-  'logo-reveal': 2.4,
-  'brace-expand': 3.2,
-  'avatar-slot-cycle': 4.4,
-  'true-focus': 3.2,
-  // num (15)
-  'number-roll': 2.4,
-  'split-flap': 3.0,
-  'stack-count': 4.0,
-  'kpi-row': 3.0,
-  'ring-gauge': 3.0,
-  'gauge-meter': 3.2,
-  'big-left': 3.4,
-  'bar-chart-grow': 3.0,
-  'rank-bars': 3.4,
-  'cell-grid': 3.2,
-  'funnel-stages': 3.4,
-  'line-chart': 3.2,
-  'donut-breakdown': 3.2,
-  'slider-pill': 2.0,
-  'metric-sparkline': 2.8,
-  // info (15)
-  'checklist-pop': 3.0,
-  'num-list': 3.4,
-  'spec-fill': 3.4,
-  'line-swap': 8.4,
-  'skeleton-fill': 4.8,
-  'bento-grid': 3.4,
-  'comparison-split': 3.4,
-  'vs-table': 3.4,
-  'tier-compare': 3.4,
-  'concept-spotlight': 2.8,
-  'myth-vs-fact': 3.0,
-  'error-retype': 3.2,
-  'rack-focus-pair': 3.2,
-  'chip-select': 3.2,
-  'entity-card': 3.2,
-  'card-flip-reveal': 4.6,
-  'card-stack': 5.0,
-  // logic (16)
-  'three-step-flow': 3.4,
-  'timeline-scan': 3.4,
-  'cause-chain': 3.4,
-  'iteration-loop': 3.4,
-  'pyramid-layers': 3.4,
-  'quadrant-matrix': 3.4,
-  'venn-overlap': 3.4,
-  'spectrum-scale': 3.4,
-  'nested-rings': 3.4,
-  'world-canvas': 13.87,
-  'equation-card': 3.2,
-  'branch-tree': 3.4,
-  'layer-stack': 3.2,
-  'io-pipeline': 3.4,
-  'clock-timeline-case': 6.0,
-  'map-route': 3.4,
-  'timeline-travel': 4.5,
-  // evidence (12)
-  'quote-card': 3.0,
-  'terminal-window': 3.4,
-  'chat-thread': 3.4,
-  'text-highlight': 3.0,
-  'social-card': 2.8,
-  'code-diff': 3.4,
-  'danmu-praise': 3.0,
-  'daw-waveform-editor': 4.8,
-  'feedback-to-doc': 5.5,
-  'multi-phone-showcase': 4.8,
-  'creator-follow-card': 3.2,
-  'code-walk': 3.6,
-  'scroll-brake': 4.5,
-  'terminal-3d': 7.2,
-  'scan-verify': 4.2,
-  // accent (5)
-  'alert-banner': 2.2,
-  'annotation-cue': 2.0,
-  'icon-pop': 2.0,
-  'countdown-cue': 3.0,
-  'audio-wave-overlay': 2.4,
-  // media (4)
-  'media-stage': 3.6,
-  'media-crash-zoom': 3.8,
-  'media-grid-hero': 4.4,
-  'media-live-bento': 4.6,
-};
+/**
+ * Live-derived from `ui-lib/components/*.js` `KF.define.defaults.dur` (single source of truth).
+ */
+export const DEFAULT_COMPONENT_DURS: Record<string, number> = buildDefaultComponentDurs();
 
 function inferSlotPlacement(
   componentId: string,
@@ -351,6 +256,7 @@ export function compileStoryboardToTimeline(params: {
       ...(seg.scrimStrength ? { scrimStrength: seg.scrimStrength } : {}),
       ...(seg.accentOverride ? { accentOverride: seg.accentOverride } : {}),
       ...(seg.themeOverride ? { themeOverride: seg.themeOverride } : {}),
+      ...(seg.opticalLens ? { opticalLens: seg.opticalLens } : {}),
       ...(seg.backdropMedia ? { backdropMedia: seg.backdropMedia } : {}),
       ...(seg.sectionHeader ? { sectionHeader: seg.sectionHeader } : {}),
       ...(chromeCues.length > 0 ? { chromeCues } : {}),
@@ -727,6 +633,9 @@ export function compileStoryboardToTimeline(params: {
     ...(resolvedMascotSrc ? { mascotSrc: resolvedMascotSrc } : {}),
     motionEngine: project.motionEngine,
     filmTexture: project.filmTexture ?? true,
+    ...((storyboard.opticalLens ?? project.opticalLens)
+      ? { opticalLens: storyboard.opticalLens ?? project.opticalLens }
+      : {}),
     ...(storyboard.stageChrome ? { stageChrome: storyboard.stageChrome } : {}),
     aRoll: {
       src: 'assets/a-roll.mp4',

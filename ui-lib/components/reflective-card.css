@@ -1,0 +1,519 @@
+/* kf-type-scale: off */
+/*
+  kf-reflective-card：金属拉丝/烟熏玻璃反光 3D 倾角卡片（showcase / wall / hero）。
+  默认无图纯文字/工具卡片（支持单卡特写与 2–6 卡反光墙），同时支持传入真实图片（media / items[].media）。
+  零硬编码色值/字体，零 @keyframes，所有 3D 倾角与镜面扫光均由 JS 单时钟确定性驱动。
+*/
+
+.kf-reflective-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 3.2% 4.5%;
+  overflow: visible;
+  container-type: inline-size;
+  font-family: var(--kf-font-sans);
+  color: var(--kf-color-text);
+  box-sizing: border-box;
+  isolation: isolate;
+}
+
+.kf-reflective-card *,
+.kf-reflective-card *::before,
+.kf-reflective-card *::after {
+  box-sizing: border-box;
+}
+
+/* 顶栏标题区 */
+.kf-reflective-card-header {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  margin-bottom: 2.2cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55cqw;
+  pointer-events: none;
+}
+
+.kf-reflective-card-kicker {
+  font-family: var(--kf-font-mono);
+  font-size: 1.15cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-reflective-card-title {
+  font-size: 2.55cqw;
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+}
+
+/* 3D 透视舞台与网格 */
+.kf-reflective-card-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 110cqw;
+}
+
+.kf-reflective-card-grid {
+  width: 100%;
+  display: grid;
+  gap: 2.2cqw;
+  align-items: stretch;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.kf-reflective-card-grid--1 {
+  max-width: 27cqw;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kf-reflective-card-grid--2 {
+  max-width: 56cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kf-reflective-card-grid--3 {
+  max-width: 80cqw;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kf-reflective-card-grid--4 {
+  max-width: 76cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2cqw;
+}
+
+.kf-reflective-card-grid--6 {
+  max-width: 88cqw;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.8cqw;
+}
+
+/* 单张反光卡片容器（默认对齐原版 320:500 = 0.64 竖版修长金属铭牌比例） */
+.kf-reflective-card-item {
+  position: relative;
+  aspect-ratio: var(--kf-rc-aspect, 320 / 500);
+  border-radius: calc(var(--kf-radius-card) + 0.55cqw);
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+}
+
+.kf-reflective-card[data-kf-variant='wall'] .kf-reflective-card-item {
+  aspect-ratio: var(--kf-rc-aspect, 0.82);
+}
+
+.kf-reflective-card-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.1cqw 2.2cqw 1.95cqw;
+  background:
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--kf-color-text) 2.5%, transparent) 0px,
+      color-mix(in srgb, var(--kf-color-text) 2.5%, transparent) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--kf-color-surface) 88%, var(--kf-color-text) 12%) 0%,
+      var(--kf-color-surface) 48%,
+      color-mix(in srgb, var(--kf-color-surface) 92%, var(--kf-color-bg) 8%) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--kf-color-text) 20%, var(--kf-color-border));
+  box-shadow:
+    0 1.6cqw 3.8cqw color-mix(in srgb, var(--kf-color-bg) 62%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--kf-color-text) 26%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--kf-color-bg) 42%, transparent);
+}
+
+.kf-reflective-card-item--media .kf-reflective-card-shell {
+  padding: 0;
+}
+
+/* 动态镜面高光扫光层（由 JS 随倾角确定性驱动位置与透明度） */
+.kf-reflective-card-sheen {
+  position: absolute;
+  inset: -45%;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 0%,
+    transparent 35%,
+    color-mix(in srgb, var(--kf-color-text) 4%, transparent) 43%,
+    color-mix(in srgb, var(--kf-color-text) 16%, transparent) 49%,
+    color-mix(in srgb, var(--kf-color-accent) 14%, var(--kf-color-text)) 51%,
+    color-mix(in srgb, var(--kf-color-text) 5%, transparent) 57%,
+    transparent 66%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+/* 菲涅尔边缘高光层 */
+.kf-reflective-card-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1.5px solid color-mix(in srgb, var(--kf-color-text) 28%, transparent);
+  box-shadow: inset 0 0 1.8cqw color-mix(in srgb, var(--kf-color-text) 10%, transparent);
+}
+
+/* 焦点高亮描边与浮标 */
+.kf-reflective-card-accent-ring {
+  position: absolute;
+  inset: -0.22cqw;
+  z-index: 6;
+  border-radius: calc(var(--kf-radius-card) + 0.55cqw);
+  border: 0.2cqw solid var(--kf-color-accent);
+  box-shadow:
+    0 0 2.6cqw color-mix(in srgb, var(--kf-color-accent) 34%, transparent),
+    0 2cqw 4.4cqw color-mix(in srgb, var(--kf-color-bg) 68%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kf-reflective-card-badge {
+  position: absolute;
+  top: -1.65cqw;
+  right: 1.6cqw;
+  z-index: 7;
+  padding: 0.34cqw 0.9cqw;
+  border-radius: 999px;
+  background: var(--kf-color-accent);
+  color: var(--kf-color-bg);
+  font-family: var(--kf-font-mono);
+  font-size: 0.92cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0.55cqw 1.5cqw color-mix(in srgb, var(--kf-color-accent) 40%, transparent);
+}
+
+/* 纯文字 / 工具卡片内部排印 */
+.kf-reflective-card-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.kf-reflective-card-serial {
+  font-family: var(--kf-font-mono);
+  font-size: 1cqw;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--kf-color-muted);
+}
+
+.kf-reflective-card-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 0.96cqw;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 0.32cqw 0.78cqw;
+  border-radius: 999px;
+  color: var(--kf-color-text);
+  background: color-mix(in srgb, var(--kf-color-text) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kf-color-text) 16%, transparent);
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kf-reflective-card-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  margin: auto 0;
+  padding: 1.3cqw 0;
+}
+
+.kf-reflective-card-name {
+  font-size: 2.05cqw;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--kf-color-text);
+  word-break: break-word;
+}
+
+.kf-reflective-card[data-kf-variant='hero'] .kf-reflective-card-name {
+  font-size: 2.35cqw;
+}
+
+.kf-reflective-card[data-kf-variant='wall'] .kf-reflective-card-name {
+  font-size: 1.78cqw;
+}
+
+.kf-reflective-card-sub {
+  font-size: 1.2cqw;
+  font-weight: 500;
+  line-height: 1.44;
+  color: var(--kf-color-muted);
+  word-break: break-word;
+}
+
+.kf-reflective-card[data-kf-variant='hero'] .kf-reflective-card-sub {
+  font-size: 1.28cqw;
+}
+
+/* Hero / 单卡附加规格行 */
+.kf-reflective-card-specs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65cqw;
+  margin-top: 0.6cqw;
+  padding-top: 1.1cqw;
+  border-top: 1px solid color-mix(in srgb, var(--kf-color-text) 12%, transparent);
+}
+
+.kf-reflective-card-spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+  font-size: 1.12cqw;
+}
+
+.kf-reflective-card-spec-key {
+  font-family: var(--kf-font-mono);
+  color: var(--kf-color-muted);
+  letter-spacing: 0.04em;
+}
+
+.kf-reflective-card-spec-val {
+  font-weight: 700;
+  color: var(--kf-color-text);
+}
+
+.kf-reflective-card-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8cqw;
+  padding-top: 1.05cqw;
+  border-top: 1px solid color-mix(in srgb, var(--kf-color-text) 13%, transparent);
+}
+
+.kf-reflective-card-metric {
+  font-family: var(--kf-font-mono);
+  font-size: 1.16cqw;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--kf-color-accent);
+}
+
+.kf-reflective-card-chip {
+  width: 2.2cqw;
+  height: 1.35cqw;
+  border-radius: 0.3cqw;
+  border: 1px solid color-mix(in srgb, var(--kf-color-text) 24%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kf-color-text) 18%, transparent) 0%,
+    color-mix(in srgb, var(--kf-color-text) 4%, transparent) 100%
+  );
+}
+
+/* 图片媒体槽与玻璃浮层 */
+.kf-reflective-card-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kf-color-bg) 88%, var(--kf-color-surface) 12%);
+}
+
+.kf-reflective-card-media > img,
+.kf-reflective-card-media > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kf-reflective-card-media-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 2.8cqw 1.8cqw 1.55cqw;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--kf-color-bg) 76%, transparent) 55%,
+    color-mix(in srgb, var(--kf-color-bg) 92%, transparent) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
+}
+
+.kf-reflective-card-media-tag {
+  font-family: var(--kf-font-mono);
+  font-size: 0.94cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kf-color-accent);
+}
+
+.kf-reflective-card-media-title {
+  font-size: 1.72cqw;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--kf-color-text);
+}
+
+.kf-reflective-card-media-sub {
+  font-size: 1.1cqw;
+  line-height: 1.38;
+  color: color-mix(in srgb, var(--kf-color-text) 78%, var(--kf-color-muted));
+}
+
+/* 9:16 竖屏适配 */
+.kf-reflective-card[data-kf-ratio='9:16'] {
+  padding: 5.5% 5%;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-header {
+  margin-bottom: 4cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-kicker {
+  font-size: 2.3cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-title {
+  font-size: 5cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-grid--1 {
+  max-width: 78cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-grid--2,
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-grid--3 {
+  max-width: 92cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.2cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-grid--4,
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-grid--6 {
+  max-width: 94cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-item {
+  aspect-ratio: var(--kf-rc-aspect, 320 / 500);
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'][data-kf-variant='wall'] .kf-reflective-card-item {
+  aspect-ratio: var(--kf-rc-aspect, 0.78);
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-shell {
+  padding: 4.2cqw 4.2cqw 3.8cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-item--media .kf-reflective-card-shell {
+  padding: 0;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-serial {
+  font-size: 2cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-tag {
+  font-size: 1.95cqw;
+  padding: 0.65cqw 1.55cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-name {
+  font-size: 4.1cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'][data-kf-variant='hero'] .kf-reflective-card-name {
+  font-size: 5.8cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-sub {
+  font-size: 2.5cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-spec-row {
+  font-size: 2.35cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-metric {
+  font-size: 2.4cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-chip {
+  width: 4.4cqw;
+  height: 2.7cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-badge {
+  top: -3.2cqw;
+  right: 2.8cqw;
+  font-size: 1.9cqw;
+  padding: 0.7cqw 1.8cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-media-tag {
+  font-size: 1.9cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-media-title {
+  font-size: 3.6cqw;
+}
+
+.kf-reflective-card[data-kf-ratio='9:16'] .kf-reflective-card-media-sub {
+  font-size: 2.2cqw;
+}
